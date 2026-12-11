@@ -1,0 +1,13 @@
+# Dữ liệu thô và dữ liệu sinh ra (quá lớn cho GitHub)
+*.csv
+!data/partitions/**/*.csv
+creditcard.csv/
+archive (4)/
+data/partitions/**/*.parquet
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
