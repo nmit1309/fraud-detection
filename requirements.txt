@@ -1,6 +1,5 @@
 # Python 3.11
 torch>=2.2
-flwr>=1.10
 opacus>=1.5
 numpy
 pandas
@@ -13,3 +12,5 @@ jupyter
 nbconvert
 xgboost
 flwr[simulation]>=1.46
+pyyaml
+pytest

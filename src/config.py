@@ -1,0 +1,50 @@
+"""Đọc và kiểm tra config. Mọi siêu tham số nằm trong configs/*.yaml."""
+import hashlib
+import json
+from pathlib import Path
+
+import yaml
+
+RUN_KEYS = {
+    "alpha", "variant", "seed", "client_ids", "split_seed", "global_test_frac", "n_banks",
+    "val_frac", "test_frac", "min_size", "min20_fraud", "preprocessing", "engine", "strategy",
+    "mu", "rounds", "local_epochs", "optimizer", "lr", "batch_size", "dp", "target_epsilon",
+    "noise_multiplier", "max_grad_norm", "delta", "n_bootstrap",
+}
+CHOICES = {"variant": {"pure", "min20"}, "preprocessing": {"fixed", "standard"},
+           "engine": {"loop", "flower"}, "optimizer": {"adam", "sgd"}}
+
+
+def merge(base: dict, over: dict) -> dict:
+    """Gộp đệ quy, giá trị trong `over` được ưu tiên."""
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def load_config(path: str | Path, smoke: bool = False) -> dict:
+    cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    over = cfg.pop("smoke", {})
+    return merge(cfg, over) if smoke else cfg
+
+
+def validate_run(cfg: dict) -> dict:
+    """Báo lỗi nếu thiếu/thừa khoá hoặc yêu cầu tính năng chưa có, thay vì lặng lẽ bỏ qua."""
+    missing, extra = RUN_KEYS - set(cfg), set(cfg) - RUN_KEYS
+    if missing or extra:
+        raise ValueError(f"Config sai: thiếu {sorted(missing)}, thừa {sorted(extra)}")
+    for k, allowed in CHOICES.items():
+        if cfg[k] not in allowed:
+            raise ValueError(f"{k}={cfg[k]!r} không hợp lệ, chọn trong {sorted(allowed)}")
+    if cfg["rounds"] < 1:
+        raise ValueError("rounds phải >= 1")
+    if cfg["dp"]:
+        raise NotImplementedError("dp=true chưa được cài đặt")
+    if cfg["strategy"] != "fedavg" or cfg["mu"]:
+        raise NotImplementedError("Hiện chỉ có strategy=fedavg với mu=0")
+    return cfg
+
+
+def config_hash(obj) -> str:
+    return hashlib.sha1(json.dumps(obj, sort_keys=True).encode()).hexdigest()[:8]

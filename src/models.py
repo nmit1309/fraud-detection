@@ -1,12 +1,10 @@
-"""Các model dùng chung. train_model trả về hàm p(x) = xác suất gian lận."""
+"""Các model dùng chung. train_model trả về (hàm p(x) = xác suất gian lận, model đã train)."""
 import numpy as np
 import torch
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score
 from torch import nn
 from xgboost import XGBClassifier
-
-MODELS = ["logreg", "xgboost", "mlp"]
 
 
 class MLP(nn.Module):
@@ -27,7 +25,7 @@ def predict_mlp(model, x) -> np.ndarray:
         return torch.sigmoid(model(torch.as_tensor(x, dtype=torch.float32))).numpy()
 
 
-def _train_mlp(xtr, ytr, xv, yv, seed, epochs=30, lr=1e-3, batch=512, patience=5):
+def _train_mlp(xtr, ytr, xv, yv, seed, epochs, lr, batch, patience):
     torch.manual_seed(seed)
     model = MLP(xtr.shape[1])
     opt = torch.optim.Adam(model.parameters(), lr=lr)
@@ -52,21 +50,24 @@ def _train_mlp(xtr, ytr, xv, yv, seed, epochs=30, lr=1e-3, batch=512, patience=5
                 break
     if state:
         model.load_state_dict(state)
-    return lambda z: predict_mlp(model, z)
+    return (lambda z: predict_mlp(model, z)), model
 
 
-def train_model(name, xtr, ytr, xv, yv, seed):
+def train_model(name, xtr, ytr, xv, yv, seed, params):
+    """params: mục baselines.<name> trong config."""
     if len(np.unique(ytr)) < 2:  # ngân hàng không có ca gian lận để học
-        return lambda z: np.zeros(len(z))
+        return (lambda z: np.zeros(len(z))), None
     if name == "mlp":
-        return _train_mlp(xtr, ytr, xv, yv, seed)
+        return _train_mlp(xtr, ytr, xv, yv, seed, **params)
     if name == "logreg":
-        m = LogisticRegression(max_iter=2000).fit(xtr, ytr)
-    else:
-        stop = yv.sum() > 0
-        m = XGBClassifier(
-            n_estimators=600 if stop else 200, max_depth=4, learning_rate=0.05,
-            subsample=0.8, colsample_bytree=0.8, eval_metric="aucpr",
-            early_stopping_rounds=50 if stop else None, random_state=seed, n_jobs=-1)
+        m = LogisticRegression(**params).fit(xtr, ytr)
+    elif name == "xgboost":
+        params = dict(params)
+        n_no_val, stop = params.pop("n_estimators_no_val"), yv.sum() > 0
+        if not stop:  # không có ca dương trong val để dừng sớm
+            params.update(n_estimators=n_no_val, early_stopping_rounds=None)
+        m = XGBClassifier(eval_metric="aucpr", random_state=seed, **params)
         m.fit(xtr, ytr, eval_set=[(xv, yv)] if stop else None, verbose=False)
-    return lambda z: m.predict_proba(z)[:, 1]
+    else:
+        raise ValueError(f"model không hợp lệ: {name}")
+    return (lambda z: m.predict_proba(z)[:, 1]), m

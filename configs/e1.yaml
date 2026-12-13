@@ -1,0 +1,54 @@
+# E1: baseline tập trung, local-only và FedAvg.
+# Chạy:  python src/run_e1.py --config configs/e1.yaml [--smoke] [--jobs 4]
+experiment: e1
+
+grid:
+  settings: [central, local, fedavg]
+  alphas: [100, 1, 0.1]
+  variants: [min20, pure]      # min20 = bản chính, pure = phụ lục
+  seeds: [0, 1, 2, 3, 4]       # chia Dirichlet, khởi tạo mô hình, thứ tự batch
+
+# Config phẳng truyền vào run_federated(config); alpha, variant, seed lấy từ grid.
+run:
+  client_ids: null             # null = cả 5 ngân hàng; hoặc danh sách con, vd [0, 2]
+  # dữ liệu
+  split_seed: 2026             # CHỈ điều khiển test toàn cục
+  global_test_frac: 0.2
+  n_banks: 5
+  val_frac: 0.15
+  test_frac: 0.15
+  min_size: 1000
+  min20_fraud: 20
+  preprocessing: fixed         # fixed = không phụ thuộc dữ liệu; standard = mean/std (chỉ để đối chiếu)
+  # FL (siêu tham số chốt ngày 11)
+  engine: loop                 # loop | flower
+  strategy: fedavg
+  mu: 0.0
+  rounds: 100
+  local_epochs: 1
+  optimizer: adam              # adam | sgd
+  lr: 0.001
+  batch_size: 512
+  # DP: để sẵn cho thí nghiệm sau, hiện dp=true sẽ báo lỗi
+  dp: false
+  target_epsilon: null
+  noise_multiplier: null
+  max_grad_norm: null
+  delta: null
+  # đánh giá
+  n_bootstrap: 1000
+
+# Siêu tham số của central và local-only (giữ nguyên giá trị E1 cũ)
+baselines:
+  models: [logreg, xgboost, mlp]
+  logreg: {max_iter: 2000}
+  xgboost: {n_estimators: 600, n_estimators_no_val: 200, max_depth: 4, learning_rate: 0.05,
+            subsample: 0.8, colsample_bytree: 0.8, early_stopping_rounds: 50, n_jobs: 2}
+  mlp: {epochs: 30, lr: 0.001, batch: 512, patience: 5}
+
+# --smoke ghi đè các giá trị sau, kết quả vào results/smoke/
+smoke:
+  grid: {seeds: [0]}
+  run: {rounds: 2}
+  baselines:
+    mlp: {epochs: 2}

@@ -1,6 +1,9 @@
 # Dữ liệu thô và dữ liệu sinh ra (quá lớn cho GitHub)
 *.csv
 !data/partitions/**/*.csv
+!results/**/*.csv
+results/smoke/
+checkpoints/
 creditcard.csv/
 archive (4)/
 data/partitions/**/*.parquet

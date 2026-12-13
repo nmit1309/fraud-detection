@@ -1,0 +1,56 @@
+"""Schema CSV chung và ghi kết quả. Ghi lại cùng run_id thì thay dòng cũ, không nhân đôi."""
+import os
+import random
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+
+# 17 cột đầu là schema CSV FedAvg của E1 cũ, giữ nguyên thứ tự
+RUN_COLUMNS = [
+    "setting", "model", "alpha", "variant", "seed", "auprc", "roc_auc", "f1", "precision",
+    "recall", "threshold", "val_auprc", "best_round", "rounds", "local_epochs", "lr", "engine",
+    "split_seed", "strategy", "mu", "dp", "target_epsilon", "eps_actual_max", "noise_multiplier",
+    "max_grad_norm", "delta", "final_round_auprc",
+    "run_id", "bank", "n_fraud_train", "client_ids", "optimizer", "batch_size", "preprocessing",
+]
+BANK_COLUMNS = ["run_id", "bank_id", "n_train", "n_fraud_train", "n_fraud_test", "auprc",
+                "ci_low", "ci_high", "eps_actual"]
+HISTORY_COLUMNS = ["run_id", "seed", "round", "val_auprc", "test_auprc"]
+
+
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+
+def make_run_id(setting, model, cfg, digest, bank=None) -> str:
+    b = "" if bank is None else f"_b{bank}"
+    return f"{setting}_{model}_a{cfg['alpha']:g}_{cfg['variant']}_s{cfg['seed']}{b}_{digest}"
+
+
+def base_row(setting, model, cfg, run_id) -> dict:
+    return {"setting": setting, "model": model, "alpha": cfg["alpha"], "variant": cfg["variant"],
+            "seed": cfg["seed"], "split_seed": cfg["split_seed"], "dp": cfg["dp"],
+            "preprocessing": cfg["preprocessing"], "run_id": run_id}
+
+
+def upsert(path: Path, rows: list[dict], columns: list[str]) -> None:
+    if not rows:
+        return
+    new = pd.DataFrame(rows)
+    unknown = set(new) - set(columns)
+    if unknown:
+        raise ValueError(f"Cột ngoài schema: {sorted(unknown)}")
+    new = new.reindex(columns=columns)
+    if path.exists():
+        old = pd.read_csv(path, float_precision="round_trip")
+        old = old[~old["run_id"].isin(new["run_id"])]
+        if len(old):
+            new = pd.concat([old.astype(object), new.astype(object)], ignore_index=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    new.to_csv(tmp, index=False)
+    os.replace(tmp, path)
