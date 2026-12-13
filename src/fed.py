@@ -147,7 +147,7 @@ def _run_flower(init_state, alpha, variant, mean, std, banks, seed, rounds, loca
                    backend_config={"client_resources": {"num_cpus": 1, "num_gpus": 0.0}})
 
 
-def train_federated(banks=None, alpha=100, variant="pure", seed=42, rounds=30, local_epochs=1,
+def train_federated(banks=None, alpha=100, variant="pure", seed=42, rounds=100, local_epochs=1,
                     lr=1e-3, engine="flower"):
     """FedAvg trên nhóm ngân hàng `banks` (id 0-4; None = cả 5).
 
@@ -197,7 +197,7 @@ if __name__ == "__main__":
     ap.add_argument("--alpha", type=float, default=100)
     ap.add_argument("--variant", choices=["pure", "min20"], default="pure")
     ap.add_argument("--seeds", type=int, nargs="+", default=[42])
-    ap.add_argument("--rounds", type=int, default=30)
+    ap.add_argument("--rounds", type=int, default=100)
     ap.add_argument("--local-epochs", type=int, default=1)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--engine", choices=["flower", "loop"], default="flower")
