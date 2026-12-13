@@ -12,3 +12,4 @@ seaborn
 jupyter
 nbconvert
 xgboost
+flwr[simulation]>=1.46
