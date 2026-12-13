@@ -23,16 +23,18 @@ def fmt(s: pd.DataFrame, metrics=METRICS) -> pd.DataFrame:
 def collapse_cell(runs: pd.DataFrame, per_bank: pd.DataFrame) -> pd.DataFrame:
     """FedAvg, alpha=0,1, pure: từng seed, vì mean ± std che mất việc có seed sụp hẳn.
 
-    Tỉ lệ dữ liệu train của các ngân hàng có gian lận = tổng trọng số FedAvg của họ.
+    Tỉ lệ dữ liệu train của các ngân hàng có gian lận = tổng trọng số FedAvg của họ. Cột ge20
+    chỉ tính ngân hàng có >= 20 ca, vì một ngân hàng lớn chỉ có 1-2 ca cũng làm cột đầu rất cao.
     """
     cell = runs[(runs.setting == "fedavg") & (runs.variant == "pure") & (runs.alpha == 0.1)]
     rows = []
     for r in cell.sort_values("seed").itertuples():
         b = per_bank[per_bank.run_id == r.run_id]
-        has = b[b.n_fraud_train > 0]
+        has, ge20 = b[b.n_fraud_train > 0], b[b.n_fraud_train >= 20]
         rows.append({"seed": r.seed, "auprc": r.auprc, "roc_auc": r.roc_auc,
                      "n_banks_with_fraud": len(has), "n_fraud_train": int(b.n_fraud_train.sum()),
                      "train_share_fraud_banks_%": 100 * has.n_train.sum() / b.n_train.sum(),
+                     "train_share_ge20_fraud_%": 100 * ge20.n_train.sum() / b.n_train.sum(),
                      "banks_fraud/n_train": "; ".join(
                          f"{x.bank_id}: {x.n_fraud_train}/{x.n_train}" for x in has.itertuples())})
     return pd.DataFrame(rows)
@@ -57,6 +59,14 @@ def main():
     cmp = pd.concat({k: fmt(summary(d[d.alpha == 100]), ["auprc"])["auprc"]
                      for k, d in parts.items()}, axis=1)
     print("\nAUPRC, alpha=100\n" + cmp.to_string())
+
+    # MLP tập trung: bản dừng sớm (cũ) so với đủ 100 epoch, lấy epoch cuối (mới)
+    stop = pd.read_csv(res / "legacy" / "central_mlp_earlystop_e1_runs.csv")
+    mlp = runs[(runs.setting == "central") & (runs.model == "mlp")]
+    ms = ["auprc", "roc_auc", "f1"]
+    both = pd.concat({"dừng sớm (cũ)": fmt(summary(stop), ms)[ms],
+                      "100 epoch (mới)": fmt(summary(mlp), ms)[ms]}, axis=1)
+    print("\nMLP tập trung\n" + both.droplevel(["setting", "model"]).to_string())
 
 
 if __name__ == "__main__":

@@ -38,7 +38,8 @@ def _train_mlp(xtr, ytr, xv, yv, seed, epochs, lr, batch, patience):
             opt.zero_grad()
             loss_fn(model(x[idx]), y[idx]).backward()
             opt.step()
-        if yv.sum() == 0:  # không có ca dương để theo dõi: train đủ epoch
+        # patience=None: luôn lấy epoch cuối; val không có ca dương: không theo dõi được
+        if patience is None or yv.sum() == 0:
             continue
         score = average_precision_score(yv, predict_mlp(model, xv))
         if score > best:

@@ -38,13 +38,17 @@ run:
   # đánh giá
   n_bootstrap: 1000
 
-# Siêu tham số của central và local-only (giữ nguyên giá trị E1 cũ)
+# Siêu tham số của central và local-only
 baselines:
   models: [logreg, xgboost, mlp]
   logreg: {max_iter: 2000}
   xgboost: {n_estimators: 600, n_estimators_no_val: 200, max_depth: 4, learning_rate: 0.05,
             subsample: 0.8, colsample_bytree: 0.8, early_stopping_rounds: 50, n_jobs: 2}
   mlp: {epochs: 30, lr: 0.001, batch: 512, patience: 5}
+  # Riêng central: đủ 100 epoch, lấy epoch cuối, cho giống FedAvg (100 vòng x 1 epoch).
+  # patience: null = không dừng sớm, không dùng val.
+  central_overrides:
+    mlp: {epochs: 100, patience: null}
 
 # --smoke ghi đè các giá trị sau, kết quả vào results/smoke/
 smoke:
@@ -52,3 +56,5 @@ smoke:
   run: {rounds: 2}
   baselines:
     mlp: {epochs: 2}
+    central_overrides:
+      mlp: {epochs: 2}

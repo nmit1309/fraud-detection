@@ -10,4 +10,4 @@
 - Test toàn cục chỉ có 95 ca gian lận và cố định cho mọi seed. Độ lệch chuẩn qua seed phản ánh phép chia ngân hàng, khởi tạo và thứ tự batch, **không** phản ánh sai số do chọn tập test.
 - AUPRC theo ngân hàng là số phụ: nhiều ngân hàng chỉ có vài ca gian lận trong test. Khoảng tin cậy 95% dùng bootstrap percentile phân tầng theo nhãn (giữ nguyên số ca gian lận), nên có thể hẹp hơn thực tế. Với 1 ca gian lận, khoảng này gần như vô nghĩa. Luôn đọc kèm `n_fraud_test`.
 - Ngân hàng không có gian lận trong test có AUPRC = NaN. Ngân hàng không có gian lận trong train, ở local-only, trả điểm số hằng (AUPRC bằng tỉ lệ gian lận).
-- MLP, XGBoost tập trung và local-only vẫn dừng sớm theo val; FedAvg chạy đủ số vòng và lấy vòng cuối. Hai quy trình chọn mô hình không hoàn toàn giống nhau.
+- MLP tập trung và FedAvg đều train đủ 100 epoch/vòng và lấy mô hình cuối, không dùng val để chọn. XGBoost (tập trung, local-only) và MLP local-only vẫn dừng sớm theo val, nên quy trình chọn mô hình không hoàn toàn giống nhau.

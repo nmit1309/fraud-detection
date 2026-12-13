@@ -1,5 +1,5 @@
 """E1: baseline tập trung (gộp train của 5 ngân hàng). Chạy qua run_e1.py."""
-from config import config_hash, validate_run
+from config import config_hash, merge, validate_run
 from data import LABEL, load_splits, pool, prepare
 from metrics import bank_row, evaluate
 from models import train_model
@@ -15,9 +15,10 @@ def run_central(cfg: dict, baselines: dict) -> list[dict]:
         *(splits[b]["test"] for b in banks), how=cfg["preprocessing"])
     out = []
     for name in baselines["models"]:
-        run_id = make_run_id("central", name, cfg, config_hash([cfg, baselines[name]]))
+        params = merge(baselines[name], baselines["central_overrides"].get(name, {}))
+        run_id = make_run_id("central", name, cfg, config_hash([cfg, params]))
         set_seed(cfg["seed"])
-        predict, model = train_model(name, xtr, ytr, xv, yv, cfg["seed"], baselines[name])
+        predict, model = train_model(name, xtr, ytr, xv, yv, cfg["seed"], params)
         row = base_row("central", name, cfg, run_id) | evaluate(yv, predict(xv), yte, predict(xte))
         row["n_fraud_train"] = int(ytr.sum())
         per_bank = [bank_row(run_id, b, splits[b]["train"][LABEL], yb, predict(xb),
