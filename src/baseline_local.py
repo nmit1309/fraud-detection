@@ -2,7 +2,7 @@
 
 Chạy qua run_e1.py.
 """
-from config import config_hash, validate_run
+from config import config_hash, hashable, validate_run
 from data import load_splits, prepare
 from metrics import bank_row, evaluate
 from models import train_model
@@ -18,7 +18,7 @@ def run_local(cfg: dict, baselines: dict) -> list[dict]:
         (xtr, ytr), (xv, yv), (xte, yte), (xb, yb) = prepare(
             s["train"], s["val"], global_test, s["test"], how=cfg["preprocessing"])
         for name in baselines["models"]:
-            run_id = make_run_id("local", name, cfg, config_hash([cfg, baselines[name]]), bank)
+            run_id = make_run_id("local", name, cfg, config_hash([hashable(cfg), baselines[name]]), bank)
             set_seed(cfg["seed"])
             predict, model = train_model(name, xtr, ytr, xv, yv, cfg["seed"], baselines[name])
             row = base_row("local", name, cfg, run_id) | evaluate(yv, predict(xv), yte, predict(xte))

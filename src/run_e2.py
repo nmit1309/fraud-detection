@@ -10,6 +10,7 @@ Phần:
   sweep    FedProx với từng mu tại một ô, chọn mu theo AUPRC val gộp ở vòng cuối,
            ghi e2_fedprox_mu_sweep.csv
   fedprox  FedProx với mu đã chọn trên cả lưới, ghi e2_fedprox.csv
+  uniform  FedAvg với weighting=uniform (1/K mỗi ngân hàng), chẩn đoán giả thuyết "bị lấn át"
 
 Mọi lần chạy FL của sweep/fedprox còn được ghi vào e2_runs.csv, e2_per_bank.csv,
 e2_history.csv (schema E1) và e2_drift.csv.
@@ -251,6 +252,14 @@ def main():
             run_jobs(jobs, a.jobs, done)
             upsert(out / "e2_fedprox.csv", rows, RUN_COLUMNS)
             print("Đã lưu:", out / "e2_fedprox.csv")
+        elif part == "uniform":
+            p = parts["uniform"]
+            jobs = [(f"uniform alpha={al:g} {v} seed={sd}", "fl",
+                     {**run, "alpha": float(al), "variant": v, "seed": sd,
+                      "weighting": "uniform"}, ())
+                    for al, v, sd in product(p["alphas"], p["variants"], grid["seeds"])]
+            run_jobs(jobs, a.jobs, lambda res: save_fl(res, out))
+            print("Đã lưu:", out / "e2_runs.csv", "(setting = fedavg_uniform)")
         else:
             raise SystemExit(f"Phần không hợp lệ: {part}")
 

@@ -1,6 +1,7 @@
 """Lõi FL: run_federated(config) -> dict, dùng MLP trong models.py.
 
 strategy: fedavg | fedprox (FedProx chỉ khác ở loss cục bộ, tổng hợp giống FedAvg).
+weighting: samples (mặc định, theo số mẫu train) | uniform (1/K mỗi ngân hàng).
 Hai engine dùng chung phần train cục bộ và phần đánh giá:
   loop   : FL tuần tự trong một tiến trình (engine chính)
   flower : Flower Simulation (cần Ray)
@@ -15,7 +16,7 @@ import torch
 from sklearn.metrics import average_precision_score
 from torch import nn
 
-from config import config_hash, validate_run
+from config import config_hash, hashable, validate_run
 from data import features, load_splits, pool
 from metrics import bank_row, evaluate
 from models import MLP, predict_mlp
@@ -105,15 +106,22 @@ def client_drift(local_states, global_state) -> float:
                           for s in local_states]))
 
 
+def agg_weight(n_samples: int, cfg) -> int:
+    """Trọng số (chưa chuẩn hoá) của một ngân hàng khi tổng hợp.
+    samples: theo số mẫu train (FedAvg chuẩn); uniform: mọi ngân hàng như nhau, tức 1/K."""
+    return n_samples if cfg["weighting"] == "samples" else 1
+
+
 def _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift):
     data = {b: (scale(train[b][0], stats), train[b][1]) for b in banks}
-    total = sum(len(data[b][1]) for b in banks)
+    weight = {b: agg_weight(len(data[b][1]), cfg) for b in banks}
+    total = sum(weight.values())
     state = init_state
     on_round(0, state)
     for rnd in range(1, cfg["rounds"] + 1):
         locals_ = {b: local_train(state, *data[b], cfg, client_seed(cfg["seed"], rnd, b))
                    for b in banks}
-        state = {k: sum(locals_[b][k] * (len(data[b][1]) / total) for b in banks) for k in state}
+        state = {k: sum(locals_[b][k] * (weight[b] / total) for b in banks) for k in state}
         on_drift(rnd, client_drift(locals_.values(), state))
         on_round(rnd, state)
 
@@ -146,7 +154,8 @@ def _run_flower(init_state, cfg, stats, banks, on_round, on_drift):
         state = fed.local_train(msg.content["arrays"].to_torch_state_dict(),
                                 fed.scale(x, stats), y, run_cfg, seed)
         content = RecordDict({"arrays": ArrayRecord(state),
-                              "metrics": MetricRecord({"num-examples": len(y)})})
+                              "metrics": MetricRecord({"num-examples": len(y),
+                                                       "agg-weight": fed.agg_weight(len(y), run_cfg)})})
         return Message(content=content, reply_to=msg)
 
     class StrictFedAvg(FedAvg):
@@ -173,7 +182,8 @@ def _run_flower(init_state, cfg, stats, banks, on_round, on_drift):
 
         n = len(banks)
         strategy = StrictFedAvg(fraction_train=1.0, fraction_evaluate=0.0, min_train_nodes=n,
-                                min_evaluate_nodes=0, min_available_nodes=n)
+                                min_evaluate_nodes=0, min_available_nodes=n,
+                                weighted_by_key="agg-weight")
         sent = {"banks": banks, "run": json.dumps(cfg)}
         if stats is not None:
             sent.update(mean=stats[0].tolist(), std=stats[1].tolist())
@@ -204,7 +214,9 @@ def run_federated(config: dict) -> dict:
     banks = cfg["client_ids"] = sorted({int(b) for b in ids})
     if not set(banks) <= set(range(cfg["n_banks"])):
         raise ValueError(f"client_ids phải trong 0..{cfg['n_banks'] - 1}: {banks}")
-    run_id = make_run_id(cfg["strategy"], "mlp", cfg, config_hash(cfg))
+    # setting tách FedAvg-uniform khỏi FedAvg mà không thêm cột vào schema CSV
+    setting = cfg["strategy"] + ("_uniform" if cfg["weighting"] == "uniform" else "")
+    run_id = make_run_id(setting, "mlp", cfg, config_hash(hashable(cfg)))
 
     train, (xv, yv), bank_test, (xte, yte) = bank_data(cfg)
     stats = scaler_stats(train, banks) if cfg["preprocessing"] == "standard" and banks else None
@@ -245,7 +257,7 @@ def run_federated(config: dict) -> dict:
         pb = predict_mlp(model, scale(xb, stats)) if banks else np.zeros(len(yb))
         per_bank.append(bank_row(run_id, b, train[b][1], yb, pb, cfg["n_bootstrap"], cfg["seed"]))
 
-    row = base_row(cfg["strategy"], "mlp", cfg, run_id) | res | {
+    row = base_row(setting, "mlp", cfg, run_id) | res | {
         "val_auprc": best["val_auprc"], "best_round": best["round"],
         "final_round_auprc": res["auprc"], "client_ids": " ".join(map(str, banks)),
         "n_fraud_train": int(sum(train[b][1].sum() for b in banks)),

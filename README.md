@@ -24,6 +24,9 @@ data/partitions/ulb/alpha_{a}_min20/bank_{i}/{train,val,test}.parquet  bản min
 figures/                            hình cho bài báo (PDF + PNG)
 configs/e1.yaml                     mọi cấu hình của E1
 src/run_e1.py, report_e1.py         chạy E1 và lập bảng kết quả
+configs/e2.yaml                     cấu hình riêng của E2 (kế thừa e1.yaml)
+src/run_e2.py, report_e2.py         chạy E2 (FedAvg theo alpha, FedProx, trọng số uniform) và lập bảng, hình
+docs/E2_REPORT.md                   kết quả E2
 src/fed.py                          run_federated(config) -> dict, engine loop / flower
 data/global_test_idx.npy            test toàn cục cố định (20%, split_seed 2026), index dòng trong CSV gốc
 results/legacy/                     kết quả E1 cũ (test toàn cục đổi theo seed, không so sánh trực tiếp được)
@@ -45,3 +48,14 @@ python src/run_e1.py --jobs 5         # chạy thật
 python src/report_e1.py
 ```
 Kết quả: `results/e1_runs.csv` (mỗi lần chạy một dòng), `e1_per_bank.csv`, `e1_history.csv`, nối với nhau bằng `run_id`. Checkpoint mô hình cuối nằm trong `checkpoints/`. Ngân hàng đánh số 0–4 ở mọi nơi. Xem thêm [LIMITATIONS.md](LIMITATIONS.md).
+
+MLP tập trung bản chính là bản dừng sớm (`results/legacy/central_mlp_earlystop_e1_runs.csv`). Bản đủ 100 epoch (dòng `central`/`mlp` trong `e1_runs.csv`) chỉ dùng cho phụ lục. `report_e1.py` đã áp dụng điều này.
+
+## E2
+```bash
+python src/run_e2.py --smoke          # mọi phần, 2 vòng, 1 seed, ghi vào results/smoke/
+python src/run_e2.py --jobs 8         # chạy thật: gain, sweep, fedprox, uniform
+python src/run_e2.py --parts fedprox --jobs 8   # chỉ một phần
+python src/report_e2.py
+```
+Kết quả: `results/e2_bank_gain.csv`, `e2_fedprox_mu_sweep.csv`, `e2_fedprox.csv`, `e2_drift.csv`, cùng `e2_runs.csv`, `e2_per_bank.csv`, `e2_history.csv` (schema E1) cho mọi lần chạy FL mới. Xem [docs/E2_REPORT.md](docs/E2_REPORT.md).

@@ -22,3 +22,11 @@ def test_flower_equals_loop_fedprox(run_cfg):
     weights = [(loop["state"][k] - flower["state"][k]).abs().max().item() for k in loop["state"]]
     assert max(weights) < 1e-4
     assert max(abs(a["drift"] - b["drift"]) for a, b in zip(loop["drift"], flower["drift"])) < 1e-4
+
+
+def test_flower_equals_loop_uniform(run_cfg):
+    pytest.importorskip("ray")
+    cfg = {**run_cfg, "rounds": 3, "weighting": "uniform"}
+    loop, flower = (run_federated({**cfg, "engine": e}) for e in ("loop", "flower"))
+    weights = [(loop["state"][k] - flower["state"][k]).abs().max().item() for k in loop["state"]]
+    assert max(weights) < 1e-4

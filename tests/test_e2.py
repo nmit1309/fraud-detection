@@ -52,3 +52,21 @@ def test_mu_rules(run_cfg):
         run_federated({**run_cfg, "mu": 0.1})  # fedavg không nhận mu
     with pytest.raises(ValueError):
         run_federated({**run_cfg, "strategy": "fedprox", "mu": -1})
+
+
+def test_default_weighting_keeps_e1_run_id(run_cfg):
+    a = run_federated({**run_cfg, "rounds": 1})
+    b = run_federated({**run_cfg, "rounds": 1, "weighting": "samples"})
+    assert a["row"]["run_id"] == b["row"]["run_id"] and a["row"]["auprc"] == b["row"]["auprc"]
+
+
+def test_uniform_weighting(run_cfg):
+    cfg = {**run_cfg, "rounds": 2}
+    uni = run_federated({**cfg, "weighting": "uniform"})
+    assert uni["row"]["setting"] == "fedavg_uniform" and uni["row"]["strategy"] == "fedavg"
+    assert uni["row"]["auprc"] != run_federated(cfg)["row"]["auprc"]
+    one = [run_federated({**cfg, "client_ids": [2], "weighting": w})["state"]
+           for w in ("samples", "uniform")]
+    assert all((one[0][k] == one[1][k]).all() for k in one[0])  # 1 ngân hàng: như nhau
+    with pytest.raises(ValueError):
+        run_federated({**cfg, "weighting": "equal"})
