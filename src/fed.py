@@ -35,6 +35,7 @@ DATA_KEYS = ("alpha", "variant", "seed", "split_seed", "global_test_frac", "n_ba
              "test_frac", "min_size", "min20_fraud", "preprocessing")
 OPTIMIZERS = {"adam": torch.optim.Adam, "sgd": torch.optim.SGD}
 NOISE_SEED_OFFSET = 7_919  # generator nhiễu DP tách khỏi generator lấy mẫu
+CLIP_KEYS = ("n_fraud", "n_fraud_clipped", "n_legit", "n_legit_clipped")
 
 
 @lru_cache(maxsize=2)
@@ -103,7 +104,9 @@ def local_train(state, x, y, cfg, seed):
 
 
 def local_train_dp(state, x, y, cfg, seed, plan):
-    """Như local_train nhưng là DP-SGD mức mẫu (Opacus); trả về (trọng số mới, số bước DP).
+    """Như local_train nhưng là DP-SGD mức mẫu (Opacus); trả về (trọng số mới, số bước DP,
+    thống kê cắt). Thống kê cắt: {"n_fraud", "n_fraud_clipped", "n_legit", "n_legit_clipped"},
+    đếm qua mọi bước, một mẫu bị cắt khi chuẩn gradient của nó (nối mọi tham số) > C.
 
     Mỗi bước: batch lấy bằng Poisson sampling tỉ lệ q (mỗi mẫu vào batch độc lập với xác suất
     q), gradient từng mẫu của BCE (cùng loss với local_train, không pos_weight) được cắt về chuẩn
@@ -123,7 +126,7 @@ def local_train_dp(state, x, y, cfg, seed, plan):
     loss_fn = nn.BCEWithLogitsLoss()
     x, y = torch.from_numpy(x), torch.tensor(y, dtype=torch.float32)
     gen = torch.Generator().manual_seed(seed)
-    steps = 0
+    steps, clip = 0, dict.fromkeys(CLIP_KEYS, 0)
     for _ in range(cfg["local_epochs"]):
         for _ in range(plan["steps_per_epoch"]):
             idx = (torch.rand(len(x), generator=gen) < plan["q"]).nonzero().squeeze(1)
@@ -134,9 +137,17 @@ def local_train_dp(state, x, y, cfg, seed, plan):
                 # Opacus: đầu vào không cần gradient nên hook backward cảnh báo; vô hại
                 warnings.filterwarnings("ignore", message="Full backward hook is firing")
                 loss_fn(model(x[idx]), y[idx]).backward()
+            with torch.no_grad():  # cùng chuẩn mà Opacus dùng để cắt
+                norms = torch.stack([g.reshape(len(idx), -1).norm(2, dim=1)
+                                     for g in opt.grad_samples], 1).norm(2, dim=1)
+                over, fraud = norms > plan["C"], y[idx] > 0.5
+                clip["n_fraud"] += int(fraud.sum())
+                clip["n_fraud_clipped"] += int((over & fraud).sum())
+                clip["n_legit"] += int((~fraud).sum())
+                clip["n_legit_clipped"] += int((over & ~fraud).sum())
             opt.step()
             steps += 1
-    return net.state_dict(), steps
+    return net.state_dict(), steps, clip
 
 
 def client_seed(seed: int, rnd: int, bank: int) -> int:
@@ -169,8 +180,8 @@ def _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift, dp_plan,
         for b in banks:
             seed = client_seed(cfg["seed"], rnd, b)
             if dp_plan:
-                locals_[b], steps = local_train_dp(state, *data[b], cfg, seed, dp_plan[b])
-                on_dp(rnd, b, steps)
+                locals_[b], steps, clip = local_train_dp(state, *data[b], cfg, seed, dp_plan[b])
+                on_dp(rnd, b, steps, clip)
             else:
                 locals_[b] = local_train(state, *data[b], cfg, seed)
         state = {k: sum(locals_[b][k] * (weight[b] / total) for b in banks) for k in state}
@@ -210,7 +221,9 @@ def _run_flower(init_state, cfg, stats, banks, on_round, on_drift, dp_plan, on_d
         metrics = {"num-examples": len(y), "agg-weight": fed.agg_weight(len(y), run_cfg),
                    "bank": bank}
         if "dp-plan" in sent:
-            state, metrics["dp-steps"] = fed.local_train_dp(*args, json.loads(sent["dp-plan"])[str(bank)])
+            state, metrics["dp-steps"], clip = fed.local_train_dp(
+                *args, json.loads(sent["dp-plan"])[str(bank)])
+            metrics.update({f"clip-{k}": v for k, v in clip.items()})
         else:
             state = fed.local_train(*args)
         content = RecordDict({"arrays": ArrayRecord(state), "metrics": MetricRecord(metrics)})
@@ -227,7 +240,8 @@ def _run_flower(init_state, cfg, stats, banks, on_round, on_drift, dp_plan, on_d
             if dp_plan:
                 for r in replies:
                     m = r.content["metrics"]
-                    on_dp(server_round, int(m["bank"]), int(m["dp-steps"]))
+                    on_dp(server_round, int(m["bank"]), int(m["dp-steps"]),
+                          {k: int(m[f"clip-{k}"]) for k in CLIP_KEYS})
             arrays, metrics = super().aggregate_train(server_round, replies)
             on_drift(server_round, client_drift(
                 [r.content["arrays"].to_torch_state_dict() for r in replies],
@@ -283,7 +297,8 @@ def run_federated(config: dict) -> dict:
       history   AUPRC val và test toàn cục theo từng vòng
       drift     độ lệch client theo vòng (xem client_drift), không ghi vào CSV của E1
       dp        {"plan": {bank: q, T, sigma, ...}, "eps_history": epsilon theo vòng và ngân hàng,
-                 "accountant_history": {bank: [(sigma, q, số bước)]}}; rỗng khi dp_mode=off
+                 "accountant_history": {bank: [(sigma, q, số bước)]}, "clip_history": số mẫu
+                 gian lận / hợp lệ và số bị cắt, theo vòng và ngân hàng}; rỗng khi dp_mode=off
       state     state_dict vòng cuối;  config  config đã dùng
     Liên minh rỗng: điểm số hằng, AUPRC = tỉ lệ gian lận của tập chấm.
 
@@ -309,13 +324,14 @@ def run_federated(config: dict) -> dict:
     mode = cfg["dp_mode"]
     dp_plan = dp.plan(cfg, {b: len(train[b][1]) for b in banks}) if mode != "off" else {}
     accountants = {b: RDPAccountant() for b in dp_plan} if mode == "dp" else {}
-    eps_history, steps_done = [], {b: 0 for b in dp_plan}
+    eps_history, clip_history, steps_done = [], [], {b: 0 for b in dp_plan}
 
-    def on_dp(rnd, bank, steps):
+    def on_dp(rnd, bank, steps, clip):
         expected = cfg["local_epochs"] * dp_plan[bank]["steps_per_epoch"]
         if steps != expected:
             raise RuntimeError(f"Vòng {rnd}, ngân hàng {bank}: {steps} bước DP, cần {expected}")
         steps_done[bank] += steps
+        clip_history.append({"run_id": run_id, "round": rnd, "bank_id": bank, **clip})
         if mode == "dp":  # MỘT accountant mỗi ngân hàng, không bao giờ reset
             dp.account(accountants[bank], dp_plan[bank]["sigma"], dp_plan[bank]["q"], steps)
 
@@ -372,7 +388,7 @@ def run_federated(config: dict) -> dict:
         # list theo ngân hàng ghi thành "8 8 4 4 4" để vừa một ô CSV
         **{k: " ".join(f"{v:g}" for v in cfg[k]) if isinstance(cfg[k], list) else cfg[k]
            for k in ("target_epsilon", "noise_multiplier")}}
-    dp_info = {"plan": dp_plan, "eps_history": eps_history,
+    dp_info = {"plan": dp_plan, "eps_history": eps_history, "clip_history": clip_history,
                "accountant_history": {b: list(acc.history) for b, acc in accountants.items()}}
     return {"row": row, "per_bank": per_bank, "history": history, "drift": drift, "dp": dp_info,
             "state": last["state"], "config": cfg}

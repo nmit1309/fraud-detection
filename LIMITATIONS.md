@@ -5,6 +5,8 @@
 - `best_round` và `val_auprc` cũng tính từ val gộp. Hai cột này chỉ để tham khảo; mọi lần chạy FL báo cáo mô hình ở vòng cuối.
 - Tiền xử lý chính (`preprocessing: fixed`) không dùng thống kê nào của dữ liệu. Chế độ `standard` (mean/std) chỉ để đối chiếu, không dùng cho lần chạy DP.
 - Số vòng, lr, epoch cục bộ được chốt từ các lần chạy trước trên cùng bộ dữ liệu; việc chọn siêu tham số này không tính vào ngân sách DP.
+- **Tinh chỉnh DP (E3, bước 1) dùng dữ liệu riêng tư và nằm ngoài ngân sách ε.** C, lr và batch được chọn theo AUPRC trên val gộp ở vòng cuối, tại ε = 4, α = 1, min20, trên lưới 20 ô (`results/e3_tuning.csv`). Phần này dùng **seed 99**, tách khỏi các seed đánh giá 0–4: phép chia Dirichlet và khởi tạo đều khác, và test toàn cục không được dùng để chọn. Ô thắng tuyệt đối (C = 3, batch 2048) bị loại vì batch 2048 không chạy được ở α = 0,1 (có ngân hàng với n_i < 2048). Cấu hình chốt là C = 1, lr = 1e-3, batch = 512, chỉ kém ô thắng 0,002 trên val. Một cấu hình duy nhất được giữ cho mọi ε và α, nên có thể không tối ưu ở ε nhỏ: trên seed 99, ở ε = 1, C = 3 cho AUPRC test 0,67, còn C = 1 cho 0,63.
+- Với C nhỏ, gần như mọi gradient của mẫu gian lận đều bị cắt (vòng cuối: 100 % ở C = 1 và C = 3), còn mẫu hợp lệ hầu như không bị cắt. Vì vậy clipping làm yếu tín hiệu của lớp thiểu số nhiều hơn hẳn lớp đa số.
 - Nhiễu DP sinh từ bộ sinh số giả ngẫu nhiên có seed (Opacus `secure_mode=False`) để tái lập được kết quả; một hệ thống triển khai thật cần bộ sinh an toàn mật mã.
 - Epsilon báo cáo theo accountant RDP (cận trên). Accountant PRV cho số thấp hơn khoảng 7–8 % với cùng sigma (`src/check_dp.py`).
 
