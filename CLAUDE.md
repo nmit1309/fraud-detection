@@ -38,8 +38,8 @@
 ## Việc tiếp theo: Opacus/DP-SGD và E3
 - DP-1 xong (nhánh `feat/dp-opacus`): `src/dp.py`, `fed.local_train_dp`, `tests/test_dp.py`, `src/check_dp.py`. `dp_mode` ∈ {off, clip_only, dp} nằm trong `OPTIONAL`; khoá `dp` cũ = (dp_mode == "dp"), ghi cả hai mà mâu thuẫn thì báo lỗi (e1.yaml có `dp: false`, nên bật DP phải đặt cả `dp: true`). `noise_multiplier` null thì tính từ `target_epsilon`. DP chỉ cài cho `fedavg` (FedProx + DP báo lỗi).
 - Accountant RDP mỗi ngân hàng nằm trong `run_federated` (cấp simulation), client chỉ báo số bước, nên dùng chung cho cả `loop` và `flower`. File theo ngân hàng có thêm cột `dp_mode`, `target_epsilon`, `noise_multiplier`, `sample_rate`, `dp_steps`.
-- Còn lại cho E3: chọn C và lr (C = 1 chỉ là giá trị tạm của `check_dp.py`), `configs/e3.yaml`, `src/run_e3.py`, checkpoint.
-- `delta = 1e-5`, và phải assert `delta < 1/n_i` cho từng ngân hàng.
+- E3 xong trên `feat/dp-opacus` (chưa merge): C = 1, lr = 1e-3, batch 512 (batch 2048 loại vì q > 1 ở α = 0,1), δ = 1e-6. FedAvg + DP không hơn MLP local có ý nghĩa ở ε hữu hạn nào; α = 1 hoà ở ε = 8; 18/70 lần chạy sụp (ε ≤ 2). Nhiều lần chạy DP chưa hội tụ ở vòng 100. Chi tiết: [docs/E3_REPORT.md](docs/E3_REPORT.md). Checkpoint: `checkpoints/e3/`, `checkpoints/e3_sens/`.
+- `delta = 1e-6` (đổi từ 1e-5 ngày 15/12/2026, vì ở α = 0,1 có ngân hàng n_i > 100 000), và phải assert `delta < 1/n_i` cho từng ngân hàng. Phần tinh chỉnh E3 đã chạy với 1e-5.
 - Epsilon cấu hình riêng cho từng ngân hàng (E6 cần).
 - PrivacyEngine/accountant phải cộng dồn qua mọi vòng, KHÔNG reset mỗi vòng.
 - Dùng Poisson sampling, DP mức mẫu. Epsilon toàn hệ = max_i epsilon_i (parallel composition).
@@ -48,5 +48,6 @@
 - Lưu checkpoint mô hình cuối cho E4 vào `checkpoints/` (không commit).
 
 ## Điểm còn mở
+- E3: số vòng (100) chưa tinh chỉnh cho DP; loss không có `pos_weight`; C = 3 tốt hơn C = 1 khoảng 0,02–0,06 ở α = 1 (phụ lục).
 - FedProx chưa có ý nghĩa thống kê (p ≈ 0,2).
 - mu được chọn trên seed 0, mà seed 0 cũng nằm trong tập seed đánh giá.

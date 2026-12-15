@@ -12,6 +12,8 @@ Phần:
   check  cấu hình đã chọn ở epsilon = 1, seed 99; sụp thì DỪNG trước lưới chính.
          --candidates 3,0.001,2048 1,0.001,512: thử thêm cấu hình khác (vẫn ghi kind=check).
   off    FedAvg không DP với (lr, batch) đã chọn, chỉ khi khác E1 (lr 0.001, batch 512).
+  sens   phụ lục độ nhạy: max_grad_norm khác (mặc định 3), cùng lr/batch, các epsilon x seeds;
+         ghi vào e3_sens_*.csv, checkpoint ở checkpoints/e3_sens/.
   main   lưới modes x alphas x seeds với (C, lr, batch) cố định. Mode off = FedAvg E1 (chạy lại
          để có checkpoint, phải trùng E1 tới 1e-9). Bỏ qua lần chạy đã có trong e3_runs.csv
          và có checkpoint.
@@ -151,12 +153,21 @@ def chosen_cfg(cfg, out):
     return {"max_grad_norm": float(s.max_grad_norm), "lr": float(s.lr), "batch_size": int(s.batch_size)}
 
 
-def save_main(res, out):
-    upsert(out / "e3_runs.csv", [res["row"]], RUN_COLUMNS)
-    upsert(out / "e3_per_bank.csv", res["per_bank"], BANK_COLUMNS)
-    upsert(out / "e3_history.csv", res["history"], HISTORY_COLUMNS)
-    upsert(out / "e3_eps_by_round.csv", res["dp"]["eps_history"], DP_EPS_COLUMNS)
-    upsert(out / "e3_clip.csv", res["dp"]["clip_history"], CLIP_COLUMNS)
+def save_main(res, out, name="e3"):
+    upsert(out / f"{name}_runs.csv", [res["row"]], RUN_COLUMNS)
+    upsert(out / f"{name}_per_bank.csv", res["per_bank"], BANK_COLUMNS)
+    upsert(out / f"{name}_history.csv", res["history"], HISTORY_COLUMNS)
+    upsert(out / f"{name}_eps_by_round.csv", res["dp"]["eps_history"], DP_EPS_COLUMNS)
+    upsert(out / f"{name}_clip.csv", res["dp"]["clip_history"], CLIP_COLUMNS)
+
+
+def pending(jobs, out, ckpt, name):
+    """Bỏ các job đã có trong {name}_runs.csv và có checkpoint (chạy tiếp sau khi dừng)."""
+    path = out / f"{name}_runs.csv"
+    done = set(pd.read_csv(path).run_id) if path.exists() else set()
+    todo = [j for j in jobs if not (prepare(j[1])[2] in done and (ckpt / f"{prepare(j[1])[2]}.pt").exists())]
+    print(f"{len(todo)} lần chạy, bỏ qua {len(jobs) - len(todo)} đã có")
+    return todo
 
 
 def main():
@@ -172,7 +183,7 @@ def main():
 
     cfg = load_config(a.config, a.smoke)
     grid, run, parts = cfg["grid"], cfg["run"], cfg["parts"]
-    delta = float(cfg["dp"]["delta"])
+    delta, tune_delta = float(cfg["dp"]["delta"]), float(cfg["dp"]["tune_delta"])
     out = ROOT / "results" / ("smoke" if a.smoke else "")
     ckpt = ROOT / "checkpoints" / ("smoke" if a.smoke else "") / "e3"
     out.mkdir(parents=True, exist_ok=True)
@@ -201,7 +212,7 @@ def main():
                 eps = parts["check"]["epsilon"]
             rows = []
             jobs = [(f"{part} eps={eps:g} C={g['max_grad_norm']:g} lr={g['lr']:g} batch={g['batch_size']}",
-                     mode_cfg(run | cell, eps, g, delta), None) for g in grid_t]
+                     mode_cfg(run | cell, eps, g, tune_delta), None) for g in grid_t]
             run_jobs(jobs, a.jobs, lambda res: rows.append(tuning_row(res, part, rate)))
             t = load_tuning(out)
             t = t[~t.run_id.isin([r["run_id"] for r in rows])]
@@ -231,19 +242,13 @@ def main():
         elif part == "main":
             ch = chosen_cfg(cfg, out)
             print("Cấu hình cố định:", ch)
-            done = set(pd.read_csv(out / "e3_runs.csv").run_id) if (out / "e3_runs.csv").exists() else set()
-            jobs, skipped = [], 0
-            for mode, al, v, sd in product(grid["modes"], grid["alphas"], grid["variants"], grid["seeds"]):
-                c = mode_cfg(run | {"alpha": float(al), "variant": v, "seed": sd}, mode, ch, delta)
-                rid = prepare(c)[2]
-                if rid in done and (ckpt / f"{rid}.pt").exists():
-                    skipped += 1
-                    continue
-                jobs.append((f"{mode} alpha={al:g} {v} seed={sd}", c, ckpt))
+            jobs = [(f"{mode} alpha={al:g} {v} seed={sd}",
+                     mode_cfg(run | {"alpha": float(al), "variant": v, "seed": sd}, mode, ch, delta), ckpt)
+                    for mode, al, v, sd in product(grid["modes"], grid["alphas"], grid["variants"],
+                                                   grid["seeds"])]
             # job DP dài nhất chạy trước, off nhanh nhất chạy sau
             order = {"dp": 0, "clip_only": 1, "off": 2}
-            jobs.sort(key=lambda j: order[j[1].get("dp_mode", "off")])
-            print(f"{len(jobs)} lần chạy, bỏ qua {skipped} đã có")
+            jobs = pending(sorted(jobs, key=lambda j: order[j[1].get("dp_mode", "off")]), out, ckpt, "e3")
             off_rows = []
 
             def done_main(res):
@@ -259,6 +264,16 @@ def main():
                 print(f"off so với E1: {len(off_rows) - len(miss)} lần chạy, lệch tối đa {diff:.1e}")
                 if miss or diff > 1e-9:
                     raise SystemExit(f"off không trùng E1 (thiếu {miss}, lệch {diff:.1e})")
+        elif part == "sens":
+            p = parts["sens"]
+            ch = chosen_cfg(cfg, out) | {"max_grad_norm": float(p["max_grad_norm"])}
+            print("Độ nhạy (phụ lục), cấu hình:", ch)
+            sens_ckpt = ckpt.parent / "e3_sens"
+            jobs = [(f"sens C={ch['max_grad_norm']:g} eps={e:g} alpha={al:g} {v} seed={sd}",
+                     mode_cfg(run | {"alpha": float(al), "variant": v, "seed": sd}, e, ch, delta), sens_ckpt)
+                    for e, al, v, sd in product(p["epsilons"], p["alphas"], grid["variants"], grid["seeds"])]
+            run_jobs(pending(jobs, out, sens_ckpt, "e3_sens"), a.jobs,
+                     lambda res: save_main(res, out, "e3_sens"))
         else:
             raise SystemExit(f"Phần không hợp lệ: {part}")
 

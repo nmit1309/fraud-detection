@@ -3,8 +3,9 @@
 Mọi số là mô hình VÒNG CUỐI, AUPRC trên test toàn cục (chính) và theo ngân hàng (phụ).
 collapsed = AUPRC <= 2 x tỉ lệ gian lận của test toàn cục; KHÔNG loại khỏi trung bình.
 
-Bảng: results/e3_summary.csv, e3_collapse.csv, e3_vs_local.csv, e3_monotonic_check.csv.
-Hình: figures/e3_eps_auprc, e3_eps_worst_bank, e3_sigma_vs_n (.pdf + .png).
+Bảng: results/e3_summary.csv, e3_collapse.csv, e3_vs_local.csv, e3_monotonic_check.csv,
+      e3_clip_summary.csv (tỉ lệ gradient bị cắt), e3_sens_summary.csv (phụ lục độ nhạy C).
+Hình: figures/e3_eps_auprc, e3_eps_worst_bank, e3_sigma_vs_n, e3_sens_clip (.pdf + .png).
 """
 import argparse
 import sys
@@ -37,9 +38,9 @@ def mode_label(r) -> str:
     return "off" if (r.lr, r.batch_size) == (E1_LR, E1_BATCH) else "off_same_batch"
 
 
-def load(res):
-    runs = pd.read_csv(res / "e3_runs.csv")
-    bank = pd.read_csv(res / "e3_per_bank.csv")
+def load(res, name="e3"):
+    runs = pd.read_csv(res / f"{name}_runs.csv")
+    bank = pd.read_csv(res / f"{name}_per_bank.csv")
     # dp_mode chỉ có trong file theo ngân hàng (schema CSV chính không đổi)
     runs = runs.merge(bank.groupby("run_id").dp_mode.first(), on="run_id")
     runs["target_epsilon"] = pd.to_numeric(runs.target_epsilon, errors="coerce")
@@ -90,19 +91,22 @@ def eps_plot(sm, col, ylabel, name, title, refs, out_fig):
         d = sm[(sm.alpha == al) & (sm["mode"] != "off_same_batch")].copy()
         d["x"] = d["mode"].map(xpos)
         d = d.sort_values("x")
-        ax.errorbar(d.x, d[f"{col}_mean"], yerr=d[f"{col}_std"], color=COLOR[al], lw=2, marker="o",
+        e, edge = d[d.x < 11], d[d.x >= 11]  # đường liền chỉ nối các điểm epsilon hữu hạn
+        ax.errorbar(e.x, e[f"{col}_mean"], yerr=e[f"{col}_std"], color=COLOR[al], lw=2, marker="o",
                     ms=4, capsize=3, label=f"FedAvg + DP, α = {al:g}")
+        ax.errorbar(edge.x, edge[f"{col}_mean"], yerr=edge[f"{col}_std"], color=COLOR[al], lw=1,
+                    ls=":", marker="D", ms=4, capsize=3)
     for label, y, color, ls in refs:
         ax.axhline(y, color=color, lw=1, ls=ls)
-        ax.annotate(label, (0.42, y), xytext=(0, 3), textcoords="offset points", fontsize=7.5,
-                    color=color, va="bottom")
+        ax.annotate(label, (0.42, y), xytext=(0, -3), textcoords="offset points", fontsize=7.5,
+                    color=color, va="top")
     ax.set_xscale("log")
     ax.set_xticks(EPS[::-1] + [16, 32])
     ax.set_xticklabels([f"{e:g}" for e in EPS[::-1]] + ["clip\nonly", "off\n(∞)"])
     ax.axvline(11.3, color=MUTED, lw=0.6, ls=":")
     ax.set_xlim(0.4, 40)
     style(ax)
-    ax.set_xlabel("ε (mỗi ngân hàng, δ = 1e-5)", color=INK)
+    ax.set_xlabel("ε (mỗi ngân hàng, δ = 1e-6)", color=INK)
     ax.set_ylabel(ylabel, color=INK)
     ax.set_title(title, fontsize=10, color=INK)
     ax.legend(frameon=False, fontsize=8, loc="lower right")
@@ -158,24 +162,84 @@ def smallest_eps(vl) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def monotonic(runs) -> pd.DataFrame:
+def monotonic(runs, col="auprc") -> pd.DataFrame:
     """AUPRC không được tăng khi epsilon giảm. Mọi lần tăng đều được liệt kê, kèm hiệu cặp theo
     seed và p (t cặp) để biết có nằm trong nhiễu giữa các seed hay không."""
     seq = ["off", "clip_only"] + [f"{e:g}" for e in EPS]
     rows = []
     for al in ALPHAS:
-        a = runs[runs.alpha == al].pivot_table(index="seed", columns="mode", values="auprc")
+        a = runs[runs.alpha == al].pivot_table(index="seed", columns="mode", values=col)
         for hi, lo in zip(seq, seq[1:]):
             if hi not in a or lo not in a:
                 continue
             d = (a[lo] - a[hi]).dropna()
             p = stats.ttest_1samp(d, 0).pvalue if len(d) > 1 else np.nan
-            rows.append({"alpha": al, "from": hi, "to": lo, "diff_mean": d.mean(),
+            rows.append({"metric": col, "alpha": al, "from": hi, "to": lo, "diff_mean": d.mean(),
                          "diff_std": d.std(ddof=1), "seeds_up": int((d > 0).sum()), "p": p,
                          "increase": d.mean() > 0,
                          "verdict": ("ok" if d.mean() <= 0 else
                                      "tăng trong nhiễu" if (p > 0.05 or np.isnan(p)) else "TĂNG CÓ Ý NGHĨA")})
     return pd.DataFrame(rows)
+
+
+def clip_summary(res, runs) -> pd.DataFrame:
+    """Tỉ lệ gradient từng mẫu bị cắt, gộp 5 ngân hàng trong một lần chạy, ở vòng 1 và vòng cuối;
+    rồi mean ± std qua seed."""
+    c = pd.read_csv(res / "e3_clip.csv").merge(runs[["run_id", "alpha", "seed", "mode", "rounds"]],
+                                               on="run_id")
+    rows = []
+    for which, sel in (("first", c["round"] == 1), ("last", c["round"] == c["rounds"])):
+        g = c[sel].groupby(["alpha", "mode", "seed"])[["n_fraud", "n_fraud_clipped", "n_legit",
+                                                      "n_legit_clipped"]].sum()
+        g = g.assign(fraud=g.n_fraud_clipped / g.n_fraud, legit=g.n_legit_clipped / g.n_legit)
+        for (al, mode), h in g.groupby(level=["alpha", "mode"]):
+            rows.append({"alpha": al, "mode": mode, "round": which,
+                         "frac_fraud_clipped": ms(h.fraud), "frac_legit_clipped": ms(h.legit),
+                         "fraud_mean": h.fraud.mean(), "legit_mean": h.legit.mean()})
+    order = {m: i for i, m in enumerate(["clip_only"] + [f"{e:g}" for e in EPS])}
+    return pd.DataFrame(rows).sort_values(["round", "alpha", "mode"], ascending=[True, False, True],
+                                          key=lambda x: x.map(order) if x.name == "mode" else x)
+
+
+def sensitivity(res, runs, out_fig):
+    """Phụ lục: cùng lr/batch, C = 3 so với C = 1 (cấu hình chính), alpha = 1. KHÔNG phải cấu hình chính."""
+    path = res / "e3_sens_runs.csv"
+    if not path.exists():
+        return None
+    sens, _ = load(res, "e3_sens")
+    c3 = sens.max_grad_norm.iloc[0]
+    main_ = runs[runs["mode"].isin([f"{e:g}" for e in EPS])]
+    rows = []
+    for al in sorted(sens.alpha.unique(), reverse=True):
+        for e in EPS:
+            a = main_[(main_.alpha == al) & (main_["mode"] == f"{e:g}")].set_index("seed").auprc
+            b = sens[(sens.alpha == al) & np.isclose(sens.target_epsilon, e)].set_index("seed").auprc
+            if not len(b):
+                continue
+            d = (b - a).dropna()
+            rows.append({"alpha": al, "eps": e, "auprc_C1": ms(a), "auprc_C3": ms(b),
+                         "diff_C3_minus_C1": ms(d) if len(d) else np.nan, "C3_wins": int((d > 0).sum()),
+                         "n_seed": len(d), "m1": a.mean(), "s1": a.std(ddof=1), "m3": b.mean(),
+                         "s3": b.std(ddof=1)})
+    t = pd.DataFrame(rows)
+    fig, ax = plt.subplots(figsize=(5.0, 3.2))
+    for al, g in t.groupby("alpha"):
+        ax.errorbar(g.eps, g.m1, yerr=g.s1, color=COLOR.get(al, INK), lw=2, marker="o", ms=4,
+                    capsize=3, label=f"C = 1 (chính), α = {al:g}")
+        ax.errorbar(g.eps * 1.06, g.m3, yerr=g.s3, color=COLOR.get(al, INK), lw=1.5, ls="--",
+                    marker="s", ms=4, capsize=3, mfc="white", label=f"C = {c3:g}, α = {al:g}")
+    ax.set_xscale("log")
+    ax.set_xticks(EPS[::-1])
+    ax.set_xticklabels([f"{e:g}" for e in EPS[::-1]])
+    style(ax)
+    ax.set_xlabel("ε (δ = 1e-6)", color=INK)
+    ax.set_ylabel("AUPRC test toàn cục", color=INK)
+    ax.set_title("Phụ lục – độ nhạy theo C (không phải cấu hình chính)", fontsize=9, color=INK)
+    ax.legend(frameon=False, fontsize=7.5, loc="lower right")
+    for ext in ("pdf", "png"):
+        fig.savefig(out_fig / f"e3_sens_clip.{ext}", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+    return t
 
 
 def main():
@@ -219,7 +283,17 @@ def main():
     print("\nFedAvg+DP − MLP local (cặp theo seed, CI 95% t)\n" + vl.round(4).to_string(index=False))
     print("\nε nhỏ nhất mà FedAvg+DP vẫn hơn MLP local\n" + smallest_eps(vl).to_string(index=False))
 
-    mono = monotonic(runs)
+    cs = clip_summary(res, runs)
+    cs.to_csv(res / "e3_clip_summary.csv", index=False, encoding="utf-8-sig")
+    print("\nTỉ lệ gradient bị cắt (C của cấu hình chính), gộp 5 ngân hàng\n"
+          + cs.drop(columns=["fraud_mean", "legit_mean"]).to_string(index=False))
+
+    st = sensitivity(res, runs, fig_dir)
+    if st is not None:
+        st.to_csv(res / "e3_sens_summary.csv", index=False, encoding="utf-8-sig")
+        print("\nPhụ lục độ nhạy theo C\n" + st.drop(columns=["m1", "s1", "m3", "s3"]).to_string(index=False))
+
+    mono = pd.concat([monotonic(runs), monotonic(runs, "worst_bank_auprc")], ignore_index=True)
     mono.to_csv(res / "e3_monotonic_check.csv", index=False)
     print("\nKiểm tra đơn điệu (AUPRC khi ε giảm)\n" + mono.round(4).to_string(index=False))
     bad = mono[mono.verdict != "ok"]

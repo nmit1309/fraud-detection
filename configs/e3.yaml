@@ -12,9 +12,12 @@ grid:
   # off = không DP (mốc E1), clip_only = cắt gradient không nhiễu (epsilon = inf), số = target epsilon
   modes: ["off", clip_only, 8, 4, 2, 1, 0.5]
 
-# DP chung cho mọi lần chạy có DP
+# DP chung cho mọi lần chạy của lưới chính và độ nhạy. 1e-6 chứ không phải 1e-5: ở alpha = 0.1
+# có ngân hàng n_i > 100 000 (đến 147 873), cần delta < 1/n_i (quyết định ngày 15/12/2026).
+# Phần tune/check đã chạy với 1e-5 (mọi n_i <= 84 928 ở alpha = 1, seed 99), xem tune_delta.
 dp:
-  delta: 1.0e-5
+  delta: 1.0e-6
+  tune_delta: 1.0e-5
 
 parts:
   # Bước 1: chọn (C, lr, batch) trên VAL gộp ở vòng cuối, một ô, seed 99 (tách khỏi seed 0–4)
@@ -29,6 +32,8 @@ parts:
   # Mốc epsilon = inf cùng batch nếu batch đã chọn khác 512 (batch 512 thì off trùng E1)
   off: {alphas: [1, 0.1]}
   main: {}
+  # Phụ lục: độ nhạy theo C (lr, batch như cấu hình chính), không phải cấu hình chính
+  sens: {max_grad_norm: 3, alphas: [1], epsilons: [8, 4, 2, 1, 0.5]}
 
 # null = lấy cấu hình được chọn trong results/e3_tuning.csv
 chosen: {max_grad_norm: null, lr: null, batch_size: null}
@@ -38,4 +43,5 @@ smoke:
   grid: {seeds: [0], modes: ["off", clip_only, 4]}
   parts:
     tune: {clips: [3, 30], lrs: [0.001], batches: [512, 2048], select_batches: [512]}
+    sens: {epsilons: [4]}
   run: {n_bootstrap: 50}
