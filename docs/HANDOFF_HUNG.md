@@ -123,7 +123,7 @@ Mọi số AUPRC lấy từ kết quả E1. `run_e2.py` chạy lại FedAvg và 
 
 ## Chưa có
 
-- **DP:** `dp: true` sẽ báo `NotImplementedError`.
+- **DP:** đã có trong `run_federated` (`dp_mode`, xem `src/dp.py`), nhưng C và lr chưa chốt, chưa dùng cho Shapley.
 - **`src/utility.py`:** vẫn dùng số giả, chưa nối với kết quả thật.
 
 Các hạn chế khác nằm trong [LIMITATIONS.md](../LIMITATIONS.md).

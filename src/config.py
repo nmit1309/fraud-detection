@@ -5,16 +5,19 @@ from pathlib import Path
 
 import yaml
 
+import dp
+
 RUN_KEYS = {
     "alpha", "variant", "seed", "client_ids", "split_seed", "global_test_frac", "n_banks",
     "val_frac", "test_frac", "min_size", "min20_fraud", "preprocessing", "engine", "strategy",
     "mu", "rounds", "local_epochs", "optimizer", "lr", "batch_size", "dp", "target_epsilon",
-    "noise_multiplier", "max_grad_norm", "delta", "n_bootstrap", "weighting",
+    "noise_multiplier", "max_grad_norm", "delta", "n_bootstrap", "weighting", "dp_mode",
 }
 # Khoá thêm sau E1: được phép thiếu (lấy mặc định), và bị bỏ khỏi hash khi bằng mặc định,
 # để run_id của các lần chạy cũ không đổi.
-OPTIONAL = {"weighting": "samples"}
-CHOICES = {"variant": {"pure", "min20"}, "preprocessing": {"fixed", "standard"},
+OPTIONAL = {"weighting": "samples", "dp_mode": "off"}
+CHOICES = {"dp_mode": set(dp.DP_MODES), "variant": {"pure", "min20"},
+           "preprocessing": {"fixed", "standard"},
            "engine": {"loop", "flower"}, "optimizer": {"adam", "sgd"},
            "strategy": {"fedavg", "fedprox"}, "weighting": {"samples", "uniform"}}
 
@@ -40,8 +43,18 @@ def load_config(path: str | Path, smoke: bool = False) -> dict:
 def validate_run(cfg: dict) -> dict:
     """Báo lỗi nếu thiếu/thừa khoá hoặc yêu cầu tính năng chưa có, thay vì lặng lẽ bỏ qua.
 
-    Trả về bản sao có thêm giá trị mặc định của các khoá OPTIONAL; không sửa `cfg`."""
+    Trả về bản sao có thêm giá trị mặc định của các khoá OPTIONAL; không sửa `cfg`.
+    Khoá `dp` cũ giữ để tương thích ngược: dp = (dp_mode == "dp"). Thiếu dp_mode thì suy từ dp;
+    ghi cả hai mà mâu thuẫn thì báo lỗi."""
+    cfg = dict(cfg)
+    if "dp_mode" not in cfg and cfg.get("dp"):
+        cfg["dp_mode"] = "dp"
     cfg = OPTIONAL | cfg
+    if cfg["dp_mode"] is False:  # YAML 1.1 đọc `off` không có ngoặc thành False
+        raise ValueError('dp_mode: viết "off" trong ngoặc kép, YAML đọc off thành False')
+    if "dp" in cfg and bool(cfg["dp"]) != (cfg["dp_mode"] == "dp"):
+        raise ValueError(f"dp={cfg['dp']!r} mâu thuẫn với dp_mode={cfg['dp_mode']!r}")
+    cfg["dp"] = cfg["dp_mode"] == "dp"
     missing, extra = RUN_KEYS - set(cfg), set(cfg) - RUN_KEYS
     if missing or extra:
         raise ValueError(f"Config sai: thiếu {sorted(missing)}, thừa {sorted(extra)}")
@@ -50,8 +63,7 @@ def validate_run(cfg: dict) -> dict:
             raise ValueError(f"{k}={cfg[k]!r} không hợp lệ, chọn trong {sorted(allowed)}")
     if cfg["rounds"] < 1:
         raise ValueError("rounds phải >= 1")
-    if cfg["dp"]:
-        raise NotImplementedError("dp=true chưa được cài đặt")
+    dp.validate(cfg)
     if cfg["mu"] < 0:
         raise ValueError("mu phải >= 0")
     if cfg["strategy"] == "fedavg" and cfg["mu"]:
