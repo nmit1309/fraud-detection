@@ -18,6 +18,8 @@ RUN_COLUMNS = [
 BANK_COLUMNS = ["run_id", "bank_id", "n_train", "n_fraud_train", "n_fraud_test", "auprc",
                 "ci_low", "ci_high", "eps_actual"]
 HISTORY_COLUMNS = ["run_id", "seed", "round", "val_auprc", "test_auprc"]
+# E2: độ lệch client theo vòng (fed.client_drift), file riêng để không đổi schema history
+DRIFT_COLUMNS = ["run_id", "setting", "alpha", "variant", "seed", "mu", "round", "drift"]
 
 
 def set_seed(seed: int) -> None:

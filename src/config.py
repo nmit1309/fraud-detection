@@ -24,8 +24,12 @@ def merge(base: dict, over: dict) -> dict:
 
 
 def load_config(path: str | Path, smoke: bool = False) -> dict:
-    cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    over = cfg.pop("smoke", {})
+    """`inherit: e1.yaml` (đường dẫn tương đối với file này) = lấy file đó làm nền rồi ghi đè."""
+    path = Path(path)
+    cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+    parent, over = cfg.pop("inherit", None), cfg.pop("smoke", {})
+    if parent:
+        cfg = merge(load_config(path.parent / parent, smoke), cfg)
     return merge(cfg, over) if smoke else cfg
 
 

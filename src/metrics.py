@@ -52,6 +52,32 @@ def bootstrap_auprc(y, p, n_boot: int, seed: int) -> tuple[float, float]:
     return float(lo), float(hi)
 
 
+def _weighted_ap(y, p, w) -> float:
+    """AUPRC (average precision, xử lý điểm bằng nhau như sklearn) với trọng số mẫu nguyên w."""
+    order = np.argsort(-p, kind="stable")
+    y, p, w = y[order], p[order], w[order]
+    ends = np.append(np.flatnonzero(np.diff(p)), len(p) - 1)
+    tp, n = np.cumsum(w * y)[ends], np.cumsum(w)[ends]
+    return float(np.sum(np.diff(tp, prepend=0) / tp[-1] * tp / np.maximum(n, 1)))
+
+
+def bootstrap_auprc_diff(y, p_a, p_b, n_boot: int, seed: int) -> tuple[float, float]:
+    """CI 95% (percentile) của AUPRC(p_a) - AUPRC(p_b) trên CÙNG các mẫu lấy lại (bootstrap cặp),
+    phân tầng theo nhãn như bootstrap_auprc."""
+    y, p_a, p_b = np.asarray(y), np.asarray(p_a, float), np.asarray(p_b, float)
+    groups = [np.flatnonzero(y == k) for k in (0, 1)]
+    rng = np.random.default_rng(seed)
+    out = np.empty(n_boot)
+    for i in range(n_boot):
+        w = np.zeros(len(y))
+        for g in groups:
+            if len(g):
+                w[g] = np.bincount(rng.integers(len(g), size=len(g)), minlength=len(g))
+        out[i] = _weighted_ap(y, p_a, w) - _weighted_ap(y, p_b, w)
+    lo, hi = np.percentile(out, [2.5, 97.5])
+    return float(lo), float(hi)
+
+
 def bank_row(run_id, bank, y_train, y_test, p_test, n_boot, seed) -> dict:
     """Một dòng của file theo ngân hàng. Không có gian lận trong test -> NaN kèm cảnh báo."""
     n_fraud = int(np.sum(y_test))

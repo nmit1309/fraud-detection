@@ -98,6 +98,27 @@ if __name__ == "__main__":  # bắt buộc trên Windows
 
 Suy ra Shapley chính xác cho 32 tập con × 5 seed = 160 lần chạy mất **khoảng 15 phút cho mỗi alpha**, khoảng 45 phút cho cả 3 alpha. Nếu máy bận thì nên tính gấp đôi. Mỗi tiến trình nạp riêng toàn bộ dữ liệu, nên hãy giảm số tiến trình nếu thiếu RAM.
 
+## Lợi ích theo ngân hàng U_i: `results/e2_bank_gain.csv`
+
+Sinh bởi `python src/run_e2.py --parts gain`. Mỗi dòng là một (`alpha`, `variant`, `seed`, `bank_id`): 3 alpha × 2 variant × 5 seed × 5 ngân hàng = 150 dòng. Lấy `variant == "min20"` cho bản chính.
+
+**Dùng `gain_global` làm U_i.** `gain_own` chỉ để tham khảo: test riêng của nhiều ngân hàng chỉ có vài ca gian lận (có khi 0 ca, khi đó là NaN), nên khoảng tin cậy của nó rất rộng.
+
+| Cột | Ý nghĩa |
+|---|---|
+| `alpha`, `variant`, `seed` | Ô thí nghiệm, giống E1 |
+| `bank_id` | Ngân hàng 0–4. **Không** phải cùng một ngân hàng qua các seed: mỗi seed chia Dirichlet lại từ đầu |
+| `n_train`, `n_fraud_train`, `n_fraud_test` | Cỡ train, số ca gian lận trong train và trong test riêng của ngân hàng |
+| **`gain_global`** | **Chỉ số chính.** Bằng `fedavg_auprc_global − local_auprc_global` |
+| `fedavg_auprc_global` | AUPRC của FedAvg (cả 5 ngân hàng, vòng cuối) trên test toàn cục. Giống nhau cho cả 5 ngân hàng của cùng một seed |
+| `local_auprc_global` | AUPRC của MLP local-only của ngân hàng đó trên test toàn cục |
+| `gain_own` | Như `gain_global` nhưng chấm trên test riêng của ngân hàng. NaN khi test đó không có gian lận |
+| `gain_own_ci_low`, `gain_own_ci_high` | CI 95% của `gain_own`, bootstrap cặp (cùng mẫu lấy lại cho cả hai mô hình), phân tầng theo nhãn, 1000 lần |
+| `fedavg_auprc_own`, `local_auprc_own` | Hai thành phần của `gain_own` |
+| `fedavg_run_id`, `local_run_id` | Nối với `results/e1_runs.csv` và `e1_per_bank.csv` |
+
+Mọi số AUPRC lấy từ kết quả E1. `run_e2.py` chạy lại FedAvg và MLP local để có dự đoán cho phần CI, và dừng nếu số chạy lại lệch khỏi E1 quá 1e-9. Ngân hàng không có gian lận trong train có MLP local trả điểm hằng, nên `local_auprc_global` bằng tỉ lệ gian lận (khoảng 0,0017).
+
 ## Chưa có
 
 - **DP và FedProx:** `dp: true`, `mu` khác 0 hoặc `strategy` khác `fedavg` sẽ báo `NotImplementedError`.

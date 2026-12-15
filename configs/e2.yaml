@@ -1,0 +1,20 @@
+# E2: FL trên dữ liệu non-IID (FedAvg và FedProx).
+# Chạy:  python src/run_e2.py --config configs/e2.yaml [--smoke] [--jobs 8] [--parts gain ...]
+# Mọi siêu tham số dữ liệu/FL/baseline lấy từ e1.yaml; ở đây chỉ có phần riêng của E2.
+inherit: e1.yaml
+experiment: e2
+
+grid:
+  alphas: [100, 1, 0.1]
+  variants: [min20, pure]      # min20 = bản chính, pure = phụ lục
+  seeds: [0, 1, 2, 3, 4]
+
+parts:
+  # A2 + A3: chạy lại đúng FedAvg và MLP local của E1 (phải trùng E1) để có dự đoán trên test
+  # riêng của từng ngân hàng (CI bootstrap cặp của gain_own) và log độ lệch client theo vòng.
+  gain: {}
+
+# --smoke: 2 vòng, 1 seed (kế thừa từ e1.yaml), bootstrap ít, kết quả vào results/smoke/
+smoke:
+  grid: {seeds: [0]}
+  run: {n_bootstrap: 50}

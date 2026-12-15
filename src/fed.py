@@ -85,7 +85,16 @@ def client_seed(seed: int, rnd: int, bank: int) -> int:
     return seed * 100_000 + rnd * 10 + bank
 
 
-def _run_loop(init_state, cfg, train, stats, banks, on_round):
+def client_drift(local_states, global_state) -> float:
+    """Trung bình qua các ngân hàng của ||w_i - w|| / ||w||, w = mô hình toàn cục SAU khi tổng
+    hợp vòng đó, mọi tham số nối thành một vector. Đo độ tản của các client quanh mô hình chung."""
+    flat = lambda s: torch.cat([s[k].detach().flatten().double() for k in global_state])
+    g = flat(global_state)
+    return float(np.mean([(torch.linalg.norm(flat(s) - g) / torch.linalg.norm(g)).item()
+                          for s in local_states]))
+
+
+def _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift):
     data = {b: (scale(train[b][0], stats), train[b][1]) for b in banks}
     total = sum(len(data[b][1]) for b in banks)
     state = init_state
@@ -94,10 +103,11 @@ def _run_loop(init_state, cfg, train, stats, banks, on_round):
         locals_ = {b: local_train(state, *data[b], cfg, client_seed(cfg["seed"], rnd, b))
                    for b in banks}
         state = {k: sum(locals_[b][k] * (len(data[b][1]) / total) for b in banks) for k in state}
+        on_drift(rnd, client_drift(locals_.values(), state))
         on_round(rnd, state)
 
 
-def _run_flower(init_state, cfg, stats, banks, on_round):
+def _run_flower(init_state, cfg, stats, banks, on_round, on_drift):
     # tiến trình con của Ray phải import được các module trong src/
     src = str(Path(__file__).resolve().parent)
     paths = os.environ.get("PYTHONPATH", "")
@@ -136,7 +146,11 @@ def _run_flower(init_state, cfg, stats, banks, on_round):
             errors = [r.error.reason for r in replies if r.has_error()]
             if errors or len(replies) != len(banks):
                 raise RuntimeError(f"Vòng {server_round}: {len(replies)} phản hồi, lỗi: {errors}")
-            return super().aggregate_train(server_round, replies)
+            arrays, metrics = super().aggregate_train(server_round, replies)
+            on_drift(server_round, client_drift(
+                [r.content["arrays"].to_torch_state_dict() for r in replies],
+                arrays.to_torch_state_dict()))
+            return arrays, metrics
 
     server = ServerApp()
 
@@ -169,6 +183,7 @@ def run_federated(config: dict) -> dict:
       row       một dòng theo schema CSV (row["auprc"] = AUPRC trên test toàn cục)
       per_bank  một dòng cho mỗi ngân hàng, kể cả ngân hàng không tham gia
       history   AUPRC val và test toàn cục theo từng vòng
+      drift     độ lệch client theo vòng (xem client_drift), không ghi vào CSV của E1
       state     state_dict vòng cuối;  config  config đã dùng
     Liên minh rỗng: điểm số hằng, AUPRC = tỉ lệ gian lận của tập chấm.
     """
@@ -187,7 +202,7 @@ def run_federated(config: dict) -> dict:
     set_seed(cfg["seed"])
     model = MLP(xv.shape[1])
     init_state = {k: v.clone() for k, v in model.state_dict().items()}
-    history, last = [], {"state": init_state, "pv": np.zeros(len(yv)), "pt": np.zeros(len(yte))}
+    history, drift, last = [], [], {"state": init_state, "pv": np.zeros(len(yv)), "pt": np.zeros(len(yte))}
 
     def on_round(rnd, state):
         model.load_state_dict(state)
@@ -197,11 +212,14 @@ def run_federated(config: dict) -> dict:
                         "test_auprc": float(average_precision_score(yte, pt))})
         last.update(state={k: v.clone() for k, v in state.items()}, pv=pv, pt=pt)
 
+    def on_drift(rnd, value):
+        drift.append({"run_id": run_id, "seed": cfg["seed"], "round": rnd, "drift": value})
+
     if banks:
         if cfg["engine"] == "flower":
-            _run_flower(init_state, cfg, stats, banks, on_round)
+            _run_flower(init_state, cfg, stats, banks, on_round, on_drift)
         else:
-            _run_loop(init_state, cfg, train, stats, banks, on_round)
+            _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift)
         if len(history) != cfg["rounds"] + 1:
             raise RuntimeError(f"Chỉ chạy được {len(history) - 1}/{cfg['rounds']} vòng.")
         best = max(history[1:], key=lambda h: h["val_auprc"])  # vòng 0 chưa train
@@ -223,5 +241,5 @@ def run_federated(config: dict) -> dict:
         **{k: cfg[k] for k in ("rounds", "local_epochs", "lr", "engine", "strategy", "mu",
                                "target_epsilon", "noise_multiplier", "max_grad_norm", "delta",
                                "optimizer", "batch_size")}}
-    return {"row": row, "per_bank": per_bank, "history": history, "state": last["state"],
-            "config": cfg}
+    return {"row": row, "per_bank": per_bank, "history": history, "drift": drift,
+            "state": last["state"], "config": cfg}
