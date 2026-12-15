@@ -1,0 +1,106 @@
+# Bàn giao cho Hùng: gọi lõi FL để tính Shapley
+
+Lõi FL là `run_federated(config) -> dict` trong `src/fed.py`. Hàm `train_federated(client_ids, config)` **chưa có**: chữ ký còn chờ nhóm chốt với bạn, sau đó nó chỉ là một lớp bọc mỏng quanh `run_federated`. Hàm `train_federated(banks, alpha, ...)` cũ đã bị thay thế.
+
+## Ba điều cần nhớ
+
+1. **Phân vùng chính là `min20`.** `pure` chỉ để đối chiếu trong phụ lục.
+2. **Giá trị liên minh v(S) là AUPRC trên test toàn cục ở vòng cuối:** `result["row"]["final_round_auprc"]`. Không dùng `val_auprc`, vì đó là giá trị ở vòng tốt nhất trên val.
+3. **Không dùng AUPRC theo ngân hàng cho Shapley.** Nhiều ngân hàng chỉ có 3 ca gian lận trong test, nên số này quá nhiễu.
+
+## Cách gọi
+
+Cài đặt: `pip install -r requirements.txt`, đặt `creditcard.csv/creditcard.csv` ở gốc repo, rồi chạy từ gốc repo:
+
+```python
+import sys
+sys.path.insert(0, "src")
+from config import load_config
+from fed import run_federated
+
+cfg = load_config("configs/e1.yaml", smoke=True)["run"]   # smoke=True: 2 vòng; bỏ đi để chạy đủ 100 vòng
+cfg.update(alpha=1.0, variant="min20", seed=0, client_ids=[0, 2])
+result = run_federated(cfg)
+print(result["row"]["final_round_auprc"])                 # 0.6536 ở chế độ smoke
+```
+
+`load_config(...)["run"]` đã có mọi siêu tham số. Bạn chỉ cần thêm `alpha` (100, 1 hoặc 0.1), `variant`, `seed` (0–4) và `client_ids`. Thiếu khoá hoặc gõ sai tên khoá sẽ báo lỗi.
+
+## `client_ids`
+
+| Giá trị | Ý nghĩa |
+|---|---|
+| `None` | Cả 5 ngân hàng |
+| `[0, 2]` | Chỉ ngân hàng 0 và 2 train. Id từ 0 đến 4, thứ tự không quan trọng |
+| `[]` | Liên minh rỗng: không train, trả điểm hằng. AUPRC bằng tỉ lệ gian lận của test, khoảng 0,0017. Dùng làm v(∅) |
+
+Với cùng `alpha`, `variant`, `seed`, mọi tập con dùng chung phép chia dữ liệu, khởi tạo mô hình và test toàn cục, nên so sánh trực tiếp được. Val gộp luôn lấy từ cả 5 ngân hàng, kể cả ngân hàng không tham gia. Nó ảnh hưởng ngưỡng, F1, precision, recall, `val_auprc` và `best_round`; không ảnh hưởng `final_round_auprc`.
+
+## Kết quả trả về
+
+| Khoá | Nội dung |
+|---|---|
+| `row` | Một dòng theo schema CSV: `auprc` (bằng `final_round_auprc`), `roc_auc`, `f1`, `precision`, `recall`, `threshold`, `val_auprc`, `best_round`, `client_ids`, `run_id`, cấu hình |
+| `per_bank` | Danh sách 5 dòng, kể cả ngân hàng không tham gia: `bank_id`, `n_train`, `n_fraud_train`, `n_fraud_test`, `auprc`, `ci_low`, `ci_high`, `eps_actual`. AUPRC là NaN nếu test không có gian lận |
+| `history` | AUPRC val và test toàn cục theo từng vòng, từ vòng 0 (chưa train). Rỗng khi `client_ids=[]` |
+| `state` | `state_dict` của MLP ở vòng cuối |
+| `config` | Config đã dùng, `client_ids` đã sắp xếp |
+
+`run_federated` không ghi file. Muốn ghi CSV thì dùng `upsert` trong `src/records.py`. Mỗi tập con có `run_id` riêng.
+
+## Chạy đủ 32 tập con
+
+Lưu thành file rồi chạy từ gốc repo. Thêm `--smoke` để thử nhanh.
+
+```python
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from itertools import combinations
+
+sys.path.insert(0, "src")  # chạy từ gốc repo
+from config import load_config
+from fed import run_federated
+
+
+def value(args):
+    subset, alpha, seed, smoke = args
+    cfg = load_config("configs/e1.yaml", smoke=smoke)["run"]
+    cfg.update(alpha=alpha, variant="min20", seed=seed, client_ids=list(subset), n_bootstrap=1)
+    return subset, seed, run_federated(cfg)["row"]["final_round_auprc"]
+
+
+if __name__ == "__main__":  # bắt buộc trên Windows
+    smoke = "--smoke" in sys.argv
+    subsets = [c for k in range(6) for c in combinations(range(5), k)]  # 32 tập con
+    jobs = [(s, 1.0, seed, smoke) for seed in range(5) for s in subsets]
+    start = time.time()
+    with ProcessPoolExecutor(5) as ex:
+        v = {(s, seed): x for s, seed, x in ex.map(value, jobs)}
+    print(len(v), "lần chạy,", round(time.time() - start), "giây")
+```
+
+`v[(subset, seed)]` là giá trị liên minh. `shapley(players, v)` trong `src/shapley.py` cần một hàm nhận `frozenset`, ví dụ cho một seed: `shapley(range(5), lambda S: v[(tuple(sorted(S)), seed)])`. Ở đây `n_bootstrap=1` để bỏ qua phần tính khoảng tin cậy theo ngân hàng, thứ Shapley không cần.
+
+## Chi phí
+
+Đo trên máy 16 nhân, chỉ dùng CPU, engine `loop`, `min20`. Thời gian tăng theo tổng số mẫu train của liên minh và dao động mạnh khi máy bận.
+
+| Lần chạy | Thời gian |
+|---|---|
+| `[0, 2]`, smoke (2 vòng) | 1–6 giây |
+| `[]` | 1–2 giây |
+| `[3]` (ngân hàng nhỏ), 100 vòng | 7–12 giây |
+| `[0, 2]`, 100 vòng | 23–41 giây |
+| Cả 5 ngân hàng, 100 vòng | 21–79 giây |
+| **32 tập con × 1 seed**, smoke, 5 tiến trình | 10 giây |
+| **32 tập con × 1 seed**, 100 vòng, 5 tiến trình | **173 giây** (alpha=1) |
+
+Suy ra Shapley chính xác cho 32 tập con × 5 seed = 160 lần chạy mất **khoảng 15 phút cho mỗi alpha**, khoảng 45 phút cho cả 3 alpha. Nếu máy bận thì nên tính gấp đôi. Mỗi tiến trình nạp riêng toàn bộ dữ liệu, nên hãy giảm số tiến trình nếu thiếu RAM.
+
+## Chưa có
+
+- **DP và FedProx:** `dp: true`, `mu` khác 0 hoặc `strategy` khác `fedavg` sẽ báo `NotImplementedError`.
+- **`src/utility.py`:** vẫn dùng số giả, chưa nối với kết quả thật.
+
+Các hạn chế khác nằm trong [LIMITATIONS.md](../LIMITATIONS.md).
