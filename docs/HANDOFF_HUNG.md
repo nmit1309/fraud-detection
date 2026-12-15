@@ -24,6 +24,8 @@ result = run_federated(cfg)
 print(result["row"]["final_round_auprc"])                 # 0.6536 ở chế độ smoke
 ```
 
+**FedProx:** thêm `cfg.update(strategy="fedprox", mu=0.01)` (mu đã chọn ở E2 nằm trong `results/e2_fedprox_mu_sweep.csv`, cột `selected`). `strategy="fedavg"` phải đi với `mu=0`, nếu không sẽ báo lỗi. Với `mu=0`, FedProx cho kết quả trùng FedAvg (có test).
+
 `load_config(...)["run"]` đã có mọi siêu tham số. Bạn chỉ cần thêm `alpha` (100, 1 hoặc 0.1), `variant`, `seed` (0–4) và `client_ids`. Thiếu khoá hoặc gõ sai tên khoá sẽ báo lỗi.
 
 ## `client_ids`
@@ -121,7 +123,7 @@ Mọi số AUPRC lấy từ kết quả E1. `run_e2.py` chạy lại FedAvg và 
 
 ## Chưa có
 
-- **DP và FedProx:** `dp: true`, `mu` khác 0 hoặc `strategy` khác `fedavg` sẽ báo `NotImplementedError`.
+- **DP:** `dp: true` sẽ báo `NotImplementedError`.
 - **`src/utility.py`:** vẫn dùng số giả, chưa nối với kết quả thật.
 
 Các hạn chế khác nằm trong [LIMITATIONS.md](../LIMITATIONS.md).

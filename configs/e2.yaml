@@ -13,6 +13,10 @@ parts:
   # A2 + A3: chạy lại đúng FedAvg và MLP local của E1 (phải trùng E1) để có dự đoán trên test
   # riêng của từng ngân hàng (CI bootstrap cặp của gain_own) và log độ lệch client theo vòng.
   gain: {}
+  # B3: chọn mu trên VAL gộp (AUPRC val của mô hình VÒNG CUỐI), một ô, một seed
+  sweep: {mus: [0.001, 0.01, 0.1, 1], alpha: 0.1, variant: min20, seed: 0}
+  # B4: FedProx trên cả lưới; mu: null = lấy mu đã chọn trong e2_fedprox_mu_sweep.csv
+  fedprox: {mu: null}
 
 # --smoke: 2 vòng, 1 seed (kế thừa từ e1.yaml), bootstrap ít, kết quả vào results/smoke/
 smoke:

@@ -12,7 +12,8 @@ RUN_KEYS = {
     "noise_multiplier", "max_grad_norm", "delta", "n_bootstrap",
 }
 CHOICES = {"variant": {"pure", "min20"}, "preprocessing": {"fixed", "standard"},
-           "engine": {"loop", "flower"}, "optimizer": {"adam", "sgd"}}
+           "engine": {"loop", "flower"}, "optimizer": {"adam", "sgd"},
+           "strategy": {"fedavg", "fedprox"}}
 
 
 def merge(base: dict, over: dict) -> dict:
@@ -45,8 +46,10 @@ def validate_run(cfg: dict) -> dict:
         raise ValueError("rounds phải >= 1")
     if cfg["dp"]:
         raise NotImplementedError("dp=true chưa được cài đặt")
-    if cfg["strategy"] != "fedavg" or cfg["mu"]:
-        raise NotImplementedError("Hiện chỉ có strategy=fedavg với mu=0")
+    if cfg["mu"] < 0:
+        raise ValueError("mu phải >= 0")
+    if cfg["strategy"] == "fedavg" and cfg["mu"]:
+        raise ValueError("mu chỉ dùng với strategy=fedprox; fedavg cần mu=0")
     return cfg
 
 

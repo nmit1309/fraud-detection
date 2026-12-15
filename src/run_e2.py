@@ -5,8 +5,14 @@
     python src/run_e2.py --parts gain --jobs 8   # chỉ một phần
 
 Phần:
-  gain  chạy lại FedAvg + MLP local của E1 (kiểm tra trùng E1), ghi e2_bank_gain.csv,
-        e2_drift.csv và e2_fedavg_repro_check.csv
+  gain     chạy lại FedAvg + MLP local của E1 (kiểm tra trùng E1), ghi e2_bank_gain.csv,
+           e2_drift.csv và e2_fedavg_repro_check.csv
+  sweep    FedProx với từng mu tại một ô, chọn mu theo AUPRC val gộp ở vòng cuối,
+           ghi e2_fedprox_mu_sweep.csv
+  fedprox  FedProx với mu đã chọn trên cả lưới, ghi e2_fedprox.csv
+
+Mọi lần chạy FL của sweep/fedprox còn được ghi vào e2_runs.csv, e2_per_bank.csv,
+e2_history.csv (schema E1) và e2_drift.csv.
 """
 import argparse
 import sys
@@ -26,7 +32,7 @@ from data import ROOT, global_test_index, load_ulb
 from fed import bank_data, run_federated
 from metrics import bootstrap_auprc_diff
 from models import MLP, predict_mlp
-from records import DRIFT_COLUMNS, upsert
+from records import BANK_COLUMNS, DRIFT_COLUMNS, HISTORY_COLUMNS, RUN_COLUMNS, upsert
 
 GAIN_COLUMNS = [
     "alpha", "variant", "seed", "bank_id", "n_train", "n_fraud_train", "n_fraud_test",
@@ -112,12 +118,51 @@ def finish_gain(results, out, smoke):
     print("Đã lưu:", out / "e2_bank_gain.csv")
 
 
+def job_fl(run_cfg):
+    res = run_federated(run_cfg)
+    setting = res["row"]["setting"]
+    return {"row": res["row"], "per_bank": res["per_bank"], "history": res["history"],
+            "drift": drift_rows(res, setting)}
+
+
+def save_fl(res, out):
+    upsert(out / "e2_runs.csv", [res["row"]], RUN_COLUMNS)
+    upsert(out / "e2_per_bank.csv", res["per_bank"], BANK_COLUMNS)
+    upsert(out / "e2_history.csv", res["history"], HISTORY_COLUMNS)
+    upsert(out / "e2_drift.csv", res["drift"], DRIFT_COLUMNS)
+
+
+def finish_sweep(results, out):
+    """Chọn mu có AUPRC val gộp cao nhất ở vòng cuối (hoà thì lấy mu nhỏ hơn)."""
+    rows = [{"mu": r["row"]["mu"], "alpha": r["row"]["alpha"], "variant": r["row"]["variant"],
+             "seed": r["row"]["seed"], "final_val_auprc": r["history"][-1]["val_auprc"],
+             "best_val_auprc": r["row"]["val_auprc"], "best_round": r["row"]["best_round"],
+             "final_test_auprc": r["row"]["auprc"], "run_id": r["row"]["run_id"]}
+            for r in results]
+    df = pd.DataFrame(rows).sort_values("mu").reset_index(drop=True)
+    best = df.sort_values(["final_val_auprc", "mu"], ascending=[False, True]).index[0]
+    df["selected"] = df.index == best
+    df.to_csv(out / "e2_fedprox_mu_sweep.csv", index=False)
+    print(df.drop(columns="run_id").to_string(index=False))
+    print(f"mu đã chọn: {df.mu[best]:g}")
+
+
+def chosen_mu(part_cfg, out):
+    if part_cfg.get("mu") is not None:
+        return float(part_cfg["mu"])
+    path = out / "e2_fedprox_mu_sweep.csv"
+    if not path.exists():
+        raise SystemExit(f"Chưa có {path}: chạy --parts sweep trước, hoặc đặt parts.fedprox.mu")
+    df = pd.read_csv(path)
+    return float(df.loc[df.selected, "mu"].iloc[0])
+
+
 def run_job(part, run_cfg, extra):
     """Chạy trong tiến trình con. Trả về (kết quả, cảnh báo)."""
     torch.set_num_threads(1)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        res = {"gain": job_gain}[part](run_cfg, *extra)
+        res = {"gain": job_gain, "fl": job_fl}[part](run_cfg, *extra)
     return res, sorted({f"{w.category.__name__}: {w.message}" for w in caught})
 
 
@@ -177,6 +222,35 @@ def main():
 
             run_jobs(jobs, a.jobs, done)
             finish_gain(results, out, a.smoke)
+        elif part == "sweep":
+            p, results = parts["sweep"], []
+            jobs = [(f"sweep mu={mu:g}", "fl",
+                     {**run, "alpha": float(p["alpha"]), "variant": p["variant"], "seed": p["seed"],
+                      "strategy": "fedprox", "mu": float(mu)}, ())
+                    for mu in p["mus"]]
+
+            def done(res):
+                results.append(res)
+                save_fl(res, out)
+
+            run_jobs(jobs, a.jobs, done)
+            finish_sweep(results, out)
+        elif part == "fedprox":
+            mu = chosen_mu(parts["fedprox"], out)
+            print(f"mu = {mu:g}")
+            rows = []
+            jobs = [(f"fedprox mu={mu:g} alpha={al:g} {v} seed={sd}", "fl",
+                     {**run, "alpha": float(al), "variant": v, "seed": sd,
+                      "strategy": "fedprox", "mu": mu}, ())
+                    for al, v, sd in product(grid["alphas"], grid["variants"], grid["seeds"])]
+
+            def done(res):
+                rows.append(res["row"])
+                save_fl(res, out)
+
+            run_jobs(jobs, a.jobs, done)
+            upsert(out / "e2_fedprox.csv", rows, RUN_COLUMNS)
+            print("Đã lưu:", out / "e2_fedprox.csv")
         else:
             raise SystemExit(f"Phần không hợp lệ: {part}")
 

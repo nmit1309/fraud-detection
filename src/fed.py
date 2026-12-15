@@ -1,7 +1,8 @@
 """Lõi FL: run_federated(config) -> dict, dùng MLP trong models.py.
 
+strategy: fedavg | fedprox (FedProx chỉ khác ở loss cục bộ, tổng hợp giống FedAvg).
 Hai engine dùng chung phần train cục bộ và phần đánh giá:
-  loop   : FedAvg tuần tự trong một tiến trình (engine chính)
+  loop   : FL tuần tự trong một tiến trình (engine chính)
   flower : Flower Simulation (cần Ray)
 """
 import json
@@ -64,11 +65,17 @@ def scale(x, stats):
 
 
 def local_train(state, x, y, cfg, seed):
-    """Một ngân hàng train từ trọng số toàn cục; trả về trọng số mới."""
+    """Một ngân hàng train từ trọng số toàn cục; trả về trọng số mới.
+
+    strategy=fedprox: loss cộng thêm (mu/2)·||w − w_global||², w_global là bản sao đã detach
+    của trọng số nhận đầu vòng. Với mu=0 gradient của số hạng này bằng 0, nên trùng FedAvg.
+    """
     torch.set_num_threads(1)  # để hai engine cho kết quả giống nhau
     model = MLP(x.shape[1])
     model.load_state_dict(state)
     model.train()
+    prox = cfg["strategy"] == "fedprox"
+    anchor = [p.detach().clone() for p in model.parameters()] if prox else None
     opt = OPTIMIZERS[cfg["optimizer"]](model.parameters(), lr=cfg["lr"])
     loss_fn = nn.BCEWithLogitsLoss()
     x, y = torch.from_numpy(x), torch.tensor(y, dtype=torch.float32)
@@ -76,7 +83,11 @@ def local_train(state, x, y, cfg, seed):
     for _ in range(cfg["local_epochs"]):
         for idx in torch.randperm(len(x), generator=gen).split(cfg["batch_size"]):
             opt.zero_grad()
-            loss_fn(model(x[idx]), y[idx]).backward()
+            loss = loss_fn(model(x[idx]), y[idx])
+            if prox:
+                loss = loss + cfg["mu"] / 2 * sum(((p - a) ** 2).sum()
+                                                  for p, a in zip(model.parameters(), anchor))
+            loss.backward()
             opt.step()
     return model.state_dict()
 

@@ -13,3 +13,12 @@ def test_flower_equals_loop(run_cfg):
     print(f"max AUPRC diff {max(diffs):.2e}, max weight diff {max(weights):.2e}")
     assert len(diffs) == 12
     assert max(diffs) < 1e-4 and max(weights) < 1e-4
+
+
+def test_flower_equals_loop_fedprox(run_cfg):
+    pytest.importorskip("ray")
+    cfg = {**run_cfg, "rounds": 3, "strategy": "fedprox", "mu": 0.1}
+    loop, flower = (run_federated({**cfg, "engine": e}) for e in ("loop", "flower"))
+    weights = [(loop["state"][k] - flower["state"][k]).abs().max().item() for k in loop["state"]]
+    assert max(weights) < 1e-4
+    assert max(abs(a["drift"] - b["drift"]) for a, b in zip(loop["drift"], flower["drift"])) < 1e-4

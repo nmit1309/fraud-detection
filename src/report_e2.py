@@ -1,4 +1,4 @@
-"""Bảng và hình của E2. Chạy sau run_e2.py:  python src/report_e2.py
+﻿"""Bảng và hình của E2. Chạy sau run_e2.py:  python src/report_e2.py
 
 Hình: figures/e2_convergence, e2_bank_gain, e2_drift (.pdf + .png).
 Bảng: results/e2_*_summary.csv, docs/E2_REPORT.md dùng các số in ra ở đây.
@@ -13,6 +13,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from data import ROOT  # noqa: E402
+from report_e1 import central_pooled, collapse_cell, main_runs  # noqa: E402
 
 RES, FIG = ROOT / "results", ROOT / "figures"
 ALPHAS = [100.0, 1.0, 0.1]
@@ -103,6 +104,23 @@ def drift():
     return s
 
 
+def drift_by_method():
+    """Độ lệch client trung bình 10 vòng cuối, theo phương pháp (mean ± std qua seed)."""
+    d = pd.read_csv(RES / "e2_drift.csv")
+    d = d[d["round"] > d["round"].max() - 10]
+    d = d[(d.setting != "fedprox") | (d.mu == fedprox_mu())]
+    per_run = d.groupby(["setting", "variant", "alpha", "seed"]).drift.mean()
+    t = per_run.groupby(["variant", "alpha", "setting"]).agg(["mean", "std", "count"]).unstack()
+    t.to_csv(RES / "e2_drift_by_method.csv")
+    print("\nĐộ lệch client, trung bình 10 vòng cuối (mean qua seed)\n"
+          + t["mean"].round(4).to_string())
+
+
+def fedprox_mu():
+    sw = pd.read_csv(RES / "e2_fedprox_mu_sweep.csv")
+    return float(sw.loc[sw.selected, "mu"].iloc[0])
+
+
 def bank_gain():
     g = pd.read_csv(RES / "e2_bank_gain.csv")
     rows = []
@@ -143,12 +161,99 @@ def bank_gain():
     return s
 
 
+def seed_auprc() -> pd.DataFrame:
+    """AUPRC test toàn cục (vòng cuối) mỗi (phương pháp, alpha, variant, seed).
+
+    local_mlp: trung bình 5 ngân hàng trong mỗi seed (như bảng E1)."""
+    e1 = main_runs(pd.read_csv(RES / "e1_runs.csv"))
+    parts = [e1[e1.setting == "fedavg"].assign(method="FedAvg"),
+             e1[(e1.setting == "local") & (e1.model == "mlp")].assign(method="local MLP")]
+    if (RES / "e2_fedprox.csv").exists():
+        parts.append(pd.read_csv(RES / "e2_fedprox.csv").assign(method="FedProx"))
+    if (RES / "e2_runs.csv").exists():
+        e2 = pd.read_csv(RES / "e2_runs.csv")
+        parts.append(e2[e2.setting == "fedavg_uniform"].assign(method="FedAvg-uniform"))
+    df = pd.concat(parts)
+    return df.groupby(["method", "variant", "alpha", "seed"]).auprc.mean().reset_index()
+
+
+def main_table(sa: pd.DataFrame) -> dict:
+    """Bảng alpha x phương pháp (mean ± std qua 5 seed) cho mỗi variant, kèm hiệu cặp theo seed."""
+    order = ["local MLP", "FedAvg", "FedProx", "FedAvg-uniform"]
+    out = {}
+    for v in VARIANTS:
+        d = sa[sa.variant == v]
+        w = d.pivot_table(index=["alpha", "seed"], columns="method", values="auprc")
+        rows = []
+        for al in ALPHAS:
+            x = w.loc[al]
+            row = {"alpha": al}
+            for m in [m for m in order if m in x and x[m].notna().any()]:
+                row[m] = f"{x[m].mean():.4f} ± {x[m].std():.4f}"
+            for m in ("FedProx", "FedAvg-uniform"):
+                if m in x and x[m].notna().all():
+                    dd = x[m] - x["FedAvg"]
+                    row[f"{m} − FedAvg (cặp)"] = (f"{dd.mean():+.4f} ± {dd.std():.4f}, "
+                                                  f"tốt hơn {int((dd > 0).sum())}/{len(dd)} seed")
+            rows.append(row)
+        t = pd.DataFrame(rows)
+        t.to_csv(RES / f"e2_main_table_{v}.csv", index=False, encoding="utf-8-sig")
+        print(f"\nBảng {'chính' if v == 'min20' else 'phụ lục'} ({v}): AUPRC test toàn cục\n"
+              + t.to_string(index=False))
+        out[v] = t
+    pooled = central_pooled(main_runs(pd.read_csv(RES / "e1_runs.csv")), ["auprc"])
+    print("\nTham chiếu: MLP tập trung (dừng sớm), gộp 3 alpha\n"
+          + pooled.xs("mlp", level="model").to_string())
+    return out
+
+
+def sweep_table():
+    p = RES / "e2_fedprox_mu_sweep.csv"
+    if not p.exists():
+        return
+    sw = pd.read_csv(p)
+    r = pd.read_csv(RES / "e1_runs.csv")
+    ref = r[(r.setting == "fedavg") & (r.alpha == sw.alpha[0]) & (r.variant == sw.variant[0])
+            & (r.seed == sw.seed[0])].iloc[0]
+    h = pd.read_csv(RES / "e1_history.csv")
+    h = h[h.run_id == ref.run_id].sort_values("round").iloc[-1]
+    print("\nQuét mu (FedProx, alpha=%g, %s, seed %d); mu=0 là FedAvg của E1 để đối chiếu"
+          % (sw.alpha[0], sw.variant[0], sw.seed[0]))
+    print(pd.concat([pd.DataFrame([{"mu": 0.0, "final_val_auprc": h.val_auprc,
+                                    "final_test_auprc": ref.auprc, "selected": "(FedAvg)"}]),
+                     sw[["mu", "final_val_auprc", "final_test_auprc", "selected"]]])
+          .round(4).to_string(index=False))
+
+
+def per_seed_c3(sa: pd.DataFrame):
+    """C3: alpha=0,1, pure, từng seed: FedAvg (E1), FedAvg-uniform, FedProx, % train ngân hàng >=20 ca."""
+    e1 = pd.read_csv(RES / "e1_runs.csv")
+    base = collapse_cell(e1, pd.read_csv(RES / "e1_per_bank.csv"))
+    d = sa[(sa.variant == "pure") & (sa.alpha == 0.1)].pivot(index="seed", columns="method",
+                                                                values="auprc")
+    t = pd.DataFrame({"seed": base.seed, "FedAvg (samples, E1)": base.auprc.values})
+    for m in ("FedAvg-uniform", "FedProx"):
+        if m in d:
+            t[m] = d[m].reindex(base.seed).values
+    t["% train ngân hàng ≥20 ca"] = base["train_share_ge20_fraud_%"].values
+    t["ngân hàng có gian lận (id: ca/n_train)"] = base["banks_fraud/n_train"].values
+    t.to_csv(RES / "e2_alpha0.1_pure_by_seed.csv", index=False, encoding="utf-8-sig")
+    print("\nalpha=0.1, pure, từng seed\n" + t.round(4).to_string(index=False))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    pd.set_option("display.width", 200)
+    pd.set_option("display.width", 250)
+    pd.set_option("display.max_colwidth", 80)
     convergence()
     drift()
     bank_gain()
+    sweep_table()
+    if (RES / "e2_fedprox_mu_sweep.csv").exists():
+        drift_by_method()
+    sa = seed_auprc()
+    main_table(sa)
+    per_seed_c3(sa)
 
 
 if __name__ == "__main__":

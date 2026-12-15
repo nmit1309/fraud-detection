@@ -26,3 +26,29 @@ def test_drift_logged_every_round(run_cfg):
     res = run_federated({**run_cfg, "rounds": 2})
     assert [d["round"] for d in res["drift"]] == [1, 2]
     assert all(d["drift"] > 0 for d in res["drift"])
+
+
+def test_fedprox_mu0_equals_fedavg(run_cfg):
+    cfg = {**run_cfg, "rounds": 3}
+    avg = run_federated(cfg)
+    prox = run_federated({**cfg, "strategy": "fedprox", "mu": 0.0})
+    diffs = [abs(a[k] - b[k]) for a, b in zip(avg["history"], prox["history"])
+             for k in ("val_auprc", "test_auprc")]
+    weights = [(avg["state"][k] - prox["state"][k]).abs().max().item() for k in avg["state"]]
+    assert max(diffs) < 1e-6 and max(weights) < 1e-6
+    assert prox["row"]["setting"] == prox["row"]["strategy"] == "fedprox"
+
+
+def test_fedprox_mu_changes_and_shrinks_drift(run_cfg):
+    cfg = {**run_cfg, "rounds": 2}
+    avg = run_federated(cfg)
+    prox = run_federated({**cfg, "strategy": "fedprox", "mu": 10.0})
+    assert prox["row"]["auprc"] != avg["row"]["auprc"]
+    assert prox["drift"][0]["drift"] < avg["drift"][0]["drift"]
+
+
+def test_mu_rules(run_cfg):
+    with pytest.raises(ValueError):
+        run_federated({**run_cfg, "mu": 0.1})  # fedavg không nhận mu
+    with pytest.raises(ValueError):
+        run_federated({**run_cfg, "strategy": "fedprox", "mu": -1})
