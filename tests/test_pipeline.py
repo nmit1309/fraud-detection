@@ -55,7 +55,7 @@ def test_subset_empty_and_repeatable(run_cfg):
 
 
 def test_unsupported_config_is_refused(run_cfg):
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(ValueError):  # dp=true thiếu max_grad_norm/delta/epsilon (xem test_dp.py)
         run_federated({**run_cfg, "dp": True})
     with pytest.raises(ValueError):
         run_federated({**run_cfg, "client_ids": [5]})

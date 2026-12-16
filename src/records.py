@@ -15,8 +15,15 @@ RUN_COLUMNS = [
     "max_grad_norm", "delta", "final_round_auprc",
     "run_id", "bank", "n_fraud_train", "client_ids", "optimizer", "batch_size", "preprocessing",
 ]
+# 9 cột đầu như E1/E2; các cột DP thêm cuối (NaN khi dp_mode=off hoặc ngân hàng không tham gia)
 BANK_COLUMNS = ["run_id", "bank_id", "n_train", "n_fraud_train", "n_fraud_test", "auprc",
-                "ci_low", "ci_high", "eps_actual"]
+                "ci_low", "ci_high", "eps_actual",
+                "dp_mode", "target_epsilon", "noise_multiplier", "sample_rate", "dp_steps"]
+# DP: epsilon theo vòng của từng ngân hàng (run_federated(...)["dp"]["eps_history"])
+DP_EPS_COLUMNS = ["run_id", "seed", "round", "bank_id", "eps"]
+# DP: số mẫu gian lận / hợp lệ và số bị cắt gradient, theo vòng và ngân hàng
+CLIP_COLUMNS = ["run_id", "round", "bank_id", "n_fraud", "n_fraud_clipped", "n_legit",
+                "n_legit_clipped"]
 HISTORY_COLUMNS = ["run_id", "seed", "round", "val_auprc", "test_auprc"]
 # E2: độ lệch client theo vòng (fed.client_drift), file riêng để không đổi schema history
 DRIFT_COLUMNS = ["run_id", "setting", "alpha", "variant", "seed", "mu", "round", "drift"]

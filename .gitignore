@@ -3,6 +3,7 @@
 !data/partitions/**/*.csv
 !results/**/*.csv
 results/smoke/
+figures/smoke/
 checkpoints/
 creditcard.csv/
 archive (4)/

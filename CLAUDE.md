@@ -9,6 +9,7 @@
   - Đường cong ε–AUPRC: 26/12/2026
   - E4: 28–30/12/2026
   - Khoá mã (tag v1.0): 03/01/2027
+- Hạn gần nhất: buổi báo cáo khoảng 23/12/2026 (còn ~1 tuần tính từ 16/12/2026). Ưu tiên kết quả chắc chắn, đúng quy trình, hơn là làm thêm thí nghiệm mới.
 
 ## Quy ước đã chốt
 - Test toàn cục cố định: `split_seed=2026`, lưu ở `data/global_test_idx.npy`. Không ghi đè file này; nếu tính lại ra khác thì code sẽ dừng.
@@ -23,6 +24,7 @@
 - Giữ nguyên schema CSV trong `src/records.py`. Dữ liệu thêm thì ghi vào file riêng, như `e2_drift.csv`.
 - Khoá config mới phải nằm trong `config.OPTIONAL` để run_id cũ không đổi.
 - Máy Windows/PowerShell: lệnh gợi ý cho người dùng không được dùng `&&`.
+- Chạy script trên Windows: đặt `$env:PYTHONIOENCODING = "utf-8"` trước, nếu không thì `print` có chữ tiếng Việt sẽ lỗi `UnicodeEncodeError` (cp1252).
 - Mỗi thí nghiệm có `configs/eN.yaml` (có thể dùng `inherit: e1.yaml`) và `src/run_eN.py` (có `--smoke`, `--jobs`). Luôn chạy `--smoke` trước khi chạy thật. `python -m pytest -q` phải đạt.
 
 ## Quy tắc git
@@ -31,20 +33,33 @@
 - Commit kết quả trong `results/`. Không commit `checkpoints/`.
 
 ## Trạng thái (15/12/2026)
-- E1 xong (nhánh `feat/e1-fixed-test`). E2 xong (nhánh `feat/e2-fedprox`): các commit `57796f2` (merge E1), `fcb8eb8` (A), `3dbf037` (B), `5d607fd` (C).
-- **PR `feat/e1-fixed-test` phải merge trước PR E2.** Master chưa có E1, nên PR E2 hiện kéo theo toàn bộ E1.
+- E1 và E2 đã vào master: merge `1cf5910` (PR #4, `feat/e2-fedprox` → master). E1 vào nhánh E2 qua merge `57796f2`; PR #3 (`feat/e1-fixed-test`) đã đóng, không merge. Các commit E2: `fcb8eb8` (A), `3dbf037` (B), `5d607fd` (C).
 - Kết quả E2 (min20): FedAvg hơn MLP local 0,10–0,19 AUPRC ở mọi α. FedProx (mu = 0,01) cao hơn FedAvg +0,024 ở α = 1 và +0,030 ở α = 0,1, nhưng mức tăng nhỏ hơn std của hiệu theo seed. Tổng hợp đều (uniform) tại α = 0,1 thắng FedAvg ở 5/5 seed, nhưng ở pure lại làm seed 3 tệ đi, nên giả thuyết "bị lấn át" chỉ đúng một phần. Chi tiết: [docs/E2_REPORT.md](docs/E2_REPORT.md).
 
 ## Việc tiếp theo: Opacus/DP-SGD và E3
-- Hiện `dp: true` báo `NotImplementedError` (`src/config.py`). Các khoá `target_epsilon`, `noise_multiplier`, `max_grad_norm`, `delta`, và cột `eps_actual` / `eps_actual_max` đã có sẵn trong schema.
-- `delta = 1e-5`, và phải assert `delta < 1/n_i` cho từng ngân hàng.
+- DP-1 xong (nhánh `feat/dp-opacus`): `src/dp.py`, `fed.local_train_dp`, `tests/test_dp.py`, `src/check_dp.py`. `dp_mode` ∈ {off, clip_only, dp} nằm trong `OPTIONAL`; khoá `dp` cũ = (dp_mode == "dp"), ghi cả hai mà mâu thuẫn thì báo lỗi (e1.yaml có `dp: false`, nên bật DP phải đặt cả `dp: true`). `noise_multiplier` null thì tính từ `target_epsilon`. DP chỉ cài cho `fedavg` (FedProx + DP báo lỗi).
+- Accountant RDP mỗi ngân hàng nằm trong `run_federated` (cấp simulation), client chỉ báo số bước, nên dùng chung cho cả `loop` và `flower`. File theo ngân hàng có thêm cột `dp_mode`, `target_epsilon`, `noise_multiplier`, `sample_rate`, `dp_steps`.
+- E3 v1 (tạm thời, đã đổi tên thành `results/e3_v1_*`, `figures/e3_v1_*`, `checkpoints/e3_v1/`, `configs/e3_v1.yaml`): C = 1, lr = 1e-3, batch 512, 100 vòng, δ = 1e-6 (tinh chỉnh dùng 1e-5). Chưa hội tụ ở vòng 100, nên làm E3 v2: chọn (vòng ∈ {100, 300}, lr, C ∈ {1, 3}) ở ε = 2, α = 1, theo val vòng cuối trung bình qua seed tinh chỉnh {97, 98, 99}; config `configs/e3.yaml` (`name: e3_v2`). Chi tiết: [docs/E3_REPORT.md](docs/E3_REPORT.md).
+- Phát hiện E3 v1: nhiều lần chạy DP chưa hội tụ ở vòng 100 (AUPRC đứng ~0,001 suốt 50+ vòng); 18/70 lần chạy sụp; 83–100 % gradient của mẫu gian lận bị cắt ở C = 1 (vòng 100, có nhiễu).
+- Quyết định E3 (16/12/2026):
+  - KHÔNG thêm `pos_weight` cho DP: dưới cắt gradient theo từng mẫu, mẫu gian lận đã bị cắt về C nên trọng số không còn tác dụng. (Ở v2, C = 3, vòng 1 chỉ 53–82 % mẫu gian lận bị cắt nên lập luận yếu hơn; vẫn giữ, ghi trong LIMITATIONS.md.)
+  - (v1) C = 3 chỉ ở phụ lục độ nhạy. Không đổi cấu hình chính v1 sang C = 3 vì nó tốt hơn trên test (đó là chọn sau khi nhìn test). Ở v2, C = 3 được chọn lại bởi quy tắc định trước trên val (seed 97–99), nên hợp lệ.
+  - Batch 2048 loại vì không khả thi ở α = 0,1 (n_i < 2048), không phải vì kết quả.
+  - E3 v2: tinh chỉnh lại có quy tắc vì đường train chưa hội tụ (chẩn đoán trên quá trình train, không phải trên test). **XONG 16/12/2026** (80/80 lần chạy, off E1 trùng E1 lệch 0,0); v2 là bản chính, v1 là phụ lục trong `docs/E3_REPORT.md`.
+  - Số liệu DP trong `docs/HANDOFF_HUNG.md` đã thay bằng v2 (hết tạm thời).
+  - Kết quả v2 (min20, AUPRC toàn cục): α = 1: off300 0,766, clip 0,757, ε 8/4/2/1/0,5 = 0,719/0,701/0,683/0,535/0,092; α = 0,1: off300 0,742, clip 0,722, ε 8/4/2/1/0,5 = 0,594/0,515/0,217/0,118/0,001. Sụp 12/80. Không có ε hữu hạn nào hơn MLP local có ý nghĩa (CI 95 % chứa 0); hiệu trung bình > 0 từ ε = 2 (α = 1) và ε = 8 (α = 0,1). `gain_global` > 0 (cách đếm E2, 25 cặp): ≤ 15/25 ở mọi ε hữu hạn, 20–24/25 khi không DP. E2 và E3 cùng mốc MLP local (E1, test toàn cục); E3 thêm CI t qua seed (4 bậc tự do), không tính CI trên 25 cặp (không độc lập). Hội tụ (vòng 250 → 300): α = 1 ε = 8, 4 đi ngang; ε ≤ 2 và mọi ε ở α = 0,1 còn tăng.
+  - Mọi phân tích trong báo cáo phải chạy lại được từ repo (`scripts/`).
+- δ: v1 lệch (δ = 1e-5 khi tinh chỉnh, 1e-6 ở lưới chính; sai lệch đã ghi nhận) vì config v1 có hai khoá `dp.delta` và `dp.tune_delta`. Đã sửa: `run_e3.config_delta` chỉ đọc `dp.delta`, cấm `tune_delta`, và kiểm tra δ của mọi lần chạy DP (`tests/test_e3_delta.py`). Chốt 16/12/2026: **δ = 1e-6 cho MỌI lần chạy DP của v2** (tinh chỉnh và lưới chính; chặt hơn 1e-5 và thoả δ < 1/N với N là toàn bộ dữ liệu). **Từ nay δ = 1e-6 là quy ước cho E4 và E6.** Giữ assert `delta < 1/n_i`.
+- Off và clip-only không có đảm bảo DP (ε = ∞), nên không ghi δ: cột `delta` để trống; `eps_actual_max` = inf ở clip-only, trống ở off. Kiểm tra δ chỉ áp cho dòng `dp_mode == "dp"`.
+- **Cấu hình E3 v2 (đã chọn):** 300 vòng, C = 3, lr = 1e-3, batch 512, δ = 1e-6; chọn theo AUPRC val gộp ở vòng cuối trung bình trên seed tinh chỉnh 97–99 (ε = 2, α = 1, min20): val 0,754 ± 0,056; ô thứ hai 300 vòng, C = 1: 0,740 ± 0,045 (`results/e3_v2_tuning.csv`). C = 3 ở v2 là do quy tắc tinh chỉnh trên seed tách riêng chọn, khác v1 (C = 3 chỉ là phụ lục độ nhạy).
 - Epsilon cấu hình riêng cho từng ngân hàng (E6 cần).
 - PrivacyEngine/accountant phải cộng dồn qua mọi vòng, KHÔNG reset mỗi vòng.
 - Dùng Poisson sampling, DP mức mẫu. Epsilon toàn hệ = max_i epsilon_i (parallel composition).
 - Epsilon = ∞ chạy HAI baseline: no-DP và clip-only.
-- Chọn C (clip) và lr trên val tại epsilon = 4, seed 0, rồi giữ cố định. Ghi phần tinh chỉnh này vào `LIMITATIONS.md`.
+- Tinh chỉnh DP chỉ trên val vòng cuối, seed tinh chỉnh tách khỏi 0–4 (v1: ε = 4, seed 99; v2: ε = 2, seed 97–99), rồi giữ cố định. Ghi phần tinh chỉnh này vào `LIMITATIONS.md`.
 - Lưu checkpoint mô hình cuối cho E4 vào `checkpoints/` (không commit).
 
 ## Điểm còn mở
+- E3 v1: số vòng (100) chưa tinh chỉnh cho DP (v2 xử lý); C = 3 tốt hơn C = 1 khoảng 0,02–0,06 ở α = 1 trên test (chỉ ở phụ lục).
 - FedProx chưa có ý nghĩa thống kê (p ≈ 0,2).
 - mu được chọn trên seed 0, mà seed 0 cũng nằm trong tập seed đánh giá.

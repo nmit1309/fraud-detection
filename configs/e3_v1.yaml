@@ -1,0 +1,50 @@
+# E3 v1 (giữ để tái tạo, đã thay bằng v2 = configs/e3.yaml). Tinh chỉnh ở eps = 4, một seed (99), 100 vòng.
+# Chạy:  python src/run_e3.py --config configs/e3_v1.yaml [--parts tune check main sens]
+#        python src/report_e3.py --config configs/e3_v1.yaml
+#        python scripts/delta_probe.py   (kiểm tra phụ seed/delta ở eps = 1)
+# Mọi siêu tham số dữ liệu/FL lấy từ e1.yaml; ở đây chỉ có phần riêng của E3.
+inherit: e1.yaml
+experiment: e3
+name: e3_v1
+
+grid:
+  alphas: [1, 0.1]
+  variants: [min20]
+  seeds: [0, 1, 2, 3, 4]
+  # off = không DP (mốc E1), clip_only = cắt gradient không nhiễu (epsilon = inf), số = target epsilon
+  modes: ["off", clip_only, 8, 4, 2, 1, 0.5]
+
+# DP chung cho mọi lần chạy của lưới chính và độ nhạy. 1e-6 chứ không phải 1e-5: ở alpha = 0.1
+# có ngân hàng n_i > 100 000 (đến 147 873), cần delta < 1/n_i (quyết định ngày 15/12/2026).
+# SAI LỆCH CỦA v1: phần tune/check đã chạy với 1e-5 (khoá dp.tune_delta cũ, nay bị cấm vì mọi
+# lần chạy phải dùng chung dp.delta). Muốn tái tạo đúng phần tinh chỉnh v1, đặt delta: 1.0e-5 rồi
+# chạy --parts tune check; lưới chính và độ nhạy chạy với 1e-6 như dưới.
+dp:
+  delta: 1.0e-6
+
+parts:
+  # Bước 1: chọn (C, lr, batch) trên VAL gộp ở vòng cuối, một ô, seed 99 (tách khỏi seed 0–4)
+  tune: {alpha: 1, variant: min20, seed: 99, epsilon: 4,
+         clips: [1, 3, 10, 30, 100], lrs: [0.001, 0.003], batches: [512, 2048],
+         # Chỉ chọn trong batch khả thi ở mọi ô của lưới chính: ở alpha = 0.1 nhiều ngân hàng có
+         # n_i < 2048 (q = batch/n_i > 1). Ô thắng tuyệt đối (C=3, batch 2048) bị loại vì lý do
+         # này, KHÔNG dựa vào kết quả epsilon = 1 (quyết định ngày 15/12/2026).
+         select_batches: [512]}
+  # Bước 1b: cấu hình đã chọn ở epsilon = 1, cùng seed 99; sụp thì dừng trước lưới chính
+  check: {epsilon: 1}
+  # Mốc epsilon = inf cùng batch nếu batch đã chọn khác 512 (batch 512 thì off trùng E1)
+  "off": {alphas: [1, 0.1]}
+  main: {}
+  # Phụ lục: độ nhạy theo C (lr, batch như cấu hình chính), không phải cấu hình chính
+  sens: {max_grad_norm: 3, alphas: [1], epsilons: [8, 4, 2, 1, 0.5]}
+
+# null = lấy cấu hình được chọn trong results/e3_tuning.csv
+chosen: {max_grad_norm: null, lr: null, batch_size: null}
+
+# --smoke: 2 vòng (từ e1.yaml), lưới nhỏ, kết quả vào results/smoke/ và checkpoints/smoke/
+smoke:
+  grid: {seeds: [0], modes: ["off", clip_only, 4]}
+  parts:
+    tune: {clips: [3, 30], lrs: [0.001], batches: [512, 2048], select_batches: [512]}
+    sens: {epsilons: [4]}
+  run: {n_bootstrap: 50}
