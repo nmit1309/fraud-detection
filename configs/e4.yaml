@@ -1,0 +1,17 @@
+# E4: membership inference (MIA) lên mô hình toàn cục VÒNG CUỐI của E3 v2. KHÔNG train lại.
+# Chạy:  python src/run_e4.py [--smoke] --jobs 8
+#        python src/report_e4.py [--smoke]
+experiment: e4
+name: e4_mia
+
+# checkpoint nguồn: mọi file checkpoints/<source>/*.pt (không gồm thư mục con sens/), và
+# results/<source>_runs.csv, results/<source>_per_bank.csv (eps thực tế từng ngân hàng)
+source: e3_v2
+# Mọi lần chạy DP của E3 v2 dùng delta = 1e-6; run_e4 kiểm tra lại từ config trong checkpoint.
+delta: 1.0e-6
+# ROC lưu trên lưới FPR thang log (scope pooled) để vẽ hình
+roc_grid: {lo: 1.0e-5, n: 120}
+
+# --smoke: 3 checkpoint (off300, clip_only, eps nhỏ nhất) ở alpha = 1 seed 0, ghi vào results/smoke/
+smoke:
+  n_ckpt: 3
