@@ -20,8 +20,8 @@ Cách tái tạo: chạy `python src/run_e3.py --parts tune --jobs 12`, rồi `p
 1. Sau khi tinh chỉnh lại (300 vòng, C = 3, lr = 1e-3, chọn trên val của các seed tinh chỉnh 97–99, không nhìn test), DP tốn ít AUPRC hơn hẳn v1. Ở α = 1, ε = 8, 4, 2 giữ được 0,72, 0,70, 0,68 (v1: 0,68, 0,66, 0,60), so với 0,77 khi không có DP với cùng 300 vòng.
 2. ε = 1 nay học được (0,54 ± 0,13; v1 chỉ đạt 0,19), còn ε = 0,5 vẫn gần như hỏng (0,09, 2/5 seed sụp).
 3. Ở α = 0,1, tức dữ liệu rất lệch giữa các ngân hàng, DP vẫn đắt và bất ổn: 0,59 ở ε = 8 và 0,51 ở ε = 4, với độ lệch giữa các seed rất lớn (0,19–0,27). Từ ε = 2 trở xuống mô hình gần như không dùng được.
-4. So với MLP chỉ train cục bộ, FedAvg + DP có trung bình cao hơn ở α = 1 khi ε ≥ 2 và ở α = 0,1 khi ε = 8. Tuy vậy, **không có mức ε hữu hạn nào có khoảng tin cậy 95 % qua seed nằm hẳn trên 0**. Nói thẳng: chưa chứng minh được FL có DP tốt hơn tự train.
-5. Trên val tinh chỉnh, phần lớn cải thiện đến từ việc tăng số vòng (100 → 300), không phải từ C. v1 dừng ở vòng 100 trong khi các lần chạy DP còn đang tăng.
+4. So với MLP chỉ train cục bộ, FedAvg + DP có trung bình cao hơn ở α = 1 khi ε ≥ 2 và ở α = 0,1 khi ε = 8. Tuy vậy, **không có mức ε hữu hạn nào có khoảng tin cậy 95 % qua seed nằm hẳn trên 0**. Theo cách đếm của E2, ở ε hữu hạn chỉ có nhiều nhất 15/25 cặp (ngân hàng, seed) được lợi, so với 20–24/25 khi không có DP. Nói thẳng: chưa chứng minh được FL có DP tốt hơn tự train.
+5. Trên val tinh chỉnh, phần lớn cải thiện đến từ việc tăng số vòng (100 → 300), không phải từ C. v1 dừng ở vòng 100 trong khi các lần chạy DP còn đang tăng. Ở v2, α = 1, ε = 8 và 4 đã đi ngang ở vòng 300, nhưng ε ≤ 2 và mọi ε ở α = 0,1 vẫn còn tăng, nên số của các ô này là cận dưới của mức có thể đạt nếu train lâu hơn với cùng σ, mà việc đó lại tốn thêm ε.
 6. Clip-only (cắt gradient, không nhiễu) chỉ mất 0,01–0,02 so với không DP, nên chi phí gần như hoàn toàn đến từ nhiễu. Với cùng ε, ngân hàng nhỏ phải dùng σ lớn gấp 5–11 lần ngân hàng lớn.
 7. Khi so v1 với v2, cần nhớ v2 là lần tinh chỉnh thứ hai, tức một bậc tự do của nhà nghiên cứu (ghi trong LIMITATIONS.md). Mốc không DP công bằng cho v2 là off 300 vòng.
 
@@ -94,30 +94,41 @@ Các hình:
 
 ### ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local
 
-Bảng cho hiệu cặp theo seed (FedAvg + DP − trung bình MLP local của 5 ngân hàng trong cùng seed), CI 95 % theo t với 4 bậc tự do (`results/e3_v2_vs_local.csv`):
+**Định nghĩa mốc và CI, đối chiếu với E2.** Hai báo cáo dùng **cùng một mốc**: MLP local của E1 (`min20`), AUPRC đo trên **test toàn cục**. Chúng chỉ khác nhau ở cách tổng hợp và cách tính độ bất định:
 
-| α | Mode | Hiệu | CI 95 % | Số seed thắng |
-|---|---|---|---|---|
-| 1 | off (300 vòng) | +0,092 | [+0,007; +0,177] | 5/5 |
-| 1 | off (E1) | +0,109 | [+0,018; +0,200] | 5/5 |
-| 1 | clip-only | +0,083 | [−0,012; +0,177] | 5/5 |
-| 1 | 8 | +0,045 | [−0,041; +0,131] | 4/5 |
-| 1 | 4 | +0,028 | [−0,063; +0,118] | 3/5 |
-| 1 | 2 | +0,009 | [−0,080; +0,098] | 1/5 |
-| 1 | 1 | −0,138 | [−0,334; +0,058] | 1/5 |
-| 1 | 0,5 | −0,582 | [−0,887; −0,276] | 0/5 |
-| 0,1 | off (300 vòng) | +0,194 | [+0,095; +0,293] | 5/5 |
-| 0,1 | off (E1) | +0,194 | [+0,112; +0,275] | 5/5 |
-| 0,1 | clip-only | +0,175 | [+0,069; +0,281] | 5/5 |
-| 0,1 | 8 | +0,047 | [−0,101; +0,195] | 4/5 |
-| 0,1 | 4 | −0,032 | [−0,270; +0,205] | 4/5 |
-| 0,1 | 2 | −0,330 | [−0,627; −0,033] | 1/5 |
-| 0,1 | 1 | −0,429 | [−0,678; −0,180] | 0/5 |
-| 0,1 | 0,5 | −0,546 | [−0,655; −0,438] | 0/5 |
+| | E2 (`docs/E2_REPORT.md`) | E3 (bảng dưới) |
+|---|---|---|
+| "FedAvg hơn MLP local 0,10–0,19" / cột "Hiệu" | Hiệu giữa hai trung bình qua seed. MLP local là trung bình 5 ngân hàng trong mỗi seed. Không có CI, chỉ có mean ± std của từng cột. | Hiệu cặp theo seed: AUPRC FL − trung bình MLP local của 5 ngân hàng cùng seed. **CI 95 % theo t, 5 seed, 4 bậc tự do.** |
+| `gain_global` | Từng (ngân hàng, seed): AUPRC FL − AUPRC MLP local của chính ngân hàng đó, cả hai đo trên test toàn cục. Báo số cặp > 0 trên 25, giá trị nhỏ nhất, trung vị. **Không có CI** (CI bootstrap cặp, phân tầng, 1000 lần, chỉ tính cho `gain_own` trên test riêng). | Tính lại đúng như E2 (`results/e3_v2_bank_gain.csv`). Hai cột cuối của bảng dưới. |
 
-- **α = 1:** ε nhỏ nhất có hiệu trung bình dương là **ε = 2**, nhưng chỉ +0,009 và 1/5 seed thắng, tức là hoà. ε = 8 (+0,045, 4/5 seed) và ε = 4 (+0,028, 3/5 seed) nghiêng về FL, nhưng CI vẫn chứa 0.
-- **α = 0,1:** ε nhỏ nhất có hiệu trung bình dương là **ε = 8** (+0,047, 4/5 seed), CI chứa 0. Từ ε = 2 trở xuống, FedAvg + DP kém hơn rõ.
-- **Không có ε hữu hạn nào mà FedAvg + DP hơn MLP local một cách có ý nghĩa (CI > 0), ở cả hai α.** Với 5 seed, CI rộng khoảng ±0,09 (α = 1) và ±0,15–0,25 (α = 0,1), nên cần nhiều seed hơn mới phân biệt được mức chênh 0,03–0,05. Ngay cả clip-only ở α = 1 cũng có CI chạm 0.
+- Mốc không phải "ngân hàng tốt nhất". Ở cả hai báo cáo, mốc là trung bình 5 ngân hàng (cách 1) hoặc từng ngân hàng (cách 2).
+- Trung bình của 25 giá trị `gain_global` **bằng đúng** cột "Hiệu", vì mỗi seed có 5 ngân hàng với trọng số như nhau (`report_e3.vs_local` kiểm tra điều này).
+- Dòng off (E1) trùng E2: +0,109 và 24/25 ở α = 1; +0,194 và 21/25 ở α = 0,1.
+- **Hai báo cáo không mâu thuẫn.** E2 không tính CI cho hiệu, còn E3 thì có. Áp CI t qua seed cho FedAvg E1, ta được [+0,018; +0,200] ở α = 1, tức vẫn trên 0. Clip-only ở α = 1 có hiệu nhỏ hơn (+0,083) và CI vừa chạm 0 (−0,012), dù cả 5/5 seed và 21/25 cặp đều dương. Lý do: CI t với 4 bậc tự do rất rộng (t = 2,78). Với 5 seed cùng dấu, kiểm định dấu hai phía cũng chỉ cho p = 0,0625.
+- Không tính CI t trên 25 cặp, vì 5 ngân hàng cùng seed dùng chung một mô hình FL nên các cặp không độc lập; CI như vậy sẽ hẹp giả.
+
+| α | Mode | Hiệu (cặp theo seed) | CI 95 % (t, 4 bậc tự do) | Số seed thắng | `gain_global` > 0 (cặp) | `gain_global` nhỏ nhất / trung vị |
+|---|---|---|---|---|---|---|
+| 1 | off (300 vòng) | +0,092 | [+0,007; +0,177] | 5/5 | 23/25 | −0,011 / +0,062 |
+| 1 | off (E1) | +0,109 | [+0,018; +0,200] | 5/5 | 24/25 | −0,003 / +0,081 |
+| 1 | clip-only | +0,083 | [−0,012; +0,177] | 5/5 | 21/25 | −0,032 / +0,054 |
+| 1 | 8 | +0,045 | [−0,041; +0,131] | 4/5 | 14/25 | −0,063 / +0,018 |
+| 1 | 4 | +0,028 | [−0,063; +0,118] | 3/5 | 12/25 | −0,085 / −0,001 |
+| 1 | 2 | +0,009 | [−0,080; +0,098] | 1/5 | 10/25 | −0,098 / −0,033 |
+| 1 | 1 | −0,138 | [−0,334; +0,058] | 1/5 | 1/25 | −0,389 / −0,117 |
+| 1 | 0,5 | −0,582 | [−0,887; −0,276] | 0/5 | 1/25 | −0,762 / −0,677 |
+| 0,1 | off (300 vòng) | +0,194 | [+0,095; +0,293] | 5/5 | 20/25 | −0,072 / +0,105 |
+| 0,1 | off (E1) | +0,194 | [+0,112; +0,275] | 5/5 | 21/25 | −0,068 / +0,107 |
+| 0,1 | clip-only | +0,175 | [+0,069; +0,281] | 5/5 | 19/25 | −0,097 / +0,065 |
+| 0,1 | 8 | +0,047 | [−0,101; +0,195] | 4/5 | 15/25 | −0,493 / +0,037 |
+| 0,1 | 4 | −0,032 | [−0,270; +0,205] | 4/5 | 11/25 | −0,705 / −0,005 |
+| 0,1 | 2 | −0,330 | [−0,627; −0,033] | 1/5 | 6/25 | −0,753 / −0,372 |
+| 0,1 | 1 | −0,429 | [−0,678; −0,180] | 0/5 | 1/25 | −0,755 / −0,597 |
+| 0,1 | 0,5 | −0,546 | [−0,655; −0,438] | 0/5 | 1/25 | −0,772 / −0,637 |
+
+- **α = 1:** ε nhỏ nhất có hiệu trung bình dương là **ε = 2**, nhưng hiệu chỉ +0,009: 1/5 seed thắng và 10/25 ngân hàng được lợi, tức là hoà. Ở ε = 8, hiệu là +0,045, với 4/5 seed và 14/25 ngân hàng được lợi; CI vẫn chứa 0. Ở ε = 4, trung vị `gain_global` đã ≈ 0, tức khoảng một nửa số ngân hàng tự train còn tốt hơn.
+- **α = 0,1:** ε nhỏ nhất có hiệu trung bình dương là **ε = 8** (+0,047, 4/5 seed, 15/25 ngân hàng), CI chứa 0. Ngân hàng thiệt nhiều nhất mất 0,49. Từ ε = 2 trở xuống, FedAvg + DP kém hơn rõ.
+- **Không có ε hữu hạn nào mà FedAvg + DP hơn MLP local một cách có ý nghĩa (CI > 0), ở cả hai α.** Theo cách đếm của E2, không ε hữu hạn nào có hơn 15/25 ngân hàng được lợi; không có DP thì là 20–24/25. Với 5 seed, CI rộng khoảng ±0,09 (α = 1) và ±0,15–0,25 (α = 0,1), nên cần nhiều seed hơn mới phân biệt được mức chênh 0,03–0,05.
 - Lưu ý: MLP local không có DP. Câu hỏi ở đây là tham gia FL có DP có còn đáng hơn tự train hay không.
 
 ### Ngân hàng nhỏ cần σ lớn hơn nhiều
@@ -184,9 +195,24 @@ Bảng cho AUPRC test trung bình qua 5 seed tại một số vòng (`results/e3
 | 0,1 | ε = 1 | 0,001 | 0,001 | 0,001 | 0,051 | 0,110 | 0,118 |
 | 0,1 | ε = 0,5 | 0,001 | 0,001 | 0,001 | 0,001 | 0,001 | 0,001 |
 
-- Pha đầu với AUPRC ≈ 0,001 vẫn còn, nhưng ở mọi ε ≥ 1 (α = 1) mô hình đã thoát pha này trước vòng 300. Ở α = 1, ε ≥ 1 đi ngang từ vòng 250.
-- Ở vòng 300, ε = 0,5 (α = 1) và ε = 2 (α = 0,1) vẫn đang tăng. Thêm vòng ở cùng ε thì σ lại phải tăng, nên không chắc thêm vòng có giúp được hay không.
+- Pha đầu với AUPRC ≈ 0,001 vẫn còn, nhưng ở α = 1, mọi ε ≥ 1 đã thoát pha này trước vòng 300.
 - Không có DP thì AUPRC đạt đỉnh sớm (vòng 30–50) rồi giảm chậm.
+
+**Đã đi ngang chưa (vòng 250 so với vòng 300).** Bảng dưới lấy từ `results/e3_v2_plateau.csv`, `report_e3.plateau`, cùng dữ liệu với hình 4. Vì AUPRC từng vòng khá nhiễu, phán định dùng trung bình trượt 10 vòng (vòng 241–250 so với 291–300), lấy trung bình qua 5 seed. Quy tắc phán định: hiệu > +0,01 là "còn tăng", hiệu < −0,01 là "giảm", còn lại là "đi ngang". Quy tắc này chỉ để mô tả, không dùng để chọn.
+
+| α = 1 | Vòng 250 | Vòng 300 | Hiệu | Trượt 10 vòng: 241–250 → 291–300 | Hiệu trượt (± std qua seed) | Số seed tăng | Phán định |
+|---|---|---|---|---|---|---|---|
+| off (300 vòng) | 0,770 | 0,766 | −0,004 | 0,769 → 0,768 | −0,001 ± 0,009 | 2/5 | đi ngang |
+| clip-only | 0,762 | 0,757 | −0,005 | 0,762 → 0,753 | −0,009 ± 0,008 | 1/5 | đi ngang (hơi giảm) |
+| ε = 8 | 0,720 | 0,719 | −0,001 | 0,719 → 0,719 | −0,000 ± 0,010 | 3/5 | đi ngang |
+| ε = 4 | 0,698 | 0,701 | +0,003 | 0,696 → 0,700 | +0,004 ± 0,012 | 2/5 | đi ngang |
+| ε = 2 | 0,673 | 0,683 | +0,010 | 0,672 → 0,683 | +0,012 ± 0,019 | 4/5 | còn tăng nhẹ |
+| ε = 1 | 0,541 | 0,535 | −0,006 | 0,515 → 0,552 | +0,037 ± 0,106 | 3/5 | còn tăng, không ổn định giữa các seed |
+| ε = 0,5 | 0,037 | 0,092 | +0,055 | 0,033 → 0,087 | +0,054 ± 0,107 | 4/5 | còn tăng (mới thoát pha đầu ở 2/5 seed) |
+
+- **α = 1:** ε = 8 và ε = 4 đã đi ngang ở vòng 300. ε = 2 còn tăng nhẹ: +0,01 trong 50 vòng cuối, 4/5 seed tăng. Ở ε = 1, giá trị từng vòng không đổi (0,541 → 0,535), nhưng trung bình trượt còn tăng +0,037 với std 0,106 qua seed; nói cách khác, có seed còn tăng và có seed đã đi ngang hoặc dao động. ε = 0,5 rõ ràng chưa hội tụ.
+- **α = 0,1** (cùng bảng CSV): ε = 8, 4, 2, 1 đều "còn tăng", với hiệu trượt +0,015, +0,033, +0,067 và +0,013. ε = 0,5 đứng yên ở 0,001 vì đã sụp ở 5/5 seed. Off và clip-only đi ngang.
+- Thêm vòng ở cùng ε thì σ lại phải tăng, nên không chắc thêm vòng có giúp được hay không.
 
 ### Kiểm tra hợp lý: AUPRC theo ε
 
@@ -201,6 +227,7 @@ Bảng cho AUPRC test trung bình qua 5 seed tại một số vòng (`results/e3
 - C = 1 và C = 3 cách nhau ít hơn std qua seed trên val.
 - Ở C = 3, lập luận không dùng `pos_weight` yếu hơn so với v1.
 - CI qua 5 seed rộng, không đủ để phân biệt mức chênh 0,03–0,05 so với MLP local.
+- Ở vòng 300, ε ≤ 2 (α = 1) và mọi ε ở α = 0,1 vẫn còn tăng (mục "Đã đi ngang chưa"). Số của các ô này là ước lượng ở vòng 300, không phải mức tiệm cận.
 
 ## E3 v1 (phụ lục; bản đầu, chưa hội tụ ở vòng 100)
 
@@ -254,19 +281,19 @@ Hình: [figures/e3_v1_eps_auprc.pdf](../figures/e3_v1_eps_auprc.pdf) (hình 1, A
 
 ### ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local
 
-Hiệu cặp theo seed (FedAvg + DP − trung bình MLP local của 5 ngân hàng trong cùng seed), CI 95% theo t với 4 bậc tự do (`results/e3_v1_vs_local.csv`):
+Hiệu cặp theo seed (FedAvg + DP − trung bình MLP local của 5 ngân hàng trong cùng seed), CI 95% theo t với 4 bậc tự do (`results/e3_v1_vs_local.csv`). Cột cuối là số cặp (ngân hàng, seed) có `gain_global` > 0, tính như E2 (`results/e3_v1_bank_gain.csv`); định nghĩa xem mục tương ứng của v2.
 
-| α | ε | Hiệu | CI 95% | Số seed thắng |
-|---|---|---|---|---|
-| 1 | off | +0,109 | [+0,018; +0,200] | 5/5 |
-| 1 | clip-only | +0,101 | [+0,012; +0,191] | 5/5 |
-| 1 | 8 | +0,005 | [−0,068; +0,079] | 1/5 |
-| 1 | 4 | −0,017 | [−0,081; +0,048] | 1/5 |
-| 1 | 2 | −0,078 | [−0,168; +0,013] | 1/5 |
-| 0,1 | off | +0,194 | [+0,112; +0,275] | 5/5 |
-| 0,1 | clip-only | +0,169 | [+0,098; +0,240] | 5/5 |
-| 0,1 | 8 | −0,024 | [−0,135; +0,086] | 3/5 |
-| 0,1 | 4 | −0,271 | [−0,508; −0,033] | 1/5 |
+| α | ε | Hiệu | CI 95% | Số seed thắng | `gain_global` > 0 |
+|---|---|---|---|---|---|
+| 1 | off | +0,109 | [+0,018; +0,200] | 5/5 | 24/25 |
+| 1 | clip-only | +0,101 | [+0,012; +0,191] | 5/5 | 23/25 |
+| 1 | 8 | +0,005 | [−0,068; +0,079] | 1/5 | 8/25 |
+| 1 | 4 | −0,017 | [−0,081; +0,048] | 1/5 | 7/25 |
+| 1 | 2 | −0,078 | [−0,168; +0,013] | 1/5 | 1/25 |
+| 0,1 | off | +0,194 | [+0,112; +0,275] | 5/5 | 21/25 |
+| 0,1 | clip-only | +0,169 | [+0,098; +0,240] | 5/5 | 19/25 |
+| 0,1 | 8 | −0,024 | [−0,135; +0,086] | 3/5 | 11/25 |
+| 0,1 | 4 | −0,271 | [−0,508; −0,033] | 1/5 | 6/25 |
 
 - **α = 1:** ε nhỏ nhất có hiệu trung bình dương là **ε = 8**, nhưng CI chứa 0 và chỉ 1/5 seed thắng. Không có ε hữu hạn nào mà FedAvg + DP hơn MLP local một cách có ý nghĩa.
 - **α = 0,1:** không có ε nào hữu hạn mà hiệu trung bình dương. Ở ε = 8 hai bên ngang nhau trong nhiễu; từ ε = 4 trở xuống FedAvg + DP kém hơn rõ.

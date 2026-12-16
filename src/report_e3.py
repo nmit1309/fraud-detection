@@ -65,6 +65,23 @@ def local_mlp(variant="min20") -> pd.DataFrame:
     return r.groupby(["alpha", "seed"]).auprc.mean().rename("local_auprc").reset_index()
 
 
+def local_mlp_banks(variant="min20") -> pd.DataFrame:
+    """MLP local-only của E1 theo TỪNG ngân hàng, AUPRC trên test toàn cục (như gain_global của E2)."""
+    r = main_runs(pd.read_csv(ROOT / "results" / "e1_runs.csv"))
+    r = r[(r.setting == "local") & (r.model == "mlp") & (r.variant == variant)]
+    return r[["alpha", "seed", "bank", "auprc"]].rename(columns={"bank": "bank_id", "auprc": "local_auprc_global"})
+
+
+def bank_gain(runs) -> pd.DataFrame:
+    """gain_global theo định nghĩa E2: AUPRC (test toàn cục) của mô hình FL − AUPRC (test toàn cục) của
+    MLP local của từng ngân hàng, mỗi (ngân hàng, seed) một cặp."""
+    modes = [f"{e:g}" for e in EPS] + ["clip_only", "off", "off_same_cfg"]
+    g = runs[runs["mode"].isin(modes)][["run_id", "alpha", "seed", "mode", "auprc"]]
+    g = g.rename(columns={"auprc": "fl_auprc_global"}).merge(local_mlp_banks(), on=["alpha", "seed"])
+    g["gain_global"] = g.fl_auprc_global - g.local_auprc_global
+    return g.sort_values(["alpha", "mode", "seed", "bank_id"], ascending=[False, True, True, True])
+
+
 def central(variant="min20") -> dict:
     r = main_runs(pd.read_csv(ROOT / "results" / "e1_runs.csv"))
     c = r[(r.setting == "central") & (r.variant == variant)]
@@ -151,17 +168,27 @@ def sigma_plot(bank, runs, out_fig):
 
 
 def vs_local(runs) -> pd.DataFrame:
-    """Hiệu cặp theo seed: FedAvg+DP − MLP local trung bình, CI 95% t qua seed."""
+    """So với MLP local, hai cách:
+    (a) hiệu cặp theo seed: FedAvg+DP − trung bình MLP local của 5 ngân hàng, CI 95% t qua seed (n−1 bậc tự do);
+    (b) gain_global như E2: mỗi (ngân hàng, seed) một cặp; đếm số cặp > 0, nhỏ nhất, trung vị.
+    Trung bình của (b) bằng đúng hiệu trung bình của (a) (5 ngân hàng cân bằng nhau trong mỗi seed).
+    Không tính CI t trên 25 cặp: 5 ngân hàng cùng seed dùng chung một mô hình FL nên không độc lập."""
     loc = local_mlp()
+    bg = bank_gain(runs)
     rows = []
     for (al, mode), g in runs[runs["mode"].isin([f"{e:g}" for e in EPS] + ["clip_only", "off", "off_same_cfg"])].groupby(["alpha", "mode"]):
         m = g.merge(loc, on=["alpha", "seed"])
         d = m.auprc - m.local_auprc
         n = len(d)
         half = stats.t.ppf(0.975, n - 1) * d.std(ddof=1) / np.sqrt(n) if n > 1 else np.nan
+        b = bg[(bg.alpha == al) & (bg["mode"] == mode)].gain_global
+        if not np.isclose(b.mean(), d.mean()):
+            raise SystemExit(f"gain_global trung bình lệch hiệu theo seed ở alpha={al}, {mode}")
         rows.append({"alpha": al, "mode": mode, "n_seed": n, "diff_mean": d.mean(),
                      "ci_low": d.mean() - half, "ci_high": d.mean() + half,
-                     "wins": int((d > 0).sum()), "local_mean": m.local_auprc.mean()})
+                     "wins": int((d > 0).sum()), "local_mean": m.local_auprc.mean(),
+                     "n_pairs": len(b), "n_gain_global_pos": int((b > 0).sum()),
+                     "min_gain_global": b.min(), "median_gain_global": b.median()})
     return pd.DataFrame(rows)
 
 
@@ -285,6 +312,31 @@ def by_round_plot(res, runs, out_fig):
     plt.close(fig)
 
 
+def plateau(res, runs, back=50, win=10, tol=0.01) -> pd.DataFrame:
+    """Đã đi ngang chưa: AUPRC test ở vòng R−back so với vòng cuối R (mean qua seed), và trung bình
+    trượt `win` vòng (R−back−win+1..R−back so với R−win+1..R) để bớt nhiễu từng vòng. Hiệu trượt > tol:
+    'còn tăng'; < −tol: 'giảm'; còn lại 'đi ngang'. Chỉ mô tả, không dùng để chọn."""
+    h = pd.read_csv(res / f"{P}_history.csv")
+    h = h.drop(columns=[c for c in ("alpha", "seed", "mode", "rounds") if c in h]).merge(
+        runs[["run_id", "alpha", "seed", "mode", "rounds"]], on="run_id")
+    rows = []
+    for (al, mode), g in h.groupby(["alpha", "mode"]):
+        R = int(g.rounds.max())
+        p = g.pivot_table(index="seed", columns="round", values="test_auprc")
+        a, b = p[R - back], p[R]
+        sa = p.loc[:, R - back - win + 1:R - back].mean(axis=1)
+        sb = p.loc[:, R - win + 1:R].mean(axis=1)
+        d = sb - sa
+        rows.append({"alpha": al, "mode": mode, "round_a": R - back, "round_b": R,
+                     "auprc_a": a.mean(), "auprc_b": b.mean(), "diff": (b - a).mean(),
+                     "smooth_a": sa.mean(), "smooth_b": sb.mean(), "smooth_diff": d.mean(),
+                     "smooth_diff_std": d.std(ddof=1), "seeds_up": int((d > 0).sum()), "n_seed": len(d),
+                     "verdict": "còn tăng" if d.mean() > tol else "giảm" if d.mean() < -tol else "đi ngang"})
+    order = {m: i for i, m in enumerate(["off", "off_same_cfg", "clip_only"] + [f"{e:g}" for e in EPS])}
+    return pd.DataFrame(rows).sort_values(["alpha", "mode"], ascending=[False, True],
+                                          key=lambda s: s.map(order) if s.name == "mode" else s)
+
+
 def tuning_report(res, out_fig):
     """Tinh chỉnh nhiều seed: bảng val vòng cuối (mean ± std qua seed tinh chỉnh) và hình val theo vòng."""
     path = res / f"{P}_tuning.csv"
@@ -378,8 +430,13 @@ def main():
 
     vl = vs_local(runs)
     vl.to_csv(res / f"{P}_vs_local.csv", index=False)
+    bank_gain(runs).to_csv(res / f"{P}_bank_gain.csv", index=False)
     print("\nFedAvg+DP − MLP local (cặp theo seed, CI 95% t)\n" + vl.round(4).to_string(index=False))
     print("\nε nhỏ nhất mà FedAvg+DP vẫn hơn MLP local\n" + smallest_eps(vl).to_string(index=False))
+
+    pl = plateau(res, runs)
+    pl.to_csv(res / f"{P}_plateau.csv", index=False, encoding="utf-8-sig")
+    print("\nĐi ngang chưa: vòng R−50 so với vòng R (mean qua seed; trượt 10 vòng)\n" + pl.round(4).to_string(index=False))
 
     cs = clip_summary(res, runs)
     cs.to_csv(res / f"{P}_clip_summary.csv", index=False, encoding="utf-8-sig")
