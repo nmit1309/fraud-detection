@@ -23,6 +23,8 @@
 - Engine chính là `loop`; `flower` phải cho kết quả trùng (có test).
 - Giữ nguyên schema CSV trong `src/records.py`. Dữ liệu thêm thì ghi vào file riêng, như `e2_drift.csv`.
 - Khoá config mới phải nằm trong `config.OPTIONAL` để run_id cũ không đổi.
+- Quy ước viết bài: với 5 seed thì viết "không phát hiện được lợi ích có ý nghĩa thống kê", KHÔNG viết "không có lợi ích". Số chính khi trình bày lợi ích là số cặp (ngân hàng, seed) có `gain_global` > 0.
+- Chi phí DP ở α = 0,1 và ε ≤ 2 phải ghi là đo "trong ngân sách 300 vòng", vì các lần chạy đó chưa hội tụ.
 - Máy Windows/PowerShell: lệnh gợi ý cho người dùng không được dùng `&&`.
 - Chạy script trên Windows: đặt `$env:PYTHONIOENCODING = "utf-8"` trước, nếu không thì `print` có chữ tiếng Việt sẽ lỗi `UnicodeEncodeError` (cp1252).
 - Mỗi thí nghiệm có `configs/eN.yaml` (có thể dùng `inherit: e1.yaml`) và `src/run_eN.py` (có `--smoke`, `--jobs`). Luôn chạy `--smoke` trước khi chạy thật. `python -m pytest -q` phải đạt.
@@ -32,7 +34,8 @@
 - Không push vào nhánh của người khác.
 - Commit kết quả trong `results/`. Không commit `checkpoints/`.
 
-## Trạng thái (15/12/2026)
+## Trạng thái (16/12/2026)
+- DP/E3 đã vào master: `feat/dp-opacus` merge bằng merge cục bộ `5060d11` (`git merge --no-ff`, NGOẠI LỆ với quy tắc PR vì máy không có gh; được người dùng cho phép). Trước đó đã merge origin/master (`eb3142e`, `src/privacy_cost.py` của Hùng) vào nhánh; pytest 40/40 đạt trên nhánh và trên master.
 - E1 và E2 đã vào master: merge `1cf5910` (PR #4, `feat/e2-fedprox` → master). E1 vào nhánh E2 qua merge `57796f2`; PR #3 (`feat/e1-fixed-test`) đã đóng, không merge. Các commit E2: `fcb8eb8` (A), `3dbf037` (B), `5d607fd` (C).
 - Kết quả E2 (min20): FedAvg hơn MLP local 0,10–0,19 AUPRC ở mọi α. FedProx (mu = 0,01) cao hơn FedAvg +0,024 ở α = 1 và +0,030 ở α = 0,1, nhưng mức tăng nhỏ hơn std của hiệu theo seed. Tổng hợp đều (uniform) tại α = 0,1 thắng FedAvg ở 5/5 seed, nhưng ở pure lại làm seed 3 tệ đi, nên giả thuyết "bị lấn át" chỉ đúng một phần. Chi tiết: [docs/E2_REPORT.md](docs/E2_REPORT.md).
 
