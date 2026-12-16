@@ -42,11 +42,12 @@
 - E3 v1 (tạm thời, đã đổi tên thành `results/e3_v1_*`, `figures/e3_v1_*`, `checkpoints/e3_v1/`, `configs/e3_v1.yaml`): C = 1, lr = 1e-3, batch 512, 100 vòng, δ = 1e-6 (tinh chỉnh dùng 1e-5). Chưa hội tụ ở vòng 100, nên làm E3 v2: chọn (vòng ∈ {100, 300}, lr, C ∈ {1, 3}) ở ε = 2, α = 1, theo val vòng cuối trung bình qua seed tinh chỉnh {97, 98, 99}; config `configs/e3.yaml` (`name: e3_v2`). Chi tiết: [docs/E3_REPORT.md](docs/E3_REPORT.md).
 - Phát hiện E3 v1: nhiều lần chạy DP chưa hội tụ ở vòng 100 (AUPRC đứng ~0,001 suốt 50+ vòng); 18/70 lần chạy sụp; 83–100 % gradient của mẫu gian lận bị cắt ở C = 1 (vòng 100, có nhiễu).
 - Quyết định E3 (16/12/2026):
-  - KHÔNG thêm `pos_weight` cho DP: dưới cắt gradient theo từng mẫu, mẫu gian lận đã bị cắt về C nên trọng số không còn tác dụng.
+  - KHÔNG thêm `pos_weight` cho DP: dưới cắt gradient theo từng mẫu, mẫu gian lận đã bị cắt về C nên trọng số không còn tác dụng. (Ở v2, C = 3, vòng 1 chỉ 53–82 % mẫu gian lận bị cắt nên lập luận yếu hơn; vẫn giữ, ghi trong LIMITATIONS.md.)
   - (v1) C = 3 chỉ ở phụ lục độ nhạy. Không đổi cấu hình chính v1 sang C = 3 vì nó tốt hơn trên test (đó là chọn sau khi nhìn test). Ở v2, C = 3 được chọn lại bởi quy tắc định trước trên val (seed 97–99), nên hợp lệ.
   - Batch 2048 loại vì không khả thi ở α = 0,1 (n_i < 2048), không phải vì kết quả.
-  - E3 v2 là việc tiếp theo: tinh chỉnh lại có quy tắc vì đường train chưa hội tụ (chẩn đoán trên quá trình train, không phải trên test).
-  - Số liệu DP trong `docs/HANDOFF_HUNG.md` là TẠM THỜI cho đến khi có v2.
+  - E3 v2: tinh chỉnh lại có quy tắc vì đường train chưa hội tụ (chẩn đoán trên quá trình train, không phải trên test). **XONG 16/12/2026** (80/80 lần chạy, off E1 trùng E1 lệch 0,0); v2 là bản chính, v1 là phụ lục trong `docs/E3_REPORT.md`.
+  - Số liệu DP trong `docs/HANDOFF_HUNG.md` đã thay bằng v2 (hết tạm thời).
+  - Kết quả v2 (min20, AUPRC toàn cục): α = 1: off300 0,766, clip 0,757, ε 8/4/2/1/0,5 = 0,719/0,701/0,683/0,535/0,092; α = 0,1: off300 0,742, clip 0,722, ε 8/4/2/1/0,5 = 0,594/0,515/0,217/0,118/0,001. Sụp 12/80. Không có ε hữu hạn nào hơn MLP local có ý nghĩa (CI 95 % chứa 0); hiệu trung bình > 0 từ ε = 2 (α = 1) và ε = 8 (α = 0,1).
   - Mọi phân tích trong báo cáo phải chạy lại được từ repo (`scripts/`).
 - δ: v1 lệch (δ = 1e-5 khi tinh chỉnh, 1e-6 ở lưới chính; sai lệch đã ghi nhận) vì config v1 có hai khoá `dp.delta` và `dp.tune_delta`. Đã sửa: `run_e3.config_delta` chỉ đọc `dp.delta`, cấm `tune_delta`, và kiểm tra δ của mọi lần chạy DP (`tests/test_e3_delta.py`). Chốt 16/12/2026: **δ = 1e-6 cho MỌI lần chạy DP của v2** (tinh chỉnh và lưới chính; chặt hơn 1e-5 và thoả δ < 1/N với N là toàn bộ dữ liệu). **Từ nay δ = 1e-6 là quy ước cho E4 và E6.** Giữ assert `delta < 1/n_i`.
 - Off và clip-only không có đảm bảo DP (ε = ∞), nên không ghi δ: cột `delta` để trống; `eps_actual_max` = inf ở clip-only, trống ở off. Kiểm tra δ chỉ áp cho dòng `dp_mode == "dp"`.

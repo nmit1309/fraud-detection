@@ -123,26 +123,35 @@ Mọi số AUPRC lấy từ kết quả E1. `run_e2.py` chạy lại FedAvg và 
 
 ## Chưa có
 
-- **DP trong Shapley:** chưa dùng. Cấu hình DP chưa chốt: E3 v1 chỉ là tạm thời, đang chờ E3 v2 (xem mục dưới).
+- **DP trong Shapley:** chưa dùng. Cấu hình DP đã chốt theo E3 v2 (xem mục dưới).
 - **`src/utility.py`:** vẫn dùng số giả, chưa nối với kết quả thật.
 
 ## Kết quả E3 cần cho E5–E6
 
-> **TẠM THỜI (E3 v1), sẽ thay bằng E3 v2.** v1 chưa hội tụ ở vòng 100; v2 tinh chỉnh lại số vòng, lr và C trên 3 seed tinh chỉnh. **Chưa dùng cấu hình và các số dưới đây cho Shapley.** Mục này sẽ được cập nhật khi v2 xong.
+Số liệu dưới đây là của **E3 v2** (bản chính, 16/12/2026). Chi tiết và bảng v1 để đối chiếu: [docs/E3_REPORT.md](E3_REPORT.md).
 
-Chi tiết: [docs/E3_REPORT.md](E3_REPORT.md). Cấu hình DP của v1: `dp_mode: dp`, `dp: true`, `max_grad_norm: 1`, `lr: 0.001`, `batch_size: 512`, `delta: 1.0e-6`, `target_epsilon` là một số hoặc list dài K (mỗi ngân hàng một ε). 100 vòng, `min20`.
+**Cấu hình DP (v2):** `dp_mode: dp`, `dp: true`, `max_grad_norm: 3`, `lr: 0.001`, `batch_size: 512`, `rounds: 300`, `delta: 1.0e-6`, `target_epsilon` là một số hoặc list dài K (mỗi ngân hàng một ε), `min20`. Cấu hình này được chọn trên val vòng cuối, trung bình qua seed tinh chỉnh 97–99, ở ε = 2, α = 1. δ = 1e-6 là quy ước chung cho E4 và E6. Mốc không DP cùng cấu hình là FedAvg 300 vòng, lr = 1e-3 (`off_same_cfg` trong `results/e3_v2_summary.csv`). Mốc FedAvg E1 vẫn là 100 vòng. Off và clip-only không có đảm bảo DP (ε = ∞), nên không ghi δ.
 
-**ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local trung bình** (hiệu cặp theo seed, CI 95% t, 5 seed, `results/e3_v1_vs_local.csv`):
+**Chi phí:** một lần chạy DP 300 vòng mất khoảng 25–35 phút (4,6–7 giây/vòng khi chạy song song 12 job). Không có DP thì khoảng 0,6 giây/vòng. Tính Shapley chính xác với 5 ngân hàng cần 31 liên minh × số seed, nên cần lên kế hoạch thời gian.
 
-| α | ε nhỏ nhất có hiệu trung bình > 0 | Hiệu tại đó | CI 95% | ε nhỏ nhất có CI > 0 |
-|---|---|---|---|---|
-| 1 | 8 | +0,005 | [−0,068; +0,079] | không có (chỉ off và clip-only) |
-| 0,1 | không có (ε = 8: −0,024) | – | – | không có (chỉ off và clip-only) |
+**AUPRC test toàn cục, vòng cuối** (mean ± std qua 5 seed; `results/e3_v2_summary.csv`):
 
-Tức là với cấu hình này, **không có ε hữu hạn nào trong {8, 4, 2, 1, 0,5} mà FL + DP hơn MLP local một cách có ý nghĩa**. Ở α = 1, ε = 8 chỉ hoà. Không có DP (off: +0,109 ở α = 1, +0,194 ở α = 0,1) hoặc chỉ cắt gradient (clip-only: +0,101, +0,169) thì FL vẫn hơn rõ ở 5/5 seed. Nếu E6 cần một vùng ε mà tham gia còn có lợi, vùng đó nằm ở ε ≥ 8 (chưa chạy ε > 8).
+| α | off 300 vòng | clip-only | ε = 8 | ε = 4 | ε = 2 | ε = 1 | ε = 0,5 |
+|---|---|---|---|---|---|---|---|
+| 1 | 0,766 ± 0,013 | 0,757 ± 0,022 | 0,719 ± 0,012 | 0,701 ± 0,014 | 0,683 ± 0,012 | 0,535 ± 0,130 | 0,092 ± 0,183 (2/5 sụp) |
+| 0,1 | 0,742 ± 0,036 | 0,722 ± 0,043 | 0,594 ± 0,188 | 0,515 ± 0,266 | 0,217 ± 0,305 (1/5 sụp) | 0,118 ± 0,262 (4/5 sụp) | 0,001 (5/5 sụp) |
 
-**Ngân hàng nhỏ cần σ lớn hơn nhiều với cùng ε.** σ_i ≈ tỉ lệ với n_i^(−1/2) (hình `figures/e3_v1_sigma_vs_n.pdf`). Ở ε = 4: σ = 1,0 với n = 147 873, nhưng σ = 9,5 với n = 976 (α = 0,1). Cột `noise_multiplier` và `n_train` trong `results/e3_v1_per_bank.csv` cho σ_i của từng ngân hàng ở từng lần chạy. Hệ quả cho động lực tham gia: với cùng ε, ngân hàng nhỏ đóng góp bản cập nhật nhiễu hơn (và FedAvg cân theo n_i nên ảnh hưởng của họ nhỏ), đồng thời ngân hàng tệ nhất có AUPRC trên test riêng giảm mạnh nhất (0,66 → 0,44 ở α = 1, 0,44 → 0,10 ở α = 0,1, từ off đến ε = 4). Nếu E6 cho mỗi ngân hàng chọn ε riêng, ε của ngân hàng nhỏ sẽ quyết định nhiều nhất đến chất lượng bản cập nhật của chính họ.
+**ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local trung bình** (hiệu cặp theo seed, CI 95% t, 5 seed, `results/e3_v2_vs_local.csv`):
 
-**Cẩn thận khi dùng v(S) có DP:** nhiều lần chạy DP chưa hội tụ ở vòng 100 (AUPRC ≈ 0,001 trong 50+ vòng đầu ở ε nhỏ). Một liên minh nhỏ có ngân hàng nhỏ sẽ có σ lớn, nên v(S) có thể bằng ≈ 0 chỉ vì chưa thoát pha đầu.
+| α | ε nhỏ nhất có hiệu trung bình > 0 | Hiệu tại đó | CI 95% | Số seed thắng | ε nhỏ nhất có CI > 0 |
+|---|---|---|---|---|---|
+| 1 | 2 | +0,009 | [−0,080; +0,098] | 1/5 | không có |
+| 0,1 | 8 | +0,047 | [−0,101; +0,195] | 4/5 | không có |
+
+Kết luận: **không có ε hữu hạn nào trong {8, 4, 2, 1, 0,5} mà FL + DP hơn MLP local một cách có ý nghĩa**. Ở α = 1, ε = 8 cho +0,045 [−0,041; +0,131] (4/5 seed) và ε = 4 cho +0,028 [−0,063; +0,118] (3/5 seed); hai mức này có xu hướng dương nhưng CI vẫn chứa 0. Không có DP thì FL hơn rõ: off 300 vòng cho +0,092 ở α = 1 và +0,194 ở α = 0,1, 5/5 seed. Clip-only ở α = 1 cho +0,083 [−0,012; +0,177], CI chạm 0. Nếu E6 cần một vùng ε mà tham gia còn có lợi, vùng đó nằm ở ε ≥ 4 (α = 1) hoặc ε ≥ 8 (α = 0,1), và chỉ là lợi ích kỳ vọng, chưa có ý nghĩa thống kê.
+
+**Ngân hàng nhỏ cần σ lớn hơn nhiều với cùng ε.** σ_i ≈ tỉ lệ với n_i^(−1/2) (hình `figures/e3_v2_sigma_vs_n.pdf`). Với 300 vòng, σ lớn hơn v1 ở cùng ε. Ví dụ ở ε = 4: σ = 1,47 với n = 147 873, nhưng σ = 16,4 với n = 976 (α = 0,1); ở α = 1, σ đi từ 1,81 (n = 89 212) đến 9,73 (n = 2 855). Cột `noise_multiplier` và `n_train` trong `results/e3_v2_per_bank.csv` cho σ_i của từng ngân hàng ở từng lần chạy. Ngân hàng tệ nhất có AUPRC trên test riêng giảm mạnh nhất: 0,61 → 0,46 ở α = 1 và 0,38 → 0,13 ở α = 0,1, từ off 300 vòng đến ε = 4. Nếu E6 cho mỗi ngân hàng chọn ε riêng, ε của ngân hàng nhỏ sẽ ảnh hưởng nhiều nhất đến chất lượng bản cập nhật của chính họ.
+
+**Cẩn thận khi dùng v(S) có DP:** các lần chạy DP vẫn đi qua một pha đầu AUPRC ≈ 0,001. Pha này dài khoảng 20 vòng ở ε = 8 và 140 vòng ở ε = 1 (α = 1), và dài hơn ở α = 0,1. Ở vòng 300, ε = 0,5 (α = 1) và ε = 2 (α = 0,1) vẫn đang tăng. Một liên minh nhỏ có ngân hàng nhỏ có σ lớn, nên v(S) có thể ≈ 0 chỉ vì chưa thoát pha đầu trong 300 vòng.
 
 Các hạn chế khác nằm trong [LIMITATIONS.md](../LIMITATIONS.md).
