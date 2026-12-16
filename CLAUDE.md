@@ -48,7 +48,7 @@
   - E3 v2 là việc tiếp theo: tinh chỉnh lại có quy tắc vì đường train chưa hội tụ (chẩn đoán trên quá trình train, không phải trên test).
   - Số liệu DP trong `docs/HANDOFF_HUNG.md` là TẠM THỜI cho đến khi có v2.
   - Mọi phân tích trong báo cáo phải chạy lại được từ repo (`scripts/`).
-- δ: v1 lệch (1e-6 ở lưới chính, 1e-5 ở tinh chỉnh), cần sửa. Quyết định 16/12/2026: δ = 1e-5 cho MỌI lần chạy. **Xung đột chưa giải quyết:** 1e-5 vi phạm `delta < 1/n_i` ở α = 0,1 seed 0 (n = 147 873) và seed 1 (n = 101 312), và `src/dp.py` assert điều này nên các lần chạy đó sẽ dừng. Phải chốt cách xử lý trước khi chạy v2 ở α = 0,1 (`configs/e3.yaml` vẫn để `delta: null`). Không bỏ assert.
+- δ: v1 lệch (1e-6 ở lưới chính, 1e-5 ở tinh chỉnh) vì config v1 có hai khoá `dp.delta` và `dp.tune_delta`. Đã sửa: `run_e3.config_delta` chỉ đọc `dp.delta`, cấm `tune_delta`, và kiểm tra δ của mọi lần chạy DP (`tests/test_e3_delta.py`). Chốt 16/12/2026: **δ = 1e-6 cho MỌI lần chạy v2** (1e-5 bị bỏ vì vi phạm `delta < 1/n_i` ở α = 0,1 seed 0 và 1). Giữ assert `delta < 1/n_i`.
 - Epsilon cấu hình riêng cho từng ngân hàng (E6 cần).
 - PrivacyEngine/accountant phải cộng dồn qua mọi vòng, KHÔNG reset mỗi vòng.
 - Dùng Poisson sampling, DP mức mẫu. Epsilon toàn hệ = max_i epsilon_i (parallel composition).

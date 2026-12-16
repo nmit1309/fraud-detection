@@ -1,9 +1,11 @@
-# E3: FedAvg với DP-SGD mức mẫu (Opacus). Đường cong epsilon–AUPRC.
-# Chạy:  python src/run_e3.py [--smoke] [--jobs 8] [--parts tune check off main]
-#        python src/report_e3.py [--smoke]
+# E3 v1 (giữ để tái tạo, đã thay bằng v2 = configs/e3.yaml). Tinh chỉnh ở eps = 4, một seed (99), 100 vòng.
+# Chạy:  python src/run_e3.py --config configs/e3_v1.yaml [--parts tune check main sens]
+#        python src/report_e3.py --config configs/e3_v1.yaml
+#        python scripts/delta_probe.py   (kiểm tra phụ seed/delta ở eps = 1)
 # Mọi siêu tham số dữ liệu/FL lấy từ e1.yaml; ở đây chỉ có phần riêng của E3.
 inherit: e1.yaml
 experiment: e3
+name: e3_v1
 
 grid:
   alphas: [1, 0.1]
@@ -14,10 +16,11 @@ grid:
 
 # DP chung cho mọi lần chạy của lưới chính và độ nhạy. 1e-6 chứ không phải 1e-5: ở alpha = 0.1
 # có ngân hàng n_i > 100 000 (đến 147 873), cần delta < 1/n_i (quyết định ngày 15/12/2026).
-# Phần tune/check đã chạy với 1e-5 (mọi n_i <= 84 928 ở alpha = 1, seed 99), xem tune_delta.
+# SAI LỆCH CỦA v1: phần tune/check đã chạy với 1e-5 (khoá dp.tune_delta cũ, nay bị cấm vì mọi
+# lần chạy phải dùng chung dp.delta). Muốn tái tạo đúng phần tinh chỉnh v1, đặt delta: 1.0e-5 rồi
+# chạy --parts tune check; lưới chính và độ nhạy chạy với 1e-6 như dưới.
 dp:
   delta: 1.0e-6
-  tune_delta: 1.0e-5
 
 parts:
   # Bước 1: chọn (C, lr, batch) trên VAL gộp ở vòng cuối, một ô, seed 99 (tách khỏi seed 0–4)
@@ -30,7 +33,7 @@ parts:
   # Bước 1b: cấu hình đã chọn ở epsilon = 1, cùng seed 99; sụp thì dừng trước lưới chính
   check: {epsilon: 1}
   # Mốc epsilon = inf cùng batch nếu batch đã chọn khác 512 (batch 512 thì off trùng E1)
-  off: {alphas: [1, 0.1]}
+  "off": {alphas: [1, 0.1]}
   main: {}
   # Phụ lục: độ nhạy theo C (lr, batch như cấu hình chính), không phải cấu hình chính
   sens: {max_grad_norm: 3, alphas: [1], epsilons: [8, 4, 2, 1, 0.5]}

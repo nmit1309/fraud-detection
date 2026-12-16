@@ -123,14 +123,16 @@ Mọi số AUPRC lấy từ kết quả E1. `run_e2.py` chạy lại FedAvg và 
 
 ## Chưa có
 
-- **DP trong Shapley:** chưa dùng. Cấu hình DP đã chốt ở E3 (xem mục dưới).
+- **DP trong Shapley:** chưa dùng. Cấu hình DP chưa chốt: E3 v1 chỉ là tạm thời, đang chờ E3 v2 (xem mục dưới).
 - **`src/utility.py`:** vẫn dùng số giả, chưa nối với kết quả thật.
 
 ## Kết quả E3 cần cho E5–E6
 
-Chi tiết: [docs/E3_REPORT.md](E3_REPORT.md). Cấu hình DP cố định: `dp_mode: dp`, `dp: true`, `max_grad_norm: 1`, `lr: 0.001`, `batch_size: 512`, `delta: 1.0e-6`, `target_epsilon` là một số hoặc list dài K (mỗi ngân hàng một ε). Vẫn 100 vòng, `min20`.
+> **TẠM THỜI (E3 v1), sẽ thay bằng E3 v2.** v1 chưa hội tụ ở vòng 100; v2 tinh chỉnh lại số vòng, lr và C trên 3 seed tinh chỉnh. **Chưa dùng cấu hình và các số dưới đây cho Shapley.** Mục này sẽ được cập nhật khi v2 xong.
 
-**ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local trung bình** (hiệu cặp theo seed, CI 95% t, 5 seed, `results/e3_vs_local.csv`):
+Chi tiết: [docs/E3_REPORT.md](E3_REPORT.md). Cấu hình DP của v1: `dp_mode: dp`, `dp: true`, `max_grad_norm: 1`, `lr: 0.001`, `batch_size: 512`, `delta: 1.0e-6`, `target_epsilon` là một số hoặc list dài K (mỗi ngân hàng một ε). 100 vòng, `min20`.
+
+**ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local trung bình** (hiệu cặp theo seed, CI 95% t, 5 seed, `results/e3_v1_vs_local.csv`):
 
 | α | ε nhỏ nhất có hiệu trung bình > 0 | Hiệu tại đó | CI 95% | ε nhỏ nhất có CI > 0 |
 |---|---|---|---|---|
@@ -139,7 +141,7 @@ Chi tiết: [docs/E3_REPORT.md](E3_REPORT.md). Cấu hình DP cố định: `dp_
 
 Tức là với cấu hình này, **không có ε hữu hạn nào trong {8, 4, 2, 1, 0,5} mà FL + DP hơn MLP local một cách có ý nghĩa**. Ở α = 1, ε = 8 chỉ hoà. Không có DP (off: +0,109 ở α = 1, +0,194 ở α = 0,1) hoặc chỉ cắt gradient (clip-only: +0,101, +0,169) thì FL vẫn hơn rõ ở 5/5 seed. Nếu E6 cần một vùng ε mà tham gia còn có lợi, vùng đó nằm ở ε ≥ 8 (chưa chạy ε > 8).
 
-**Ngân hàng nhỏ cần σ lớn hơn nhiều với cùng ε.** σ_i ≈ tỉ lệ với n_i^(−1/2) (hình `figures/e3_sigma_vs_n.pdf`). Ở ε = 4: σ = 1,0 với n = 147 873, nhưng σ = 9,5 với n = 976 (α = 0,1). Cột `noise_multiplier` và `n_train` trong `results/e3_per_bank.csv` cho σ_i của từng ngân hàng ở từng lần chạy. Hệ quả cho động lực tham gia: với cùng ε, ngân hàng nhỏ đóng góp bản cập nhật nhiễu hơn (và FedAvg cân theo n_i nên ảnh hưởng của họ nhỏ), đồng thời ngân hàng tệ nhất có AUPRC trên test riêng giảm mạnh nhất (0,66 → 0,44 ở α = 1, 0,44 → 0,10 ở α = 0,1, từ off đến ε = 4). Nếu E6 cho mỗi ngân hàng chọn ε riêng, ε của ngân hàng nhỏ sẽ quyết định nhiều nhất đến chất lượng bản cập nhật của chính họ.
+**Ngân hàng nhỏ cần σ lớn hơn nhiều với cùng ε.** σ_i ≈ tỉ lệ với n_i^(−1/2) (hình `figures/e3_v1_sigma_vs_n.pdf`). Ở ε = 4: σ = 1,0 với n = 147 873, nhưng σ = 9,5 với n = 976 (α = 0,1). Cột `noise_multiplier` và `n_train` trong `results/e3_v1_per_bank.csv` cho σ_i của từng ngân hàng ở từng lần chạy. Hệ quả cho động lực tham gia: với cùng ε, ngân hàng nhỏ đóng góp bản cập nhật nhiễu hơn (và FedAvg cân theo n_i nên ảnh hưởng của họ nhỏ), đồng thời ngân hàng tệ nhất có AUPRC trên test riêng giảm mạnh nhất (0,66 → 0,44 ở α = 1, 0,44 → 0,10 ở α = 0,1, từ off đến ε = 4). Nếu E6 cho mỗi ngân hàng chọn ε riêng, ε của ngân hàng nhỏ sẽ quyết định nhiều nhất đến chất lượng bản cập nhật của chính họ.
 
 **Cẩn thận khi dùng v(S) có DP:** nhiều lần chạy DP chưa hội tụ ở vòng 100 (AUPRC ≈ 0,001 trong 50+ vòng đầu ở ε nhỏ). Một liên minh nhỏ có ngân hàng nhỏ sẽ có σ lớn, nên v(S) có thể bằng ≈ 0 chỉ vì chưa thoát pha đầu.
 

@@ -1,14 +1,21 @@
 # E3: FedAvg với DP-SGD mức mẫu (Opacus)
 
-Tái tạo: `python src/run_e3.py --parts tune select check --jobs 12`, rồi `python src/run_e3.py --parts main sens --jobs 12`, rồi `python src/report_e3.py` (in mọi bảng dưới đây). Quy ước giống E1/E2: test toàn cục cố định (`split_seed=2026`), seed 0–4, `min20`, 100 vòng, mô hình ở **vòng cuối**, AUPRC trên test toàn cục. DP mức mẫu, Poisson sampling, accountant RDP cộng dồn qua mọi vòng; ε toàn hệ = max_i ε_i (parallel composition), δ = 1e-6.
+## Phiên bản
 
-## Tóm tắt cho Chóc
+- **E3 v1** (toàn bộ số liệu bên dưới): tinh chỉnh ở ε = 4, một seed (99), 100 vòng cố định. Kết quả: `results/e3_v1_*.csv`, `figures/e3_v1_*`, checkpoint `checkpoints/e3_v1/` (độ nhạy: `checkpoints/e3_v1/sens/`). Giữ nguyên, không xoá.
+- **E3 v2** (đang làm): tinh chỉnh lại có quy tắc, vì v1 **chưa hội tụ ở vòng 100**. Điều này xác định từ đường AUPRC theo vòng ([figures/e3_v1_by_round.pdf](../figures/e3_v1_by_round.pdf)), không phải từ việc nhìn kết quả test. v2 chọn (số vòng ∈ {100, 300}, lr ∈ {1e-3, 3e-3, 1e-2}, C ∈ {1, 3}) tại ε = 2, α = 1, theo val gộp ở vòng cuối, trung bình qua 3 seed tinh chỉnh {97, 98, 99}; config `configs/e3.yaml`, kết quả `results/e3_v2_*`. Khi v2 xong, số liệu v1 ở đây chuyển thành phụ lục.
+
+## E3 v1
+
+Tái tạo: `python src/run_e3.py --config configs/e3_v1.yaml --parts tune select check --jobs 12`, rồi `python src/run_e3.py --config configs/e3_v1.yaml --parts main sens --jobs 12`, rồi `python src/report_e3.py --config configs/e3_v1.yaml` (in mọi bảng dưới đây, và vẽ thêm AUPRC theo vòng); kiểm tra phụ về δ: `python scripts/delta_probe.py`. Quy ước giống E1/E2: test toàn cục cố định (`split_seed=2026`), seed 0–4, `min20`, 100 vòng, mô hình ở **vòng cuối**, AUPRC trên test toàn cục. DP mức mẫu, Poisson sampling, accountant RDP cộng dồn qua mọi vòng; ε toàn hệ = max_i ε_i (parallel composition), δ = 1e-6.
+
+### Tóm tắt cho Chóc
 
 DP tốn rất nhiều AUPRC trong bài toán này, và tốn nhiều hơn khi dữ liệu càng lệch giữa các ngân hàng. Ở α = 1, ε = 8 và ε = 4 vẫn giữ được 0,68 và 0,66 (so với 0,78 khi không có DP); ε = 2 còn 0,60, nhưng từ ε = 1 trở xuống mô hình gần như không học được gì (0,19 ở ε = 1, sụp hẳn ở ε = 0,5). Ở α = 0,1 sự sụt giảm đến sớm hơn nhiều: 0,52 ở ε = 8, 0,28 ở ε = 4, và 4/5 seed sụp ở ε = 2. So với MLP chỉ train cục bộ, FedAvg + DP chỉ ngang bằng ở α = 1 với ε = 8 (+0,005, CI 95% −0,07 đến +0,08) và không ở mức ε nào thắng có ý nghĩa thống kê; ở α = 0,1 thì không ở mức ε nào bằng được MLP local. Cách giải thích hợp lý nhất là mất cân bằng lớp: với C = 1, gần như mọi gradient của mẫu gian lận bị cắt, một batch 512 trung bình chỉ có chưa tới 1 mẫu gian lận nên tín hiệu gian lận chỉ cỡ C, trong khi nhiễu là σC; thêm vào đó, ngân hàng nhỏ cần σ lớn gấp 5–10 lần ngân hàng lớn để có cùng ε. Phần lớn các lần chạy DP vẫn còn đang tăng ở vòng 100 sau một pha dài AUPRC ≈ 0, nên "sụp" ở đây nghĩa là chưa thoát khỏi pha đó trong 100 vòng, không phải phân kỳ. Clip-only (không nhiễu) chỉ làm mất 0,007–0,025 AUPRC, nên gần như toàn bộ chi phí đến từ nhiễu.
 
-## Cấu hình (bước 1, tinh chỉnh)
+### Cấu hình (bước 1, tinh chỉnh)
 
-Chọn trên **val gộp ở vòng cuối**, ε = 4, α = 1, `min20`, **seed 99** (tách khỏi seed đánh giá), δ = 1e-5, lưới C ∈ {1, 3, 10, 30, 100} × lr ∈ {1e-3, 3e-3} × batch ∈ {512, 2048}. Cả 20 ô nằm trong `results/e3_tuning.csv`, kể cả batch 2048.
+Chọn trên **val gộp ở vòng cuối**, ε = 4, α = 1, `min20`, **seed 99** (tách khỏi seed đánh giá), δ = 1e-5, lưới C ∈ {1, 3, 10, 30, 100} × lr ∈ {1e-3, 3e-3} × batch ∈ {512, 2048}. Cả 20 ô nằm trong `results/e3_v1_tuning.csv`, kể cả batch 2048.
 
 - **Batch 2048 bị loại vì không khả thi, không phải vì kết quả.** Ở α = 0,1 nhiều ngân hàng có n_i < 2048 (976, 1097, 1149, …), nên q = 2048/n_i > 1. Ràng buộc này biết trước từ kích thước dữ liệu. Quy tắc chọn vẫn là val tốt nhất ở ε = 4, chỉ trong tập khả thi (batch 512).
 - **Cấu hình chính: C = 1, lr = 1e-3, batch = 512** (val 0,8292). Ô thắng tuyệt đối là C = 3, batch 2048 (val 0,8311).
@@ -16,7 +23,7 @@ Chọn trên **val gộp ở vòng cuối**, ε = 4, α = 1, `min20`, **seed 99*
 - lr = 1e-3 và batch = 512 trùng E1, nên mốc `off` chính là FedAvg E1 (run_id không đổi, chạy lại lệch 0,0 so với `e1_runs.csv`); không cần mốc `off` riêng.
 - Lưới chính dùng δ = 1e-6 thay vì 1e-5, vì ở α = 0,1 có ngân hàng n_i = 147 873 > 1/1e-5. Ảnh hưởng của việc này: xem mục "Lệch giữa tinh chỉnh và lưới chính".
 
-## Phần 1: off, clip-only, ε = 8, 4
+### Phần 1: off, clip-only, ε = 8, 4
 
 AUPRC test toàn cục, AUPRC của ngân hàng tệ nhất (trên test riêng của ngân hàng), recall ở ngưỡng chọn trên val; mean ± std qua 5 seed.
 
@@ -31,7 +38,7 @@ AUPRC test toàn cục, AUPRC của ngân hàng tệ nhất (trên test riêng c
 | 0,1 | ε = 8 | 0,5231 ± 0,1657 | 0,1764 ± 0,2118 | 0,5642 ± 0,1829 | 0/5 |
 | 0,1 | ε = 4 | 0,2767 ± 0,2664 | 0,1003 ± 0,2234 | 0,3095 ± 0,2863 | 0/5 |
 
-## Phần 2: ε = 2, 1, 0,5
+### Phần 2: ε = 2, 1, 0,5
 
 | α | ε | AUPRC toàn cục | AUPRC ngân hàng tệ nhất | Recall | Số lần sụp |
 |---|---|---|---|---|---|
@@ -42,15 +49,15 @@ AUPRC test toàn cục, AUPRC của ngân hàng tệ nhất (trên test riêng c
 | 0,1 | 1 | 0,0051 ± 0,0094 | 0,0004 ± 0,0006 | 0,6063 ± 0,5252 | 4/5 |
 | 0,1 | 0,5 | 0,0009 ± 0,0000 | 0,0002 ± 0,0001 | 0,7958 ± 0,4449 | 5/5 |
 
-**Sụp** = AUPRC ≤ 2 × tỉ lệ gian lận của test toàn cục (2 × 0,00167 = 0,00335). Các lần chạy sụp **vẫn được tính** vào trung bình; tổng cộng 18/70 (`results/e3_collapse.csv`). Recall cao ở các ô sụp (0,6–0,8) là giả: ngưỡng chọn trên val rơi xuống mức gắn nhãn gian lận cho gần như mọi giao dịch, nên không nên đọc cột recall ở những ô này. Nhiều lần chạy sụp có AUPRC ≈ 0,0009, **thấp hơn** tỉ lệ gian lận, tức thứ tự điểm số còn ngược nhẹ so với ngẫu nhiên.
+**Sụp** = AUPRC ≤ 2 × tỉ lệ gian lận của test toàn cục (2 × 0,00167 = 0,00335). Các lần chạy sụp **vẫn được tính** vào trung bình; tổng cộng 18/70 (`results/e3_v1_collapse.csv`). Recall cao ở các ô sụp (0,6–0,8) là giả: ngưỡng chọn trên val rơi xuống mức gắn nhãn gian lận cho gần như mọi giao dịch, nên không nên đọc cột recall ở những ô này. Nhiều lần chạy sụp có AUPRC ≈ 0,0009, **thấp hơn** tỉ lệ gian lận, tức thứ tự điểm số còn ngược nhẹ so với ngẫu nhiên.
 
 Tham chiếu (cùng test toàn cục, `min20`): MLP local 0,6738 ± 0,0661 (α = 1) và 0,5473 ± 0,0877 (α = 0,1); MLP tập trung (dừng sớm) 0,7947; XGBoost tập trung 0,8469.
 
-Hình: [figures/e3_eps_auprc.pdf](../figures/e3_eps_auprc.pdf) (hình 1, AUPRC toàn cục theo ε), [figures/e3_eps_worst_bank.pdf](../figures/e3_eps_worst_bank.pdf) (hình 2, ngân hàng tệ nhất), [figures/e3_sigma_vs_n.pdf](../figures/e3_sigma_vs_n.pdf) (hình 3, σ_i theo n_i).
+Hình: [figures/e3_v1_eps_auprc.pdf](../figures/e3_v1_eps_auprc.pdf) (hình 1, AUPRC toàn cục theo ε), [figures/e3_v1_eps_worst_bank.pdf](../figures/e3_v1_eps_worst_bank.pdf) (hình 2, ngân hàng tệ nhất), [figures/e3_v1_sigma_vs_n.pdf](../figures/e3_v1_sigma_vs_n.pdf) (hình 3, σ_i theo n_i).
 
-## ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local
+### ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local
 
-Hiệu cặp theo seed (FedAvg + DP − trung bình MLP local của 5 ngân hàng trong cùng seed), CI 95% theo t với 4 bậc tự do (`results/e3_vs_local.csv`):
+Hiệu cặp theo seed (FedAvg + DP − trung bình MLP local của 5 ngân hàng trong cùng seed), CI 95% theo t với 4 bậc tự do (`results/e3_v1_vs_local.csv`):
 
 | α | ε | Hiệu | CI 95% | Số seed thắng |
 |---|---|---|---|---|
@@ -69,13 +76,13 @@ Hiệu cặp theo seed (FedAvg + DP − trung bình MLP local của 5 ngân hàn
 
 Lưu ý: MLP local không có DP. So sánh này hỏi "tham gia FL có DP có còn đáng hơn tự train không", chứ không so hai mô hình cùng mức riêng tư.
 
-## Ngân hàng nhỏ cần σ lớn hơn nhiều
+### Ngân hàng nhỏ cần σ lớn hơn nhiều
 
 Với cùng ε, σ_i tăng gần như theo n_i^(−1/2) trên thang log–log (hình 3). Ở ε = 4: α = 1 có σ từ 1,19 (n = 89 212) đến 5,68 (n = 2 855); α = 0,1 có σ từ 1,00 (n = 147 873) đến 9,51 (n = 976). Ngân hàng nhỏ gửi lên bản cập nhật nhiễu hơn nhiều, nhưng vì FedAvg cân theo n_i nên ảnh hưởng của chúng lên mô hình chung cũng nhỏ. Hệ quả cho phần động lực tham gia: ngân hàng nhỏ chịu cùng ε nhưng nhận mô hình kém hơn trên dữ liệu của chính mình (hình 2), nên lợi ích tham gia của họ giảm nhanh nhất khi ε giảm.
 
-## Tỉ lệ gradient bị cắt (C = 1)
+### Tỉ lệ gradient bị cắt (C = 1)
 
-Tỉ lệ gradient từng mẫu có chuẩn > C, gộp 5 ngân hàng trong một lần chạy, mean ± std qua seed (`results/e3_clip_summary.csv`):
+Tỉ lệ gradient từng mẫu có chuẩn > C, gộp 5 ngân hàng trong một lần chạy, mean ± std qua seed (`results/e3_v1_clip_summary.csv`):
 
 | α | Mode | Gian lận, vòng 1 | Hợp lệ, vòng 1 | Gian lận, vòng 100 | Hợp lệ, vòng 100 |
 |---|---|---|---|---|---|
@@ -94,9 +101,9 @@ Tỉ lệ gradient từng mẫu có chuẩn > C, gộp 5 ngân hàng trong một
 
 Ở vòng đầu, gần như mọi mẫu gian lận bị cắt. Khi không có nhiễu (clip-only), mô hình học được gian lận và tỉ lệ này giảm còn 26–36 %. Có nhiễu thì đến vòng 100 mẫu gian lận vẫn bị cắt 83–100 %. Cách giải thích hợp lý nhất (chưa kiểm chứng riêng) là mô hình chưa học được lớp gian lận, nên gradient của các mẫu này vẫn lớn. Mẫu hợp lệ thì gần như không bị cắt. Nói cách khác, cắt gradient cân bằng lại hai lớp theo hướng bất lợi cho lớp hiếm: mỗi mẫu gian lận chỉ đóng góp tối đa C, giống một mẫu hợp lệ bị phân loại sai.
 
-## Diễn biến theo vòng: các lần chạy DP chưa hội tụ ở vòng 100
+### Diễn biến theo vòng: các lần chạy DP chưa hội tụ ở vòng 100
 
-AUPRC test trung bình qua 5 seed tại một số vòng (`results/e3_history.csv`; chỉ để mô tả, không dùng để chọn):
+AUPRC test trung bình qua 5 seed tại một số vòng (`results/e3_v1_history.csv`, hình [figures/e3_v1_by_round.pdf](../figures/e3_v1_by_round.pdf); chỉ để mô tả, không dùng để chọn):
 
 | α | ε | Vòng 25 | Vòng 50 | Vòng 75 | Vòng 90 | Vòng 100 |
 |---|---|---|---|---|---|---|
@@ -110,9 +117,9 @@ AUPRC test trung bình qua 5 seed tại một số vòng (`results/e3_history.cs
 
 Các lần chạy DP đi qua một pha dài AUPRC ≈ 0,001 (thứ tự gần như ngẫu nhiên hoặc ngược) rồi mới tăng; pha này dài hơn khi ε nhỏ hơn. Ở ε = 1 (α = 1) và ε ≤ 4 (α = 0,1), AUPRC vẫn đang tăng ở vòng 100. Không có lần chạy nào cho thấy học được rồi phân kỳ. Như vậy, 18 lần "sụp" là chưa thoát khỏi pha đầu, chứ không phải lỗi số học. Lưu ý quan trọng: **tăng số vòng ở cùng ε không miễn phí**, vì accountant cộng dồn qua mọi vòng nên σ phải tăng theo. Số vòng = 100 được giữ cố định từ E1 và chưa được tinh chỉnh cho DP.
 
-## Lệch giữa tinh chỉnh và lưới chính
+### Lệch giữa tinh chỉnh và lưới chính
 
-Ở ε = 1, α = 1, C = 1, lần kiểm tra lúc tinh chỉnh (seed 99, δ = 1e-5) đạt 0,628, nhưng lưới chính (seed 0–4, δ = 1e-6) chỉ đạt 0,187 ± 0,168. Lệch lớn như vậy nên tôi chạy thêm ba lần kiểm tra để tách hai khác biệt (seed và δ). Ba lần này **không** thuộc kết quả chính và không dùng để chọn gì (`results/e3_delta_probe.csv`):
+Ở ε = 1, α = 1, C = 1, lần kiểm tra lúc tinh chỉnh (seed 99, δ = 1e-5) đạt 0,628, nhưng lưới chính (seed 0–4, δ = 1e-6) chỉ đạt 0,187 ± 0,168. Lệch lớn như vậy nên tôi chạy thêm ba lần kiểm tra để tách hai khác biệt (seed và δ). Ba lần này **không** thuộc kết quả chính và không dùng để chọn gì (`results/e3_v1_delta_probe.csv`):
 
 | Seed | δ = 1e-6 (lưới chính) | δ = 1e-5 |
 |---|---|---|
@@ -124,9 +131,18 @@ Các lần chạy DP đi qua một pha dài AUPRC ≈ 0,001 (thứ tự gần nh
 - **δ cũng có ảnh hưởng.** Đổi δ làm σ đổi khoảng 10 %, nhưng ε = 1 nằm ngay trên vách dốc của đường ε–AUPRC, nên thay đổi nhỏ này đủ làm seed 0 lệch 0,14.
 - Hệ quả: lần kiểm tra ε = 1 trên seed 99 lạc quan hơn nhiều so với lưới chính. Nó chỉ đúng vai trò "không sụp trên một seed", và không nên đọc như ước lượng hiệu năng ở ε = 1.
 
-## Kiểm tra hợp lý: AUPRC theo ε
+### Vì sao không thêm `pos_weight` (quyết định thiết kế)
 
-`results/e3_monotonic_check.csv`, hiệu cặp theo seed giữa hai mức ε liền nhau, kiểm định t cặp.
+Loss giữ như E1: `BCEWithLogitsLoss()` không có `pos_weight`. Với DP-SGD, gradient của từng mẫu bị cắt về chuẩn ≤ C **sau khi** đã nhân trọng số. Nhân loss của mẫu gian lận với w chỉ nhân chuẩn gradient của nó với w, còn hướng thì không đổi. Vì vậy với một mẫu gian lận đã có chuẩn > C, gradient sau khi cắt vẫn là C theo đúng hướng đó, bất kể w bằng bao nhiêu: trọng số không có tác dụng. Nó chỉ tác động lên những mẫu gian lận *chưa* bị cắt, và trong E3 v1 đó là phần rất nhỏ (bảng tỉ lệ bị cắt ở trên):
+
+- vòng 1: 94–98 % mẫu gian lận bị cắt, ở mọi ε và cả clip-only, tức `pos_weight` chỉ có thể ảnh hưởng 2–6 % mẫu gian lận;
+- vòng 100, có nhiễu: 83–100 % (ε = 8), 99–100 % (ε ≤ 4).
+
+Ngoại lệ là clip-only ở vòng cuối (chỉ 26–36 % bị cắt), nhưng đó là mốc không nhiễu, nơi mô hình đã học được lớp gian lận. Thêm `pos_weight` còn làm mốc off không còn là FedAvg E1. Muốn tăng tín hiệu gian lận dưới DP thì phải đổi cách cắt hoặc cách lấy mẫu (ví dụ ngưỡng cắt riêng theo lớp), không phải đổi trọng số loss; E3 không làm việc này.
+
+### Kiểm tra hợp lý: AUPRC theo ε
+
+`results/e3_v1_monotonic_check.csv`, hiệu cặp theo seed giữa hai mức ε liền nhau, kiểm định t cặp.
 
 - **AUPRC toàn cục:** giảm ở **mọi** bước khi ε giảm, cả hai α (off → clip-only → 8 → 4 → 2 → 1 → 0,5). Không có chỗ tăng.
 - **AUPRC ngân hàng tệ nhất:** có **2 chỗ tăng** khi ε giảm:
@@ -135,9 +151,9 @@ Các lần chạy DP đi qua một pha dài AUPRC ≈ 0,001 (thứ tự gần nh
 
   Cả hai đều nhỏ hơn độ lệch chuẩn của hiệu theo seed, p > 0,05, nên nằm trong nhiễu giữa các seed. Ngân hàng tệ nhất được đánh giá trên test riêng có rất ít ca gian lận, nên AUPRC của nó vốn nhiễu (std 0,13–0,22). Tôi không tìm thêm giải thích cho hai chỗ này.
 
-## Phụ lục: độ nhạy theo C (không phải cấu hình chính)
+### Phụ lục: độ nhạy theo C (không phải cấu hình chính)
 
-Cùng lr = 1e-3, batch = 512, α = 1, seed 0–4, δ = 1e-6, chỉ đổi C = 1 → C = 3 (`results/e3_sens_*.csv`, hình [figures/e3_sens_clip.pdf](../figures/e3_sens_clip.pdf)). **Đây là phân tích độ nhạy; C = 3 không được dùng ở đâu trong kết quả chính.**
+Cùng lr = 1e-3, batch = 512, α = 1, seed 0–4, δ = 1e-6, chỉ đổi C = 1 → C = 3 (`results/e3_v1_sens_*.csv`, hình [figures/e3_v1_sens_clip.pdf](../figures/e3_v1_sens_clip.pdf)). **Đây là phân tích độ nhạy; C = 3 không được dùng ở đâu trong kết quả chính.**
 
 | ε | C = 1 (chính) | C = 3 | C3 − C1 (cặp) | Số seed C = 3 thắng |
 |---|---|---|---|---|
@@ -149,12 +165,12 @@ Cùng lr = 1e-3, batch = 512, α = 1, seed 0–4, δ = 1e-6, chỉ đổi C = 1 
 
 C = 3 tốt hơn C = 1 một chút ở mọi ε có học được (+0,02 đến +0,06). Trên seed 99 (val, ε = 4) thứ tự ngược lại (0,829 so với 0,822), tức tinh chỉnh trên một seed không đủ để phân biệt hai giá trị này. Kết luận chính không đổi: C = 3 cũng không hơn MLP local ở ε nào (ε = 8: 0,697 so với 0,674, chỉ +0,02, chưa kiểm định), và cũng sụp ở ε = 0,5.
 
-## Hạn chế (cũng ghi trong LIMITATIONS.md)
+### Hạn chế (cũng ghi trong LIMITATIONS.md)
 
 - Tinh chỉnh C, lr, batch dùng dữ liệu riêng tư, nằm ngoài ngân sách ε; dùng seed 99 tách khỏi seed đánh giá.
 - Batch 2048 bị loại vì không khả thi ở α = 0,1, biết trước từ kích thước dữ liệu; kết quả ε = 1 không dùng để chọn.
 - RDP là cận trên; accountant PRV cho ε thấp hơn khoảng 7–8 %.
 - Nhiễu sinh từ bộ sinh có seed (`secure_mode=False`) để tái tạo được; không dùng cho triển khai thật.
 - Số vòng (100) không tinh chỉnh cho DP; nhiều lần chạy DP chưa hội tụ ở vòng 100.
-- Loss không có `pos_weight` (giữ như E1); với DP, việc này kết hợp với cắt gradient làm tín hiệu gian lận rất yếu.
+- Loss không có `pos_weight` (giữ như E1). Dưới cắt gradient theo từng mẫu, trọng số gần như không có tác dụng (mục "Vì sao không thêm `pos_weight`").
 - MLP local dùng để so sánh không có DP.
