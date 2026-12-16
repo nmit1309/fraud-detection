@@ -34,7 +34,12 @@
 - Không push vào nhánh của người khác.
 - Commit kết quả trong `results/`. Không commit `checkpoints/`.
 
-## Trạng thái (16/12/2026)
+## Trạng thái (17/12/2026)
+- **E1–E4 đã xong và nằm trên master.**
+- **Việc còn lại theo lịch:**
+  - chạy E1 và E3 trên dataset thứ hai: ngày 25 = 31/12/2026;
+  - khoá mã (tag v1.0): 03/01/2027.
+- E4 (MIA) đã vào master: `feat/e4-mia` merge bằng merge cục bộ `6dba5a4` (`git merge --no-ff`, cùng ngoại lệ vì không có gh); pytest 47/47 đạt trên nhánh và trên master. Kết quả: tấn công dựa trên loss không phát hiện được rò rỉ thành viên có ý nghĩa thống kê; không có vi phạm cận DP (Clopper–Pearson 95 %). Chi tiết: [docs/E4_REPORT.md](docs/E4_REPORT.md).
 - DP/E3 đã vào master: `feat/dp-opacus` merge bằng merge cục bộ `5060d11` (`git merge --no-ff`, NGOẠI LỆ với quy tắc PR vì máy không có gh; được người dùng cho phép). Trước đó đã merge origin/master (`eb3142e`, `src/privacy_cost.py` của Hùng) vào nhánh; pytest 40/40 đạt trên nhánh và trên master.
 - E1 và E2 đã vào master: merge `1cf5910` (PR #4, `feat/e2-fedprox` → master). E1 vào nhánh E2 qua merge `57796f2`; PR #3 (`feat/e1-fixed-test`) đã đóng, không merge. Các commit E2: `fcb8eb8` (A), `3dbf037` (B), `5d607fd` (C).
 - Kết quả E2 (min20): FedAvg hơn MLP local 0,10–0,19 AUPRC ở mọi α. FedProx (mu = 0,01) cao hơn FedAvg +0,024 ở α = 1 và +0,030 ở α = 0,1, nhưng mức tăng nhỏ hơn std của hiệu theo seed. Tổng hợp đều (uniform) tại α = 0,1 thắng FedAvg ở 5/5 seed, nhưng ở pure lại làm seed 3 tệ đi, nên giả thuyết "bị lấn át" chỉ đúng một phần. Chi tiết: [docs/E2_REPORT.md](docs/E2_REPORT.md).
