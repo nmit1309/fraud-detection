@@ -20,6 +20,12 @@
 - Nhiễu DP sinh từ bộ sinh số giả ngẫu nhiên có seed (Opacus `secure_mode=False`) để tái lập được kết quả; một hệ thống triển khai thật cần bộ sinh an toàn mật mã.
 - Epsilon báo cáo theo accountant RDP (cận trên). Accountant PRV cho số thấp hơn khoảng 7–8 % với cùng sigma (`src/check_dp.py`).
 
+## Tấn công suy luận thành viên (E4)
+- **Tấn công yếu nên kết quả là cận dưới của rủi ro thật.** E4 chỉ dùng ngưỡng loss (Yeom et al.) và ngưỡng loss hiệu chỉnh theo lớp (chuẩn hoá theo hạng trong từng nhãn), không dùng shadow model, LiRA, hay tấn công theo từng mẫu với dữ liệu tham chiếu. Kẻ tấn công chỉ có mô hình toàn cục vòng cuối, trong khi một server FL thật thấy mọi bản cập nhật của từng client ở mọi vòng. AUC ≈ 0,5 chỉ có nghĩa là *các tấn công này* không phát hiện được rò rỉ; không được viết "mô hình không rò rỉ". Đảm bảo DP (ε của accountant) mới là cận cho mọi tấn công.
+- **Mẫu gian lận ít.** Không thành viên là test riêng của từng ngân hàng, nên mỗi lần chạy chỉ có khoảng 57 mẫu gian lận mỗi bên khi gộp 5 ngân hàng (3–45 mỗi ngân hàng). Sai số chuẩn của AUC dưới giả thuyết đoán mò là khoảng 0,054. TPR tại FPR 1 % hoặc 0,1 % không tính được cho nhóm gian lận. Với 5 seed, không phát hiện được khác biệt có ý nghĩa thống kê giữa mẫu gian lận và mẫu hợp lệ, cũng như giữa các mức ε.
+- **Kiểm tra cận DP theo thống kê.** Điểm ROC thực nghiệm vượt e^ε·FPR + δ ở vùng FPR rất nhỏ là chuyện bình thường do nhiễu lấy mẫu (một tấn công ngẫu nhiên cũng vậy). Chỉ tính là vi phạm khi cận Clopper–Pearson 95 % một phía vẫn vượt cận; không hiệu chỉnh đa so sánh qua các ngưỡng. Việc áp cận này cho MIA giả định thành viên được chọn ngẫu nhiên; ở đây train/test trong mỗi ngân hàng được chia ngẫu nhiên nên chỉ gần đúng.
+- Hiệu chỉnh theo lớp lấy hạng trong chính tập đánh giá (không dùng nhãn thành viên). Một kẻ tấn công thật phải có dữ liệu tham chiếu riêng.
+
 ## Đánh giá
 - Test toàn cục chỉ có 95 ca gian lận và cố định cho mọi seed. Độ lệch chuẩn qua seed phản ánh phép chia ngân hàng, khởi tạo và thứ tự batch, **không** phản ánh sai số do chọn tập test.
 - AUPRC theo ngân hàng là số phụ: nhiều ngân hàng chỉ có vài ca gian lận trong test. Khoảng tin cậy 95% dùng bootstrap percentile phân tầng theo nhãn (giữ nguyên số ca gian lận), nên có thể hẹp hơn thực tế. Với 1 ca gian lận, khoảng này gần như vô nghĩa. Luôn đọc kèm `n_fraud_test`.
