@@ -43,12 +43,14 @@
 - Phát hiện E3 v1: nhiều lần chạy DP chưa hội tụ ở vòng 100 (AUPRC đứng ~0,001 suốt 50+ vòng); 18/70 lần chạy sụp; 83–100 % gradient của mẫu gian lận bị cắt ở C = 1 (vòng 100, có nhiễu).
 - Quyết định E3 (16/12/2026):
   - KHÔNG thêm `pos_weight` cho DP: dưới cắt gradient theo từng mẫu, mẫu gian lận đã bị cắt về C nên trọng số không còn tác dụng.
-  - C = 3 chỉ ở phụ lục độ nhạy. Không đổi cấu hình chính sang C = 3 vì nó tốt hơn trên test (đó là chọn sau khi nhìn test).
+  - (v1) C = 3 chỉ ở phụ lục độ nhạy. Không đổi cấu hình chính v1 sang C = 3 vì nó tốt hơn trên test (đó là chọn sau khi nhìn test). Ở v2, C = 3 được chọn lại bởi quy tắc định trước trên val (seed 97–99), nên hợp lệ.
   - Batch 2048 loại vì không khả thi ở α = 0,1 (n_i < 2048), không phải vì kết quả.
   - E3 v2 là việc tiếp theo: tinh chỉnh lại có quy tắc vì đường train chưa hội tụ (chẩn đoán trên quá trình train, không phải trên test).
   - Số liệu DP trong `docs/HANDOFF_HUNG.md` là TẠM THỜI cho đến khi có v2.
   - Mọi phân tích trong báo cáo phải chạy lại được từ repo (`scripts/`).
-- δ: v1 lệch (1e-6 ở lưới chính, 1e-5 ở tinh chỉnh) vì config v1 có hai khoá `dp.delta` và `dp.tune_delta`. Đã sửa: `run_e3.config_delta` chỉ đọc `dp.delta`, cấm `tune_delta`, và kiểm tra δ của mọi lần chạy DP (`tests/test_e3_delta.py`). Chốt 16/12/2026: **δ = 1e-6 cho MỌI lần chạy v2** (1e-5 bị bỏ vì vi phạm `delta < 1/n_i` ở α = 0,1 seed 0 và 1). Giữ assert `delta < 1/n_i`.
+- δ: v1 lệch (δ = 1e-5 khi tinh chỉnh, 1e-6 ở lưới chính; sai lệch đã ghi nhận) vì config v1 có hai khoá `dp.delta` và `dp.tune_delta`. Đã sửa: `run_e3.config_delta` chỉ đọc `dp.delta`, cấm `tune_delta`, và kiểm tra δ của mọi lần chạy DP (`tests/test_e3_delta.py`). Chốt 16/12/2026: **δ = 1e-6 cho MỌI lần chạy DP của v2** (tinh chỉnh và lưới chính; chặt hơn 1e-5 và thoả δ < 1/N với N là toàn bộ dữ liệu). **Từ nay δ = 1e-6 là quy ước cho E4 và E6.** Giữ assert `delta < 1/n_i`.
+- Off và clip-only không có đảm bảo DP (ε = ∞), nên không ghi δ: cột `delta` để trống; `eps_actual_max` = inf ở clip-only, trống ở off. Kiểm tra δ chỉ áp cho dòng `dp_mode == "dp"`.
+- **Cấu hình E3 v2 (đã chọn):** 300 vòng, C = 3, lr = 1e-3, batch 512, δ = 1e-6; chọn theo AUPRC val gộp ở vòng cuối trung bình trên seed tinh chỉnh 97–99 (ε = 2, α = 1, min20): val 0,754 ± 0,056; ô thứ hai 300 vòng, C = 1: 0,740 ± 0,045 (`results/e3_v2_tuning.csv`). C = 3 ở v2 là do quy tắc tinh chỉnh trên seed tách riêng chọn, khác v1 (C = 3 chỉ là phụ lục độ nhạy).
 - Epsilon cấu hình riêng cho từng ngân hàng (E6 cần).
 - PrivacyEngine/accountant phải cộng dồn qua mọi vòng, KHÔNG reset mỗi vòng.
 - Dùng Poisson sampling, DP mức mẫu. Epsilon toàn hệ = max_i epsilon_i (parallel composition).

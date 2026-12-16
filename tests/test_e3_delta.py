@@ -73,3 +73,36 @@ def test_committed_csv_delta_matches_config(name):
         checked += 1
     if not checked:
         pytest.skip(f"chưa có kết quả {name}")
+
+
+# ---------- chạy tiếp sau khi bị ngắt (run_e3.cleanup, pending) ----------
+
+def test_cleanup_removes_partial_runs(tmp_path):
+    """Run A xong (runs.csv + checkpoint + file phụ). Run B bị ngắt sau khi ghi file phụ và
+    checkpoint nhưng trước runs.csv. Run C có dòng runs.csv nhưng mất checkpoint. Sau cleanup chỉ
+    còn A, ở mọi file; file .tmp bị xoá."""
+    from run_e3 import SIDE_FILES, cleanup
+    out, ckpt, name = tmp_path / "res", tmp_path / "ckpt", "e3_x"
+    out.mkdir(), ckpt.mkdir()
+    pd.DataFrame({"run_id": ["A", "C"], "auprc": [0.5, 0.6]}).to_csv(out / f"{name}_runs.csv", index=False)
+    for f, _ in SIDE_FILES:
+        pd.DataFrame({"run_id": ["A", "A", "B", "C"], "x": [1, 2, 3, 4]}).to_csv(out / f"{name}_{f}.csv", index=False)
+    for rid in ("A", "B"):
+        (ckpt / f"{rid}.pt").write_bytes(b"x")
+    (out / f"{name}_clip.tmp").write_text("partial")
+    assert cleanup(out, ckpt, name) == {"A"}
+    assert pd.read_csv(out / f"{name}_runs.csv").run_id.tolist() == ["A"]
+    for f, _ in SIDE_FILES:
+        assert pd.read_csv(out / f"{name}_{f}.csv").run_id.tolist() == ["A", "A"]
+    assert sorted(p.name for p in ckpt.iterdir()) == ["A.pt"]
+    assert not list(out.glob("*.tmp"))
+    assert cleanup(out, ckpt, name) == {"A"}  # chạy lại không đổi gì
+
+
+def test_save_main_writes_runs_csv_last(tmp_path, monkeypatch):
+    import run_e3
+    order = []
+    monkeypatch.setattr(run_e3, "upsert", lambda path, rows, cols: order.append(path.name))
+    run_e3.save_main({"row": {}, "per_bank": [], "history": [], "dp": {"eps_history": [], "clip_history": []}},
+                     tmp_path, "e3_x")
+    assert order[-1] == "e3_x_runs.csv" and len(order) == 5

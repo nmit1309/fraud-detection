@@ -192,19 +192,52 @@ def chosen_cfg(cfg, out):
             "batch_size": int(s.batch_size)}
 
 
+SIDE_FILES = (("per_bank", BANK_COLUMNS), ("history", HISTORY_COLUMNS),
+              ("eps_by_round", DP_EPS_COLUMNS), ("clip", CLIP_COLUMNS))
+
+
 def save_main(res, out, name):
-    upsert(out / f"{name}_runs.csv", [res["row"]], RUN_COLUMNS)
+    """Ghi các file phụ TRƯỚC, {name}_runs.csv SAU CÙNG: một dòng trong runs.csv (kèm checkpoint)
+    nghĩa là lần chạy đã ghi đủ. Mỗi upsert ghi file tạm rồi os.replace, và thay dòng theo run_id."""
     upsert(out / f"{name}_per_bank.csv", res["per_bank"], BANK_COLUMNS)
     upsert(out / f"{name}_history.csv", res["history"], HISTORY_COLUMNS)
     upsert(out / f"{name}_eps_by_round.csv", res["dp"]["eps_history"], DP_EPS_COLUMNS)
     upsert(out / f"{name}_clip.csv", res["dp"]["clip_history"], CLIP_COLUMNS)
+    upsert(out / f"{name}_runs.csv", [res["row"]], RUN_COLUMNS)
+
+
+def cleanup(out, ckpt, name):
+    """Dọn phần dở dang của lần chạy bị ngắt. Lần chạy XONG = có dòng trong {name}_runs.csv VÀ có
+    checkpoint. Xoá: file .tmp; dòng runs.csv không có checkpoint; dòng ở file phụ và checkpoint
+    của run_id chưa xong. Trả về tập run_id đã xong."""
+    for tmp in out.glob(f"{name}_*.tmp"):
+        tmp.unlink()
+        print("xoá", tmp.name)
+    path = out / f"{name}_runs.csv"
+    runs = pd.read_csv(path, float_precision="round_trip") if path.exists() else pd.DataFrame(columns=["run_id"])
+    has_ckpt = {p.stem for p in ckpt.glob("*.pt")} if ckpt.exists() else set()
+    done = set(runs.run_id) & has_ckpt
+    if len(runs) != len(done):
+        print(f"xoá {len(runs) - len(done)} dòng {path.name} không có checkpoint")
+        runs[runs.run_id.isin(done)].to_csv(path, index=False)
+    for f, _ in SIDE_FILES:
+        fp = out / f"{name}_{f}.csv"
+        if fp.exists():
+            t = pd.read_csv(fp, float_precision="round_trip")
+            keep = t.run_id.isin(done)
+            if not keep.all():
+                print(f"xoá {int((~keep).sum())} dòng dở dang trong {fp.name}")
+                t[keep].to_csv(fp, index=False)
+    for rid in has_ckpt - done:
+        (ckpt / f"{rid}.pt").unlink()
+        print("xoá checkpoint dở dang", rid)
+    return done
 
 
 def pending(jobs, out, ckpt, name):
-    """Bỏ các job đã có trong {name}_runs.csv và có checkpoint (chạy tiếp sau khi dừng)."""
-    path = out / f"{name}_runs.csv"
-    done = set(pd.read_csv(path).run_id) if path.exists() else set()
-    todo = [j for j in jobs if not (prepare(j[1])[2] in done and (ckpt / f"{prepare(j[1])[2]}.pt").exists())]
+    """Dọn phần dở dang rồi bỏ các job đã xong (theo run_id), để chạy lại cùng lệnh là chạy tiếp."""
+    done = cleanup(out, ckpt, name)
+    todo = [j for j in jobs if prepare(j[1])[2] not in done]
     print(f"{len(todo)} lần chạy, bỏ qua {len(jobs) - len(todo)} đã có")
     return todo
 
@@ -304,19 +337,15 @@ def main():
             # job DP dài nhất chạy trước, off nhanh nhất chạy sau
             order = {"dp": 0, "clip_only": 1, "off": 2}
             jobs = pending(sorted(jobs, key=lambda j: order[j[1].get("dp_mode", "off")]), out, ckpt, name)
-            off_rows = []
-
-            def done_main(res):
-                save_main(res, out, name)
-                if res["config"]["dp_mode"] == "off":
-                    off_rows.append(res["row"])
-
-            run_jobs(jobs, a.jobs, lambda res: (check_delta(res, delta), done_main(res)))
-            if off_rows and not a.smoke:  # off phải trùng E1
+            run_jobs(jobs, a.jobs, lambda res: (check_delta(res, delta), save_main(res, out, name)))
+            if not a.smoke:  # mọi mốc off E1 trong runs.csv (kể cả từ lần chạy trước) phải trùng E1
+                r = pd.read_csv(out / f"{name}_runs.csv")
+                off = r[(r.dp == False) & r.max_grad_norm.isna()  # noqa: E712
+                        & (r.rounds == run["rounds"]) & (r.lr == run["lr"]) & (r.batch_size == run["batch_size"])]
                 e1 = pd.read_csv(ROOT / "results" / "e1_runs.csv").set_index("run_id")["auprc"]
-                diff = max(abs(r["auprc"] - e1[r["run_id"]]) for r in off_rows if r["run_id"] in e1)
-                miss = [r["run_id"] for r in off_rows if r["run_id"] not in e1]
-                print(f"off so với E1: {len(off_rows) - len(miss)} lần chạy, lệch tối đa {diff:.1e}")
+                miss = sorted(set(off.run_id) - set(e1.index))
+                diff = max((abs(x - e1[i]) for i, x in zip(off.run_id, off.auprc) if i in e1), default=0.0)
+                print(f"off so với E1: {len(off) - len(miss)} lần chạy, lệch tối đa {diff:.1e}")
                 if miss or diff > 1e-9:
                     raise SystemExit(f"off không trùng E1 (thiếu {miss}, lệch {diff:.1e})")
         elif part == "sens":

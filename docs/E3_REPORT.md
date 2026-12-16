@@ -3,7 +3,7 @@
 ## Phiên bản
 
 - **E3 v1** (toàn bộ số liệu bên dưới): tinh chỉnh ở ε = 4, một seed (99), 100 vòng cố định. Kết quả: `results/e3_v1_*.csv`, `figures/e3_v1_*`, checkpoint `checkpoints/e3_v1/` (độ nhạy: `checkpoints/e3_v1/sens/`). Giữ nguyên, không xoá.
-- **E3 v2** (đang làm): tinh chỉnh lại có quy tắc, vì v1 **chưa hội tụ ở vòng 100**. Điều này xác định từ đường AUPRC theo vòng ([figures/e3_v1_by_round.pdf](../figures/e3_v1_by_round.pdf)), không phải từ việc nhìn kết quả test. v2 chọn (số vòng ∈ {100, 300}, lr ∈ {1e-3, 3e-3, 1e-2}, C ∈ {1, 3}) tại ε = 2, α = 1, theo val gộp ở vòng cuối, trung bình qua 3 seed tinh chỉnh {97, 98, 99}; config `configs/e3.yaml`, kết quả `results/e3_v2_*`. Khi v2 xong, số liệu v1 ở đây chuyển thành phụ lục.
+- **E3 v2** (đang làm): tinh chỉnh lại có quy tắc, vì v1 **chưa hội tụ ở vòng 100**. Điều này xác định từ đường AUPRC theo vòng ([figures/e3_v1_by_round.pdf](../figures/e3_v1_by_round.pdf)), không phải từ việc nhìn kết quả test. v2 chọn (số vòng ∈ {100, 300}, lr ∈ {1e-3, 3e-3, 1e-2}, C ∈ {1, 3}) tại ε = 2, α = 1, theo val gộp ở vòng cuối, trung bình qua 3 seed tinh chỉnh {97, 98, 99}; config `configs/e3.yaml`, kết quả `results/e3_v2_*`. Khi v2 xong, số liệu v1 ở đây chuyển thành phụ lục. Cấu hình chọn được: 300 vòng, C = 3, lr = 1e-3, batch 512, δ = 1e-6. **C = 3 ở v2 được chọn theo quy tắc tinh chỉnh định trước trên seed tách riêng (97–99), khác với v1, nơi C = 3 chỉ là phụ lục độ nhạy** (ở v1 nó chỉ tốt hơn trên test, nên không được dùng).
 
 ## E3 v1
 
