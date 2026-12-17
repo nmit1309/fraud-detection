@@ -12,11 +12,13 @@ RUN_KEYS = {
     "val_frac", "test_frac", "min_size", "min20_fraud", "preprocessing", "engine", "strategy",
     "mu", "rounds", "local_epochs", "optimizer", "lr", "batch_size", "dp", "target_epsilon",
     "noise_multiplier", "max_grad_norm", "delta", "n_bootstrap", "weighting", "dp_mode",
+    "dataset", "global_test",
 }
 # Khoá thêm sau E1: được phép thiếu (lấy mặc định), và bị bỏ khỏi hash khi bằng mặc định,
 # để run_id của các lần chạy cũ không đổi.
-OPTIONAL = {"weighting": "samples", "dp_mode": "off"}
+OPTIONAL = {"weighting": "samples", "dp_mode": "off", "dataset": "ulb", "global_test": "random"}
 CHOICES = {"dp_mode": set(dp.DP_MODES), "variant": {"pure", "min20"},
+           "dataset": {"ulb", "sparkov"}, "global_test": {"random", "card"},
            "preprocessing": {"fixed", "standard"},
            "engine": {"loop", "flower"}, "optimizer": {"adam", "sgd"},
            "strategy": {"fedavg", "fedprox"}, "weighting": {"samples", "uniform"}}
@@ -61,6 +63,8 @@ def validate_run(cfg: dict) -> dict:
     for k, allowed in CHOICES.items():
         if cfg[k] not in allowed:
             raise ValueError(f"{k}={cfg[k]!r} không hợp lệ, chọn trong {sorted(allowed)}")
+    if cfg["global_test"] == "card" and cfg["dataset"] != "sparkov":
+        raise ValueError("global_test=card chỉ dùng cho dataset=sparkov")
     if cfg["rounds"] < 1:
         raise ValueError("rounds phải >= 1")
     dp.validate(cfg)

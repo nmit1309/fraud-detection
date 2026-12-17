@@ -24,7 +24,7 @@ from sklearn.metrics import average_precision_score
 from torch import nn
 
 import dp
-from config import config_hash, hashable, validate_run
+from config import OPTIONAL, config_hash, hashable, validate_run
 from data import features, load_splits, pool
 from metrics import bank_row, evaluate
 from models import MLP, predict_mlp
@@ -32,7 +32,7 @@ from records import base_row, make_run_id, set_seed
 
 # các khoá quyết định dữ liệu của từng ngân hàng (dùng làm khoá cache)
 DATA_KEYS = ("alpha", "variant", "seed", "split_seed", "global_test_frac", "n_banks", "val_frac",
-             "test_frac", "min_size", "min20_fraud", "preprocessing")
+             "test_frac", "min_size", "min20_fraud", "preprocessing", "dataset", "global_test")
 OPTIMIZERS = {"adam": torch.optim.Adam, "sgd": torch.optim.SGD}
 NOISE_SEED_OFFSET = 7_919  # generator nhiễu DP tách khỏi generator lấy mẫu
 CLIP_KEYS = ("n_fraud", "n_fraud_clipped", "n_legit", "n_legit_clipped")
@@ -51,7 +51,8 @@ def _bank_data(key):
 
 def bank_data(cfg):
     """({bank: train}, val gộp, {bank: test}, test toàn cục), mỗi tập là (x, y)."""
-    return _bank_data(tuple(cfg[k] for k in DATA_KEYS))
+    # checkpoint cũ (trước dataset 2) không có các khoá OPTIONAL: lấy mặc định
+    return _bank_data(tuple(cfg.get(k, OPTIONAL.get(k)) for k in DATA_KEYS))
 
 
 def scaler_stats(train, banks):

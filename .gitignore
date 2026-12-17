@@ -15,3 +15,7 @@ __pycache__/
 .venv/
 venv/
 .env
+
+# Sparkov: dữ liệu gốc và cache đặc trưng (tạo lại bằng scripts/prepare_sparkov.py)
+data/raw/
+data/sparkov/*.parquet
