@@ -342,7 +342,7 @@ def main():
                 r = pd.read_csv(out / f"{name}_runs.csv")
                 off = r[(r.dp == False) & r.max_grad_norm.isna()  # noqa: E712
                         & (r.rounds == run["rounds"]) & (r.lr == run["lr"]) & (r.batch_size == run["batch_size"])]
-                e1 = pd.read_csv(ROOT / "results" / "e1_runs.csv").set_index("run_id")["auprc"]
+                e1 = pd.read_csv(ROOT / "results" / cfg.get("e1_runs", "e1_runs.csv")).set_index("run_id")["auprc"]
                 miss = sorted(set(off.run_id) - set(e1.index))
                 diff = max((abs(x - e1[i]) for i, x in zip(off.run_id, off.auprc) if i in e1), default=0.0)
                 print(f"off so với E1: {len(off) - len(miss)} lần chạy, lệch tối đa {diff:.1e}")

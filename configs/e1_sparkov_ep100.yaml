@@ -1,0 +1,18 @@
+# E1 Sparkov, baseline MLP với trần 100 epoch (thay 30), GIỮ NGUYÊN dừng sớm (patience 5, theo AUPRC val).
+# Lý do: trần 30 epoch đặt cho ULB và ở đó gần như không chạm tới (MLP tập trung dừng ở epoch 11–29);
+# trên Sparkov trần 30 bị chạm ở (gần) mọi lần chạy, tức baseline chưa hội tụ
+# (scripts/mlp_epochs.py, results/mlp_epochs.csv). Điều chỉnh do chưa hội tụ, cùng loại với E3 v2,
+# không phải do nhìn test. Bản trần 30 (results/e1_sparkov_runs.csv) để ở phụ lục.
+# epochs là tham số baseline nằm trong mã băm run_id baseline: không cần khoá OPTIONAL, ULB không đổi.
+# Chạy:  python src/run_e1.py --config configs/e1_sparkov_ep100.yaml [--smoke] --jobs 12
+inherit: e1_sparkov.yaml
+experiment: e1_sparkov_ep100
+
+grid:
+  settings: [central, local]
+
+baselines:
+  models: [mlp]
+  mlp: {epochs: 100}
+  central_overrides:
+    mlp: {epochs: 100, patience: 5}

@@ -2,12 +2,15 @@
 
 Cùng cách tổng hợp với ULB:
   - local-only: trung bình 5 ngân hàng trong mỗi seed rồi mean ± std qua seed (report_e1.summary);
-  - MLP tập trung bản chính là bản dừng sớm (ULB: results/legacy/...; Sparkov: e1_sparkov_runs.csv);
+  - MLP tập trung bản chính là bản dừng sớm (ULB: results/legacy/...; Sparkov: e1_sparkov_ep100_runs.csv);
+  - Sparkov, MLP tập trung và MLP local: bản chính trần 100 epoch (e1_sparkov_ep100_runs.csv, cùng dừng
+    sớm patience 5), vì trần 30 bị chạm ở phần lớn lần chạy (scripts/mlp_epochs.py); bản trần 30
+    (e1_sparkov_runs.csv) ở phụ lục, bảng trước/sau: e1_sparkov_mlp_cap.csv;
   - FedAvg so với MLP local: hiệu cặp theo seed (FedAvg − trung bình MLP local 5 ngân hàng), CI t
     95 % (4 bậc tự do), và gain_global theo từng (ngân hàng, seed) như E2: AUPRC FedAvg − AUPRC MLP
     local của chính ngân hàng đó, cả hai trên test toàn cục.
 Ghi results/e1_sparkov_summary.csv, e1_sparkov_central_pooled.csv, e1_fedavg_vs_local_both.csv,
-e1_sparkov_leak_check.csv.
+e1_sparkov_leak_check.csv, e1_sparkov_mlp_cap.csv.
 """
 import sys
 
@@ -22,9 +25,31 @@ RES = ROOT / "results"
 METRICS = ["auprc", "roc_auc", "f1"]
 
 
+def with_cap100(runs: pd.DataFrame) -> pd.DataFrame:
+    """Thay MLP tập trung và MLP local (trần 30) bằng bản trần 100; giữ XGBoost, LR, FedAvg."""
+    ep = pd.read_csv(RES / "e1_sparkov_ep100_runs.csv")
+    drop = runs.setting.isin(["central", "local"]) & (runs.model == "mlp")
+    return pd.concat([runs[~drop], ep], ignore_index=True)
+
+
 def load() -> dict[str, pd.DataFrame]:
     return {"ulb": main_runs(pd.read_csv(RES / "e1_runs.csv")),
-            "sparkov": pd.read_csv(RES / "e1_sparkov_runs.csv")}
+            "sparkov": with_cap100(pd.read_csv(RES / "e1_sparkov_runs.csv"))}
+
+
+def cap_compare() -> pd.DataFrame:
+    """Sparkov, trần 30 so với trần 100 epoch: MLP tập trung, MLP local, FedAvg − MLP local."""
+    r30 = pd.read_csv(RES / "e1_sparkov_runs.csv")
+    rows = []
+    for cap, runs in ((30, r30), (100, with_cap100(r30))):
+        vs = fedavg_vs_local(runs).set_index(["alpha", "variant"])
+        cen = runs[(runs.setting == "central") & (runs.model == "mlp")].groupby(["alpha", "variant"]).auprc
+        vs["central_mlp"], vs["central_mlp_std"] = cen.mean(), cen.std()
+        rows.append(vs.reset_index().assign(cap=cap))
+    out = pd.concat(rows)
+    cols = ["variant", "alpha", "cap", "central_mlp", "central_mlp_std", "local_mlp", "fedavg", "diff",
+            "ci_low", "ci_high", "seeds_won", "gain_global_pos"]
+    return out[cols].sort_values(["variant", "alpha", "cap"], ascending=[True, False, True])
 
 
 def t_ci(x: np.ndarray) -> tuple[float, float]:
@@ -78,7 +103,11 @@ def main():
     table = fmt(summary(sp, METRICS), METRICS).sort_index(level=["variant", "alpha"],
                                                          ascending=[True, False])
     table.to_csv(RES / "e1_sparkov_summary.csv", encoding="utf-8-sig")
-    print("Sparkov, E1 (MLP tập trung = dừng sớm)\n" + table.to_string())
+    print("Sparkov, E1 (MLP tập trung = dừng sớm; MLP trần 100 epoch)\n" + table.to_string())
+
+    cc = cap_compare()
+    cc.to_csv(RES / "e1_sparkov_mlp_cap.csv", index=False)
+    print("\nSparkov: MLP trần 30 (phụ lục) so với trần 100 (chính)\n" + cc.round(4).to_string(index=False))
 
     both = []
     for ds, runs in data.items():

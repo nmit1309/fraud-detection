@@ -145,25 +145,32 @@ python src/run_e1.py --config configs/e1_sparkov.yaml --smoke --jobs 12
 python src/run_e1.py --config configs/e1_sparkov.yaml --jobs 12
 python src/run_e1.py --config configs/e1_sparkov_card.yaml --smoke --jobs 10
 python src/run_e1.py --config configs/e1_sparkov_card.yaml --jobs 10
+python src/run_e1.py --config configs/e1_sparkov_ep100.yaml --smoke --jobs 6
+python src/run_e1.py --config configs/e1_sparkov_ep100.yaml --jobs 12
+python scripts/mlp_epochs.py --jobs 12
 cd src; python report_e1_sparkov.py
 ```
 Thời gian thật: khoảng 9 phút cho E1 (90 job) và 1,5 phút cho kiểm tra rò rỉ (12 tiến trình).
 
-Giao thức giống ULB: test toàn cục cố định (ngẫu nhiên phân tầng, split_seed 2026), seed 0–4, α ∈ {100; 1; 0,1}, min20 là bản chính, pure để phụ lục, FedAvg 100 vòng và báo cáo **ở vòng cuối**, `preprocessing: fixed`. MLP tập trung bản chính là bản **dừng sớm** (patience 5, tối đa 30 epoch, cùng siêu tham số với MLP local); không chạy bản 100 epoch. Khác ULB duy nhất ở `min_legit` = 5 000. Kết quả: `results/e1_sparkov_runs.csv`, `_per_bank.csv`, `_history.csv` (schema E1); bảng: `results/e1_sparkov_summary.csv`.
+Giao thức giống ULB: test toàn cục cố định (ngẫu nhiên phân tầng, split_seed 2026), seed 0–4, α ∈ {100; 1; 0,1}, min20 là bản chính, pure để phụ lục, FedAvg 100 vòng và báo cáo **ở vòng cuối**, `preprocessing: fixed`. MLP tập trung bản chính là bản **dừng sớm** (patience 5, cùng siêu tham số với MLP local). Khác ULB ở hai điểm: `min_legit` = 5 000 (bước 0) và **trần epoch của MLP tập trung và MLP local là 100 thay vì 30** (mục "Trần epoch của MLP" bên dưới; bản trần 30 ở phụ lục). MLP tập trung và MLP local bản chính: `results/e1_sparkov_ep100_*.csv`. Kết quả: `results/e1_sparkov_runs.csv`, `_per_bank.csv`, `_history.csv` (schema E1); bảng: `results/e1_sparkov_summary.csv`.
 
 ### AUPRC trên test toàn cục, min20 (mean ± std qua 5 seed)
 
 | | Sparkov α = 100 | α = 1 | α = 0,1 | ULB α = 100 | α = 1 | α = 0,1 |
 |---|---|---|---|---|---|---|
 | XGBoost tập trung | 0,895 ± 0,005 | 0,892 ± 0,002 | 0,893 ± 0,006 | | | |
-| MLP tập trung (dừng sớm) | 0,790 ± 0,018 | 0,786 ± 0,032 | 0,790 ± 0,019 | | | |
+| MLP tập trung (dừng sớm, trần 100) | 0,821 ± 0,010 | 0,824 ± 0,011 | 0,823 ± 0,025 | | | |
 | LR tập trung | 0,389 ± 0,007 | 0,388 ± 0,011 | 0,392 ± 0,005 | | | |
 | FedAvg (MLP, vòng 100) | 0,644 ± 0,026 | 0,556 ± 0,088 | 0,275 ± 0,180 | 0,806 ± 0,016 | 0,782 ± 0,020 | 0,741 ± 0,034 |
-| MLP local | 0,404 ± 0,016 | 0,288 ± 0,042 | 0,124 ± 0,048 | 0,701 ± 0,022 | 0,674 ± 0,066 | 0,547 ± 0,088 |
+| MLP local (trần 100) | 0,505 ± 0,043 | 0,406 ± 0,050 | 0,225 ± 0,080 | 0,701 ± 0,022 | 0,674 ± 0,066 | 0,547 ± 0,088 |
 | XGBoost local | 0,771 ± 0,007 | 0,712 ± 0,012 | 0,559 ± 0,076 | | | |
 | LR local | 0,379 ± 0,006 | 0,342 ± 0,025 | 0,238 ± 0,043 | | | |
+| *Phụ lục: MLP tập trung, trần 30* | 0,790 ± 0,018 | 0,786 ± 0,032 | 0,790 ± 0,019 | | | |
+| *Phụ lục: MLP local, trần 30* | 0,404 ± 0,016 | 0,288 ± 0,042 | 0,124 ± 0,048 | | | |
 
-Tập trung gộp 3 α (15 lần chạy, `results/e1_sparkov_central_pooled.csv`), min20: Sparkov XGBoost 0,893 ± 0,005, MLP 0,789 ± 0,022, LR 0,390 ± 0,007; ULB XGBoost 0,847 ± 0,006, MLP 0,795 ± 0,028, LR 0,757 ± 0,009. Bảng pure (phụ lục) nằm trong `results/e1_sparkov_summary.csv`; số gần như trùng min20 ở α = 100 và 1, còn ở α = 0,1 thì FedAvg pure kém hơn (0,192 ± 0,248).
+ULB: MLP local và MLP tập trung đều trần 30 (gần như không chạm trần ở ULB).
+
+Tập trung gộp 3 α (15 lần chạy, `results/e1_sparkov_central_pooled.csv`), min20: Sparkov XGBoost 0,893 ± 0,005, MLP 0,823 ± 0,016 (trần 100; trần 30: 0,789 ± 0,022), LR 0,390 ± 0,007; ULB XGBoost 0,847 ± 0,006, MLP 0,795 ± 0,028, LR 0,757 ± 0,009. Bảng pure (phụ lục) nằm trong `results/e1_sparkov_summary.csv`; số gần như trùng min20 ở α = 100 và 1, còn ở α = 0,1 thì FedAvg pure kém hơn (0,192 ± 0,248).
 
 ### FedAvg so với MLP local
 
@@ -171,19 +178,47 @@ Cùng định nghĩa với E2/E3: hiệu cặp theo seed (FedAvg − trung bình
 
 | Dataset | α | Hiệu | CI 95 % | Seed thắng | `gain_global` > 0 | `gain_global` nhỏ nhất / trung vị |
 |---|---|---|---|---|---|---|
-| Sparkov | 100 | +0,240 | [+0,195; +0,286] | 5/5 | 25/25 | +0,159 / +0,240 |
-| Sparkov | 1 | +0,269 | [+0,201; +0,337] | 5/5 | 24/25 | −0,007 / +0,224 |
-| Sparkov | 0,1 | +0,151 | [−0,030; +0,332] | 4/5 | 19/25 | −0,256 / +0,125 |
+| Sparkov | 100 | +0,139 | [+0,108; +0,169] | 5/5 | 25/25 | +0,054 / +0,141 |
+| Sparkov | 1 | +0,150 | [+0,054; +0,246] | 5/5 | 20/25 | −0,105 / +0,092 |
+| Sparkov | 0,1 | +0,050 | [−0,126; +0,226] | 4/5 | 16/25 | −0,422 / +0,039 |
 | ULB | 100 | +0,105 | [+0,068; +0,142] | 5/5 | 25/25 | +0,040 / +0,110 |
 | ULB | 1 | +0,109 | [+0,018; +0,200] | 5/5 | 24/25 | −0,003 / +0,081 |
 | ULB | 0,1 | +0,194 | [+0,112; +0,275] | 5/5 | 21/25 | −0,068 / +0,107 |
 
-- **FedAvg hơn MLP local ở cả hai dataset.** Trên Sparkov mức hơn lớn hơn ULB ở α = 100 và 1 (+0,24 đến +0,27, CI > 0). Ở α = 0,1, trung bình vẫn +0,15 với 19/25 cặp được lợi, nhưng CI chứa 0, vì FedAvg ở α = 0,1 rất bất ổn theo seed (std 0,18). Theo quy ước: ở α = 0,1 của Sparkov, "không phát hiện được lợi ích có ý nghĩa thống kê" với 5 seed.
+Sparkov dùng MLP local trần 100 (bản chính). Với trần 30 (phụ lục) hiệu lớn hơn: +0,240 / +0,269 / +0,151 và 25 / 24 / 19 trên 25 cặp ở α = 100 / 1 / 0,1 (`results/e1_sparkov_mlp_cap.csv`).
+
+- **FedAvg hơn MLP local ở cả hai dataset ở α = 100 và 1** (Sparkov +0,14 và +0,15, CI > 0; 25/25 và 20/25 cặp có `gain_global` > 0). Ở α = 0,1 của Sparkov, trung bình +0,05 với 16/25 cặp được lợi, CI chứa 0, vì FedAvg ở α = 0,1 rất bất ổn theo seed (std 0,18). Theo quy ước: ở α = 0,1 của Sparkov, "không phát hiện được lợi ích có ý nghĩa thống kê" với 5 seed. Trên ULB, ở α = 0,1 lợi ích có ý nghĩa (+0,19, CI > 0).
 - **Lưu ý quan trọng: trên Sparkov, MLP (cả FedAvg lẫn local) học chậm hơn hẳn ULB.**
   - FedAvg **chưa hội tụ ở vòng 100** (AUPRC trung bình theo vòng, `results/e1_sparkov_history.csv`): ở α = 100, min20 là 0,528 (vòng 50), 0,590 (75), 0,623 (90), 0,644 (100), tức vẫn tăng khoảng 0,02 mỗi 10 vòng; α = 1 cũng vậy (0,480 → 0,556 từ vòng 50 đến 100). Trên ULB, FedAvg đã đi ngang từ vòng 25–50.
-  - MLP local (dừng sớm, tối đa 30 epoch) chỉ đạt 0,40 ở α = 100, trong khi XGBoost local đạt 0,77 trên cùng dữ liệu.
-  - Hệ quả: số E1 của MLP trên Sparkov đo **trong ngân sách 100 vòng / 30 epoch của giao thức ULB**, chưa phải mức tiệm cận. Khoảng cách FedAvg (0,64) so với MLP tập trung (0,79) phần lớn là do chưa hội tụ, không nên đọc là chi phí của FL. Tôi không đổi giao thức (số vòng chốt từ ULB). Mốc off 300 vòng ở bước 2 sẽ cho biết FedAvg đạt bao nhiêu với 300 vòng.
+  - MLP local chỉ đạt 0,51 ở α = 100 (trần 100; trần 30: 0,40), trong khi XGBoost local đạt 0,77 trên cùng dữ liệu.
+  - Hệ quả: số FedAvg của E1 trên Sparkov đo **trong ngân sách 100 vòng của giao thức ULB**, chưa phải mức tiệm cận. Số vòng của FedAvg E1 KHÔNG đổi (chốt từ ULB); mốc off 300 vòng ở bước 2 cho biết FedAvg đạt bao nhiêu với 300 vòng (mục chẩn đoán α = 100).
 - LR trên Sparkov rất yếu (0,39 so với 0,76 ở ULB), hợp lý vì tín hiệu nằm ở tương tác phi tuyến (giờ × số tiền × loại giao dịch); đặc trưng ULB là thành phần PCA nên gần tuyến tính hơn. XGBoost mạnh hơn MLP tập trung khoảng 0,10 ở cả hai dataset.
+
+### Trần epoch của MLP: 30 → 100 (điều chỉnh do chưa hội tụ)
+
+MLP tập trung và MLP local dừng sớm theo AUPRC val (patience 5) với trần 30 epoch. Trần này đặt cho ULB, và ở ULB gần như không chạm tới; trên Sparkov nó bị chạm ở phần lớn lần chạy, tức baseline **chưa hội tụ** (`scripts/mlp_epochs.py` train lại đúng từng lần chạy, kiểm tra run_id và AUPRC trùng số đã ghi, rồi ghi số epoch thực tế: `results/mlp_epochs.csv`, `results/mlp_epochs_summary.csv`). Vì vậy chạy lại MLP tập trung và MLP local của Sparkov (min20 và pure) với **trần 100, giữ nguyên quy tắc dừng sớm và patience** (`configs/e1_sparkov_ep100.yaml`). Đây là điều chỉnh do chưa hội tụ, cùng loại với E3 v2 (chẩn đoán trên quá trình train, không phải trên test). `epochs` là tham số baseline nằm trong mã băm run_id của baseline, nên không cần khoá mới; ULB đọc `e1.yaml` không đổi nên run_id của ULB giữ nguyên. Từ đây mốc MLP local và MLP tập trung của Sparkov (E1 và E3) là bản trần 100; bản trần 30 ở phụ lục.
+
+Số lần chạy chạm trần (min20; epoch tốt nhất: trung bình):
+
+| | ULB, trần 30 | Sparkov, trần 30 | Sparkov, trần 100 |
+|---|---|---|---|
+| MLP tập trung, 15 lần | 0/15 (dừng ở epoch 11–29; tốt nhất 15) | **15/15** (tốt nhất 29,4) | 0/15 (dừng ở epoch 37–64; tốt nhất 45) |
+| MLP local α = 100, 25 lần | 0/25 | **24/25** | 0/25 |
+| MLP local α = 1, 25 lần | 1/25 | **20/25** | 4/25 |
+| MLP local α = 0,1, 25 lần | 6/25 | 12/25 | 4/25 |
+
+Trước/sau (Sparkov, min20; `results/e1_sparkov_mlp_cap.csv`, có cả pure):
+
+| α | Trần | MLP tập trung | MLP local | FedAvg (vòng 100) | FedAvg − local | CI 95 % | `gain_global` > 0 |
+|---|---|---|---|---|---|---|---|
+| 100 | 30 | 0,790 | 0,404 | 0,644 | +0,240 | [+0,195; +0,286] | 25/25 |
+| 100 | **100** | **0,821** | **0,505** | 0,644 | **+0,139** | [+0,108; +0,169] | **25/25** |
+| 1 | 30 | 0,786 | 0,288 | 0,556 | +0,269 | [+0,201; +0,337] | 24/25 |
+| 1 | **100** | **0,824** | **0,406** | 0,556 | **+0,150** | [+0,054; +0,246] | **20/25** |
+| 0,1 | 30 | 0,790 | 0,124 | 0,275 | +0,151 | [−0,030; +0,332] | 19/25 |
+| 0,1 | **100** | **0,823** | **0,225** | 0,275 | **+0,050** | [−0,126; +0,226] | **16/25** |
+
+Nới trần tăng MLP local khoảng +0,10 và MLP tập trung khoảng +0,03, nên hiệu FedAvg − local giảm khoảng một nửa; kết luận định tính ở α = 100 và 1 (CI > 0) không đổi, ở α = 0,1 vẫn chưa có ý nghĩa thống kê.
 
 ### Kiểm tra rò rỉ theo thẻ
 
