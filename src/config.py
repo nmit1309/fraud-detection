@@ -12,11 +12,14 @@ RUN_KEYS = {
     "val_frac", "test_frac", "min_size", "min20_fraud", "preprocessing", "engine", "strategy",
     "mu", "rounds", "local_epochs", "optimizer", "lr", "batch_size", "dp", "target_epsilon",
     "noise_multiplier", "max_grad_norm", "delta", "n_bootstrap", "weighting", "dp_mode",
-    "dataset", "global_test",
+    "dataset", "global_test", "min_legit",
 }
 # Khoá thêm sau E1: được phép thiếu (lấy mặc định), và bị bỏ khỏi hash khi bằng mặc định,
 # để run_id của các lần chạy cũ không đổi.
-OPTIONAL = {"weighting": "samples", "dp_mode": "off", "dataset": "ulb", "global_test": "random"}
+# min_legit: số giao dịch hợp lệ giữ sẵn cho mỗi ngân hàng trước khi chia Dirichlet (0 = không giữ, như
+# ULB). Dùng cho Sparkov, nơi chia theo nhãn tạo ra ngân hàng gần như toàn gian lận ở alpha = 0.1.
+OPTIONAL = {"weighting": "samples", "dp_mode": "off", "dataset": "ulb", "global_test": "random",
+            "min_legit": 0}
 CHOICES = {"dp_mode": set(dp.DP_MODES), "variant": {"pure", "min20"},
            "dataset": {"ulb", "sparkov"}, "global_test": {"random", "card"},
            "preprocessing": {"fixed", "standard"},
@@ -65,6 +68,8 @@ def validate_run(cfg: dict) -> dict:
             raise ValueError(f"{k}={cfg[k]!r} không hợp lệ, chọn trong {sorted(allowed)}")
     if cfg["global_test"] == "card" and cfg["dataset"] != "sparkov":
         raise ValueError("global_test=card chỉ dùng cho dataset=sparkov")
+    if not isinstance(cfg["min_legit"], int) or cfg["min_legit"] < 0:
+        raise ValueError("min_legit phải là số nguyên >= 0")
     if cfg["rounds"] < 1:
         raise ValueError("rounds phải >= 1")
     dp.validate(cfg)

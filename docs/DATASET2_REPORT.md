@@ -1,6 +1,6 @@
 # Dataset 2: Sparkov (kiểm tra tính khái quát của E1 và E3)
 
-Trạng thái: **bước 0 (chuẩn bị dữ liệu) xong, chờ duyệt.** Chưa chạy thí nghiệm nào. Các mục E1, E3 và phần trả lời sẽ được bổ sung ở bước 1–3.
+Trạng thái: **bước 0 (chuẩn bị dữ liệu) xong**, đã duyệt (chọn A: `min_legit`). Các mục E1, E3 và phần trả lời sẽ được bổ sung ở bước 1–3.
 
 ## Bước 0: dữ liệu
 
@@ -46,9 +46,9 @@ Test của Sparkov có 313 ca gian lận, so với 95 của ULB. Ở bản ngẫ
 
 ### Phân vùng Dirichlet
 
-Dùng `src/partition.py` như ULB (5 ngân hàng, `min_size` 1000, `min20` giữ 20 ca gian lận mỗi ngân hàng). Phân vùng seed 0 lưu ở `data/partitions/sparkov/alpha_{a}[_min20]/bank_{i}/`; mã thí nghiệm tính lại bằng `data.load_splits`. Thống kê đủ mọi seed: `results/sparkov_partition_stats.csv`.
+Dùng `src/partition.py` như ULB (5 ngân hàng, `min_size` 1000, `min20` giữ 20 ca gian lận mỗi ngân hàng). Phân vùng cuối cùng dùng `min_legit` = 5 000 (mục dưới). Phân vùng seed 0 lưu ở `data/partitions/sparkov/alpha_{a}[_min20]/bank_{i}/`; mã thí nghiệm tính lại bằng `data.load_splits`. Thống kê đủ mọi seed: `results/sparkov_partition_stats.csv`.
 
-Seed 0, mỗi ngân hàng (train + val + test): số mẫu / số ca gian lận.
+**Đối chiếu, KHÔNG dùng: min_legit = 0.** Seed 0, mỗi ngân hàng (train + val + test): số mẫu / số ca gian lận.
 
 | variant | α | ngân hàng 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|---|
@@ -59,7 +59,7 @@ Seed 0, mỗi ngân hàng (train + val + test): số mẫu / số ca gian lận.
 | pure | 1 | 105 662 / 26 | 25 468 / 365 | 6 787 / 310 | 94 204 / 307 | 7 879 / 242 |
 | pure | 0,1 | 63 580 / 0 | 2 193 / 116 | 161 195 / 0 | **1 133 / 1 133** | 11 899 / 1 |
 
-Khoảng qua seed 0–4 (theo ngân hàng):
+Khoảng qua seed 0–4 (theo ngân hàng), min_legit = 0:
 
 | variant | α | số mẫu nhỏ nhất – lớn nhất | gian lận nhỏ nhất – lớn nhất | gian lận trong test riêng, nhỏ nhất |
 |---|---|---|---|---|
@@ -70,11 +70,63 @@ Khoảng qua seed 0–4 (theo ngân hàng):
 | pure | 1 | 2 677 – 202 288 | 3 – 648 | 0 |
 | pure | 0,1 | 1 133 – 222 492 | 0 – 1 236 | 0 |
 
-**Vấn đề cần quyết định (α = 0,1):** Sparkov có nhiều gian lận hơn ULB (khoảng 1 250 ca trong phần train, ULB khoảng 390), nên chia Dirichlet theo nhãn có thể tạo ra một ngân hàng ≥ 1 000 mẫu gần như **chỉ có gian lận**: seed 0 có ngân hàng 3 với 0 giao dịch hợp lệ, seed 1 có ngân hàng 2 với 23 giao dịch hợp lệ (16 trong train). Ở α = 1 và 100 không có chuyện này (tỉ lệ gian lận lớn nhất 9,6 %, ít nhất 2 465 giao dịch hợp lệ mỗi ngân hàng). ULB không gặp vì không đủ gian lận để lấp một ngân hàng 1 000 mẫu.
+**Phân vùng cuối cùng dùng `min_legit` = 5 000; xem mục "`min_legit`" ngay dưới.** Hai bảng trên là phân vùng *không* giữ sẵn (min_legit = 0), để đối chiếu.
 
-Các lựa chọn (chưa áp dụng cái nào):
-- **A (đề xuất):** thêm khoá OPTIONAL `min_legit` (mặc định 0, nên ULB không đổi). Với Sparkov, mỗi ngân hàng được giữ sẵn 1 000 giao dịch hợp lệ trước khi chia Dirichlet, đúng cách `min20` giữ gian lận (dùng `min_per_class` có sẵn trong `partition.py`). Phần giữ sẵn là 5 000/238 000 giao dịch hợp lệ, khoảng 2 %; độ lệch vẫn do α quyết định. Áp cho cả min20 và pure, và ghi vào LIMITATIONS.md là khác giao thức ULB.
-- **B:** giữ nguyên phân vùng. Sửa local-only để ngân hàng chỉ có một lớp trả điểm số hằng (như ngân hàng không có gian lận), và ghi chú hai seed suy biến ở α = 0,1.
+### `min_legit`: khác biệt so với giao thức ULB
+
+**Lý do.** Sparkov có nhiều ca gian lận hơn ULB khoảng 3 lần (khoảng 1 250 ca trong phần train, ULB khoảng 390). Vì vậy phép chia Dirichlet theo nhãn ở α = 0,1 tạo ra các ngân hàng gần như toàn gian lận: seed 0 có ngân hàng 3 với 1 062 mẫu, 100 % gian lận; seed 1 có ngân hàng 2 với 98 % gian lận (16 giao dịch hợp lệ trong train). ULB không gặp vì không đủ gian lận để lấp một ngân hàng 1 000 mẫu.
+
+**Cách sửa.** Trước khi chia Dirichlet, mỗi ngân hàng được giữ sẵn `min_legit` giao dịch hợp lệ, giống cách `min20` giữ 20 ca gian lận (dùng `min_per_class` có sẵn trong `partition.py`). Áp cho cả min20 và pure của Sparkov. Khoá `min_legit` nằm trong `config.OPTIONAL` (mặc định 0), nên ULB và run_id của ULB không đổi.
+
+**Chọn giá trị** (quy tắc định trước, chỉ dựa trên kích thước phân vùng, không nhìn kết quả mô hình): giá trị nhỏ nhất trong {1 000; 5 000} sao cho mọi ngân hàng ở α = 0,1, seed 0–4, có tỉ lệ gian lận trong train ≤ 20 %. Tái tạo: `python scripts/sparkov_min_legit_check.py` → `results/sparkov_min_legit_check.csv`.
+
+| min_legit | variant | α = 0,1: tỉ lệ gian lận train lớn nhất | α = 0,1: số hợp lệ nhỏ nhất của một ngân hàng | % hợp lệ bị giữ sẵn | Đạt (≤ 20 %) |
+|---|---|---|---|---|---|
+| 0 | min20 | 100 % | 0 | 0 % | không |
+| 0 | pure | 100 % | 0 | 0 % | không |
+| 1 000 | min20 | 53,7 % | 1 000 | 2,1 % | không |
+| 1 000 | pure | 55,4 % | 1 000 | 2,1 % | không |
+| **5 000** | **min20** | **18,9 %** | **5 000** | **10,5 %** | **có** |
+| **5 000** | **pure** | **19,9 %** | **5 000** | **10,5 %** | **có** |
+
+% giữ sẵn = 5 × min_legit / 238 750 giao dịch hợp lệ ngoài test toàn cục. **Chốt `min_legit` = 5 000**; tỉ lệ gian lận train lớn nhất sau khi chia: 18,9 % (min20), 19,9 % (pure).
+
+**Ảnh hưởng ở α = 1 và α = 100** (so với min_legit = 0, cùng seed và ngân hàng):
+
+| α | variant | tỉ lệ gian lận train lớn nhất: 0 → 5 000 | số hợp lệ nhỏ nhất: 0 → 5 000 | số ca gian lận mỗi ngân hàng | chênh kích thước ngân hàng lớn nhất |
+|---|---|---|---|---|---|
+| 1 | min20 | 9,3 % → 4,5 % | 2 465 → 7 207 | không đổi | +177 % (ngân hàng nhỏ nhất) |
+| 1 | pure | 9,6 % → 4,6 % | 2 465 → 7 207 | không đổi | +177 % |
+| 100 | min20 | 0,67 % → 0,66 % | 39 461 → 40 329 | không đổi | 2,2 % |
+| 100 | pure | 0,67 % → 0,66 % | 39 461 → 40 329 | không đổi | 2,2 % |
+
+- α = 100: gần như không đổi.
+- **α = 1: thay đổi rõ** ở các ngân hàng nhỏ. Số ca gian lận giữ nguyên, nhưng ngân hàng nhỏ nhất có thêm khoảng 5 000 giao dịch hợp lệ, nên độ lệch về kích thước và về tỉ lệ gian lận giảm. Kết quả Sparkov ở α = 1 vì vậy ứng với một phân vùng ít lệch hơn ULB cùng α.
+- α = 0,1: phân vùng khác hẳn bản không giữ sẵn (đây là mục đích). Một phần chênh lệch đến từ việc bản min_legit = 0 phải lấy mẫu lại Dirichlet nhiều lần để đạt `min_size` = 1 000; với min_legit = 5 000, lần lấy đầu tiên đã đạt.
+
+### Phân vùng cuối cùng (min_legit = 5 000)
+
+Seed 0, mỗi ngân hàng (train + val + test): số mẫu / số ca gian lận (`results/sparkov_partition_stats.csv`).
+
+| variant | α | ngân hàng 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| min20 | 100 | 40 581 / 252 | 56 976 / 233 | 41 888 / 275 | 48 863 / 259 | 51 692 / 231 |
+| min20 | 1 | 99 619 / 44 | 27 829 / 355 | 11 105 / 306 | 89 366 / 302 | 12 081 / 243 |
+| min20 | 0,1 | 218 273 / 20 | 5 099 / 98 | 6 334 / 863 | 5 044 / 20 | 5 250 / 249 |
+| pure | 100 | 40 582 / 253 | 56 974 / 231 | 41 890 / 277 | 48 864 / 260 | 51 690 / 229 |
+| pure | 1 | 99 601 / 26 | 27 839 / 365 | 11 109 / 307 | 89 371 / 307 | 12 080 / 242 |
+| pure | 0,1 | 218 253 / 0 | 5 086 / 85 | 6 388 / 917 | 5 024 / 0 | 5 249 / 248 |
+
+Khoảng qua seed 0–4 (theo ngân hàng):
+
+| variant | α | số mẫu nhỏ nhất – lớn nhất | gian lận nhỏ nhất – lớn nhất | gian lận trong test riêng, nhỏ nhất |
+|---|---|---|---|---|
+| min20 | 100 | 40 581 – 56 976 | 217 – 303 | 33 |
+| min20 | 1 | 7 422 – 186 130 | 23 – 616 | 3 |
+| min20 | 0,1 | 5 020 – 218 334 | 20 – 1 164 | 3 |
+| pure | 100 | 40 582 – 56 974 | 214 – 307 | 32 |
+| pure | 1 | 7 419 – 186 123 | 3 – 648 | 0 |
+| pure | 0,1 | 5 000 – 218 322 | 0 – 1 243 | 0 |
 
 ### Ước lượng thời gian
 

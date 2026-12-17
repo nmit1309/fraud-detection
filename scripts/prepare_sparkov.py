@@ -4,7 +4,8 @@
     python scripts/prepare_sparkov.py
 
 Tạo (hoặc kiểm tra nếu đã có, không ghi đè): data/sparkov/subsample_idx.npy,
-global_test_idx.npy, global_test_idx_card.npy; cache đặc trưng data/sparkov/features_v1.parquet.
+global_test_idx.npy, global_test_idx_card.npy (phân vùng dùng min_legit trong
+configs/e1_sparkov.yaml); cache đặc trưng data/sparkov/features_v1.parquet.
 Lưu phân vùng seed 0 vào data/partitions/sparkov/alpha_{a}[_min20]/bank_{i}/*.parquet (để xem;
 mã thí nghiệm tính lại bằng data.load_splits, như ULB). Thống kê:
   results/sparkov_data_stats.csv       dữ liệu gốc, mẫu con, hai bản test
@@ -41,7 +42,8 @@ def main():
                  "n_cards": groups.nunique(),
                  "n_cards_with_fraud": groups[df[LABEL] == 1].nunique(),
                  "t_min": ts.min(), "t_max": ts.max()})
-    run = load_config(ROOT / "configs" / "e1.yaml")["run"] | {"dataset": "sparkov"}
+    run = load_config(ROOT / "configs" / "e1_sparkov.yaml")["run"]  # dataset, min_legit
+    assert run["dataset"] == "sparkov"
     for how in ("random", "card"):
         idx = resolve_test_index(run | {"global_test": how})
         rest = df.index.difference(idx)

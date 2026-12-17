@@ -83,3 +83,25 @@ def test_saved_indices_reproduce():
     assert set(rand) <= set(df.index) and set(card) <= set(df.index)
     rest = df.index.difference(card)
     assert not set(groups.loc[card]) & set(groups.loc[rest])  # không thẻ nào ở cả hai phía
+
+
+def test_min_legit_default_keeps_ulb_and_is_validated():
+    assert OPTIONAL["min_legit"] == 0
+    base = _run()
+    assert config_hash(hashable(validate_run(base))) == config_hash(
+        hashable(validate_run(base | {"min_legit": 0})))
+    with pytest.raises(ValueError):
+        validate_run(base | {"min_legit": -1})
+    cfg = load_config(ROOT / "configs" / "e1_sparkov.yaml")["run"]
+    assert cfg["dataset"] == "sparkov" and cfg["min_legit"] == 5000
+
+
+@pytest.mark.skipif(not HAS_RAW, reason="thiếu data/raw/sparkov/")
+def test_min_legit_caps_fraud_rate_at_alpha_01():
+    from data import load_splits
+    run = load_config(ROOT / "configs" / "e1_sparkov.yaml")["run"]
+    for seed in (0, 1):  # hai seed suy biến khi min_legit = 0
+        splits, _ = load_splits(run | {"alpha": 0.1, "variant": "min20", "seed": seed})
+        for s in splits.values():
+            assert (s["train"]["Class"] == 0).sum() > 0
+            assert s["train"]["Class"].mean() <= 0.20

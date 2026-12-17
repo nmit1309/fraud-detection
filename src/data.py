@@ -86,10 +86,12 @@ def load_splits(cfg: dict):
     df = load_dataset(cfg)
     test_idx = resolve_test_index(cfg)
     rest = df.drop(index=test_idx)
-    mpc = {1: cfg["min20_fraud"]} if cfg["variant"] == "min20" else None
+    mpc = {1: cfg["min20_fraud"]} if cfg["variant"] == "min20" else {}
+    if cfg.get("min_legit", 0):  # giữ sẵn giao dịch hợp lệ (Sparkov); 0 thì như cũ
+        mpc[0] = cfg["min_legit"]
     splits = build_federated_splits(
         rest, LABEL, cfg["n_banks"], cfg["alpha"], seed=cfg["seed"], min_size=cfg["min_size"],
-        val_frac=cfg["val_frac"], test_frac=cfg["test_frac"], min_per_class=mpc)
+        val_frac=cfg["val_frac"], test_frac=cfg["test_frac"], min_per_class=mpc or None)
     return splits, df.loc[test_idx]
 
 

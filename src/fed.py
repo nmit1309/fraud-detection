@@ -32,7 +32,8 @@ from records import base_row, make_run_id, set_seed
 
 # các khoá quyết định dữ liệu của từng ngân hàng (dùng làm khoá cache)
 DATA_KEYS = ("alpha", "variant", "seed", "split_seed", "global_test_frac", "n_banks", "val_frac",
-             "test_frac", "min_size", "min20_fraud", "preprocessing", "dataset", "global_test")
+             "test_frac", "min_size", "min20_fraud", "preprocessing", "dataset", "global_test",
+             "min_legit")
 OPTIMIZERS = {"adam": torch.optim.Adam, "sgd": torch.optim.SGD}
 NOISE_SEED_OFFSET = 7_919  # generator nhiễu DP tách khỏi generator lấy mẫu
 CLIP_KEYS = ("n_fraud", "n_fraud_clipped", "n_legit", "n_legit_clipped")
