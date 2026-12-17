@@ -4,10 +4,9 @@
 - Bài báo: học liên kết (FL) chống gian lận liên ngân hàng, có differential privacy (DP). Dữ liệu ULB `creditcard.csv`, chia Dirichlet cho 5 ngân hàng (α = 100 / 1 / 0,1).
 - Nhóm: Chóc viết bài; Vóc làm thực nghiệm; Hùng làm Shapley và động lực tham gia (E5–E6). Hùng dùng `run_federated` theo [docs/HANDOFF_HUNG.md](docs/HANDOFF_HUNG.md).
 - Lịch (ngày thứ N trong lịch = 07/12/2026 + (N−1) ngày):
-  - E3 phần 1 (ε = ∞, 8, 4): 24/12/2026
-  - E3 phần 2 (ε = 2, 1, 0.5): 25/12/2026
-  - Đường cong ε–AUPRC: 26/12/2026
-  - E4: 28–30/12/2026
+  - E3: XONG 16/12/2026 (v2)
+  - E4: XONG 17/12/2026
+  - Chạy E1 và E3 trên dataset thứ hai (IEEE-CIS hoặc PaySim, chưa chốt): 31/12/2026
   - Khoá mã (tag v1.0): 03/01/2027
 - Hạn gần nhất: buổi báo cáo khoảng 23/12/2026 (còn ~1 tuần tính từ 16/12/2026). Ưu tiên kết quả chắc chắn, đúng quy trình, hơn là làm thêm thí nghiệm mới.
 
