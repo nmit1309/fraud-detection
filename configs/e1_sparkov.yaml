@@ -1,0 +1,18 @@
+# E1 trên dataset 2 (Sparkov): cùng giao thức ULB (e1.yaml), chỉ khác dữ liệu.
+# Chuẩn bị dữ liệu trước:  python scripts/prepare_sparkov.py
+# Chạy:  python src/run_e1.py --config configs/e1_sparkov.yaml [--smoke] [--jobs 12]
+inherit: e1.yaml
+experiment: e1_sparkov
+
+run:
+  dataset: sparkov
+  # Giữ sẵn 5 000 giao dịch hợp lệ mỗi ngân hàng trước khi chia Dirichlet (khác ULB, xem
+  # docs/DATASET2_REPORT.md và LIMITATIONS.md). Chọn bằng scripts/sparkov_min_legit_check.py:
+  # giá trị nhỏ nhất trong {1000, 5000} để mọi ngân hàng ở alpha = 0.1 có tỉ lệ gian lận train <= 20 %.
+  min_legit: 5000
+
+baselines:
+  # MLP tập trung bản chính = dừng sớm (như bản chính của ULB, results/legacy/central_mlp_earlystop_*),
+  # cùng siêu tham số với MLP local-only. Không chạy bản 100 epoch (phụ lục ULB).
+  central_overrides:
+    mlp: {epochs: 30, patience: 5}

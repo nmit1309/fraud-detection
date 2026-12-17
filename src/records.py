@@ -1,6 +1,8 @@
 """Schema CSV chung và ghi kết quả. Ghi lại cùng run_id thì thay dòng cũ, không nhân đôi."""
 import os
 import random
+import time
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -62,4 +64,24 @@ def upsert(path: Path, rows: list[dict], columns: list[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     new.to_csv(tmp, index=False)
-    os.replace(tmp, path)
+    replace_retry(tmp, path)
+
+
+REPLACE_TRIES, REPLACE_WAIT = 10, 0.5
+
+
+def replace_retry(src: Path, dst: Path, tries: int = REPLACE_TRIES, wait: float = REPLACE_WAIT) -> None:
+    """os.replace, thử lại khi Windows báo PermissionError (file đích đang bị tiến trình khác mở, vd.
+    trình quét virus hay trình theo dõi file của VS Code). Tối đa `tries` lần, cách nhau `wait` giây;
+    mỗi lần phải thử lại thì ghi cảnh báo. Hết lượt thì ném lại lỗi."""
+    for i in range(1, tries + 1):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError as e:
+            if i == tries:
+                raise
+            warnings.warn(f"os.replace {Path(dst).name} lỗi ({e}); thử lại lần {i + 1}/{tries} sau {wait}s",
+                          RuntimeWarning, stacklevel=2)
+            print(f"CẢNH BÁO: os.replace {Path(dst).name} lỗi, thử lại lần {i + 1}/{tries}", flush=True)
+            time.sleep(wait)

@@ -1,0 +1,17 @@
+# Kiểm tra rò rỉ theo thẻ (dataset 2): test toàn cục tách THEO THẺ (GroupShuffleSplit theo cc_num,
+# 20 % số thẻ, seed 2026; data/sparkov/global_test_idx_card.npy) thay cho test ngẫu nhiên.
+# Chỉ XGBoost tập trung và FedAvg, alpha = 1, min20, seed 0-4. So với cùng ô trong e1_sparkov_runs.csv.
+# Chạy:  python src/run_e1.py --config configs/e1_sparkov_card.yaml [--smoke] --jobs 10
+inherit: e1_sparkov.yaml
+experiment: e1_sparkov_card
+
+grid:
+  settings: [central, fedavg]
+  alphas: [1]
+  variants: [min20]
+
+run:
+  global_test: card
+
+baselines:
+  models: [xgboost]

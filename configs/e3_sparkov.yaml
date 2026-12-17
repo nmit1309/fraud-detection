@@ -1,0 +1,38 @@
+# E3 trên dataset 2 (Sparkov), rút gọn: kiểm tra tính khái quát của cấu hình E3 v2 chọn trên ULB.
+# KHÔNG tinh chỉnh lại: dùng nguyên 300 vòng, C = 3, lr = 1e-3, batch 512, delta = 1e-6 (configs/e3.yaml,
+# results/e3_v2_tuning.csv). Dữ liệu/FL lấy từ e1_sparkov.yaml (min_legit = 5000).
+# Chạy:  python src/run_e3.py --config configs/e3_sparkov.yaml [--smoke] --jobs 12 --parts off
+#        python src/run_e3.py --config configs/e3_sparkov.yaml --jobs 12 --parts main
+inherit: e1_sparkov.yaml
+experiment: e3_sparkov
+name: e3_sparkov
+# mốc E1 để kiểm tra mode off của main (phải trùng tới 1e-9)
+e1_runs: e1_sparkov_runs.csv
+# mốc MLP local / MLP tập trung cho báo cáo: bản trần 100 epoch (configs/e1_sparkov_ep100.yaml);
+# bản trần 30 (e1_sparkov_runs.csv) ở phụ lục
+baseline_runs: e1_sparkov_ep100_runs.csv
+
+grid:
+  alphas: [1, 0.1]
+  variants: [min20]
+  seeds: [0, 1, 2, 3, 4]
+  # off = FedAvg E1 (100 vòng, chạy lại để có checkpoint); bỏ epsilon 0.5 (trên ULB đã sụp gần hết)
+  modes: ["off", clip_only, 8, 4, 2, 1]
+
+dp:
+  delta: 1.0e-6
+
+parts:
+  # off 300 vòng; alpha = 100 chỉ để chẩn đoán FedAvg so với MLP tập trung (không có trong lưới chính)
+  "off": {alphas: [100, 1, 0.1]}
+  main: {}
+
+# Cấu hình E3 v2 đã chọn trên ULB, viết cứng (không đọc tuning csv, không tinh chỉnh trên Sparkov)
+chosen: {rounds: 300, max_grad_norm: 3.0, lr: 0.001, batch_size: 512}
+
+smoke:
+  grid: {seeds: [0], modes: ["off", clip_only, 4]}
+  parts:
+    "off": {alphas: [1]}
+  chosen: {rounds: 3}
+  run: {n_bootstrap: 50}

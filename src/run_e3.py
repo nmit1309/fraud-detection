@@ -37,7 +37,7 @@ import pandas as pd
 import torch
 
 from config import load_config
-from data import ROOT, global_test_index, load_ulb
+from data import ROOT, check_output_name, describe_test
 from fed import bank_data, prepare, run_federated
 from records import (BANK_COLUMNS, CLIP_COLUMNS, DP_EPS_COLUMNS, HISTORY_COLUMNS, RUN_COLUMNS,
                      upsert)
@@ -260,8 +260,8 @@ def main():
     out = ROOT / "results" / ("smoke" if a.smoke else "")
     ckpt = ROOT / "checkpoints" / ("smoke" if a.smoke else "") / name
     out.mkdir(parents=True, exist_ok=True)
-    idx = global_test_index(load_ulb(), run["split_seed"], run["global_test_frac"])
-    print(f"Test toàn cục: {len(idx)} dòng")
+    check_output_name(run, name)
+    print(describe_test(run))
 
     for part in a.parts or list(parts):
         print(f"\n=== {part} ===", flush=True)
@@ -342,7 +342,7 @@ def main():
                 r = pd.read_csv(out / f"{name}_runs.csv")
                 off = r[(r.dp == False) & r.max_grad_norm.isna()  # noqa: E712
                         & (r.rounds == run["rounds"]) & (r.lr == run["lr"]) & (r.batch_size == run["batch_size"])]
-                e1 = pd.read_csv(ROOT / "results" / "e1_runs.csv").set_index("run_id")["auprc"]
+                e1 = pd.read_csv(ROOT / "results" / cfg.get("e1_runs", "e1_runs.csv")).set_index("run_id")["auprc"]
                 miss = sorted(set(off.run_id) - set(e1.index))
                 diff = max((abs(x - e1[i]) for i, x in zip(off.run_id, off.auprc) if i in e1), default=0.0)
                 print(f"off so với E1: {len(off) - len(miss)} lần chạy, lệch tối đa {diff:.1e}")

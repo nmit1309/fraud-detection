@@ -32,7 +32,9 @@ def _train_mlp(xtr, ytr, xv, yv, seed, epochs, lr, batch, patience):
     loss_fn = nn.BCEWithLogitsLoss()
     x, y = torch.tensor(xtr, dtype=torch.float32), torch.tensor(ytr, dtype=torch.float32)
     best, state, wait = -1.0, None, 0
-    for _ in range(epochs):
+    model.epochs_run, model.best_epoch = 0, None  # chỉ để chẩn đoán, không vào kết quả
+    for ep in range(1, epochs + 1):
+        model.epochs_run = ep
         model.train()
         for idx in torch.randperm(len(x)).split(batch):
             opt.zero_grad()
@@ -43,7 +45,7 @@ def _train_mlp(xtr, ytr, xv, yv, seed, epochs, lr, batch, patience):
             continue
         score = average_precision_score(yv, predict_mlp(model, xv))
         if score > best:
-            best, wait = score, 0
+            best, wait, model.best_epoch = score, 0, ep
             state = {k: v.clone() for k, v in model.state_dict().items()}
         else:
             wait += 1

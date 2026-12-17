@@ -19,7 +19,7 @@ import torch
 from baseline_central import run_central
 from baseline_local import run_local
 from config import load_config
-from data import ROOT, global_test_index, load_ulb
+from data import ROOT, check_output_name, describe_test
 from fed import run_federated
 from records import BANK_COLUMNS, HISTORY_COLUMNS, RUN_COLUMNS, upsert
 
@@ -81,8 +81,8 @@ def main():
     ckpt = ROOT / "checkpoints" / ("smoke" if a.smoke else "") / name
 
     # tạo/kiểm tra file test toàn cục trước khi mở tiến trình con
-    idx = global_test_index(load_ulb(), run["split_seed"], run["global_test_frac"])
-    print(f"Test toàn cục: {len(idx)} dòng, {int(load_ulb().loc[idx, 'Class'].sum())} gian lận")
+    check_output_name(run, name)
+    print(describe_test(run))
 
     jobs = [(s, {**run, "alpha": float(al), "variant": v, "seed": sd}, cfg["baselines"], ckpt)
             for s, al, v, sd in product(grid["settings"], grid["alphas"], grid["variants"],

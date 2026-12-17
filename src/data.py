@@ -1,4 +1,5 @@
-"""Nạp ULB, tách test toàn cục cố định, chia ngân hàng và tiền xử lý dùng chung."""
+"""Nạp dữ liệu (ULB mặc định, hoặc Sparkov), tách test toàn cục cố định, chia ngân hàng và
+tiền xử lý dùng chung. Chọn dataset bằng khoá config `dataset` (OPTIONAL, mặc định ulb)."""
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -8,6 +9,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
+import sparkov
 from partition import build_federated_splits
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,15 +45,53 @@ def global_test_index(df: pd.DataFrame, split_seed: int, frac: float,
     return idx
 
 
+def dataset_of(cfg: dict) -> tuple[str, str]:
+    """(dataset, global_test) của config; thiếu khoá thì lấy mặc định (ulb, random)."""
+    return cfg.get("dataset", "ulb"), cfg.get("global_test", "random")
+
+
+def load_dataset(cfg: dict) -> pd.DataFrame:
+    return sparkov.load_sparkov() if dataset_of(cfg)[0] == "sparkov" else load_ulb()
+
+
+def resolve_test_index(cfg: dict) -> np.ndarray:
+    """Test toàn cục của config: ULB như cũ; Sparkov ngẫu nhiên phân tầng hoặc tách theo thẻ."""
+    dataset, how = dataset_of(cfg)
+    if dataset == "ulb":
+        if how != "random":
+            raise ValueError("global_test=card chỉ dùng cho dataset=sparkov")
+        return global_test_index(load_ulb(), cfg["split_seed"], cfg["global_test_frac"])
+    if how == "card":
+        return sparkov.card_test_index(cfg["split_seed"], cfg["global_test_frac"])
+    return global_test_index(sparkov.load_sparkov(), cfg["split_seed"], cfg["global_test_frac"],
+                             path=sparkov.TEST_IDX_PATH)
+
+
+def check_output_name(cfg: dict, name: str) -> None:
+    """Không để kết quả của dataset khác ULB ghi vào file của ULB (vd e1_runs.csv)."""
+    dataset = dataset_of(cfg)[0]
+    if dataset != "ulb" and dataset not in name:
+        raise ValueError(f"dataset={dataset} nhưng tên kết quả {name!r} không chứa {dataset!r}")
+
+
+def describe_test(cfg: dict) -> str:
+    """Tạo/kiểm tra file test toàn cục (gọi trước khi mở tiến trình con) và mô tả nó."""
+    df, idx = load_dataset(cfg), resolve_test_index(cfg)
+    ds, how = dataset_of(cfg)
+    return f"Test toàn cục ({ds}, {how}): {len(idx)} dòng, {int(df.loc[idx, LABEL].sum())} gian lận"
+
+
 def load_splits(cfg: dict):
     """({bank_id: {train, val, test}}, test toàn cục). bank_id từ 0."""
-    df = load_ulb()
-    test_idx = global_test_index(df, cfg["split_seed"], cfg["global_test_frac"])
+    df = load_dataset(cfg)
+    test_idx = resolve_test_index(cfg)
     rest = df.drop(index=test_idx)
-    mpc = {1: cfg["min20_fraud"]} if cfg["variant"] == "min20" else None
+    mpc = {1: cfg["min20_fraud"]} if cfg["variant"] == "min20" else {}
+    if cfg.get("min_legit", 0):  # giữ sẵn giao dịch hợp lệ (Sparkov); 0 thì như cũ
+        mpc[0] = cfg["min_legit"]
     splits = build_federated_splits(
         rest, LABEL, cfg["n_banks"], cfg["alpha"], seed=cfg["seed"], min_size=cfg["min_size"],
-        val_frac=cfg["val_frac"], test_frac=cfg["test_frac"], min_per_class=mpc)
+        val_frac=cfg["val_frac"], test_frac=cfg["test_frac"], min_per_class=mpc or None)
     return splits, df.loc[test_idx]
 
 
@@ -64,7 +104,9 @@ def features(df: pd.DataFrame, how: str = "fixed") -> tuple[np.ndarray, np.ndarr
     """fixed: không dùng thống kê nào của dữ liệu, nên không tốn ngân sách DP.
     standard: đặc trưng của E1 cũ, còn phải chuẩn hoá mean/std sau đó."""
     x = df.drop(columns=LABEL).copy()
-    if how == "fixed":
+    if list(x.columns) == sparkov.FEATURES:  # Sparkov: đặc trưng đã cố định sẵn (sparkov.py)
+        pass
+    elif how == "fixed":
         x["Amount"] = np.log1p(x["Amount"]) / 10
         x["Time"] = (x["Time"] % 86400) / 86400
     else:

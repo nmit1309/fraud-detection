@@ -6,7 +6,7 @@
 - Lịch (ngày thứ N trong lịch = 07/12/2026 + (N−1) ngày):
   - E3: XONG 16/12/2026 (v2)
   - E4: XONG 17/12/2026
-  - Chạy E1 và E3 trên dataset thứ hai (IEEE-CIS hoặc PaySim, chưa chốt): 31/12/2026
+  - E1 và E3 trên dataset thứ hai (Sparkov): XONG 18/12/2026
   - Khoá mã (tag v1.0): 03/01/2027
 - Hạn gần nhất: buổi báo cáo khoảng 23/12/2026 (còn ~1 tuần tính từ 16/12/2026). Ưu tiên kết quả chắc chắn, đúng quy trình, hơn là làm thêm thí nghiệm mới.
 
@@ -33,11 +33,13 @@
 - Không push vào nhánh của người khác.
 - Commit kết quả trong `results/`. Không commit `checkpoints/`.
 
-## Trạng thái (17/12/2026)
-- **E1–E4 đã xong và nằm trên master.**
-- **Việc còn lại theo lịch:**
-  - chạy E1 và E3 trên dataset thứ hai: ngày 25 = 31/12/2026;
-  - khoá mã (tag v1.0): 03/01/2027.
+## Trạng thái (18/12/2026)
+- **E1–E4 và dataset 2 (Sparkov: E1 + E3 rút gọn) đã xong**; nhánh `feat/dataset2` merge vào master bằng merge cục bộ (`git merge --no-ff`, cùng ngoại lệ vì không có gh).
+- **Việc còn lại theo lịch:** khoá mã (tag v1.0): 03/01/2027.
+- Dataset 2 (chi tiết: [docs/DATASET2_REPORT.md](docs/DATASET2_REPORT.md)):
+  - Sparkov 300 000 dòng, đặc trưng cố định 23 cột, `min_legit` = 5 000 (tỉ lệ gian lận lớn nhất một ngân hàng ở α = 0,1: 18,9 %), MLP baseline trần 100 epoch; khoá `dataset`, `global_test`, `min_legit` nằm trong `config.OPTIONAL` (run_id ULB không đổi).
+  - Lặp lại trên Sparkov: (a) FedAvg (off 300 vòng) hơn MLP local ở α = 100 và 1 (25/25 và 23/25 cặp `gain_global` > 0; α = 0,1 chưa có ý nghĩa thống kê); (b) với ε hữu hạn không phát hiện được lợi ích của FL + DP so với local (hướng lặp lại; mức độ không so được vì cấu hình DP lấy nguyên từ ULB, ε = 8 chỉ đạt 0,26 ở α = 1); (c) chi phí do nhiễu, không do cắt.
+  - Giới hạn: Sparkov học chậm (FedAvg 300 vòng vẫn thấp hơn MLP tập trung 0,035 ở α = 100), FedAvg ở α = 0,1 rất bất ổn theo seed; rò rỉ theo thẻ nhỏ (XGBoost −0,004 AUPRC). E3 Sparkov phải chạy `--jobs 6` (12 tiến trình DP hết RAM).
 - E4 (MIA) đã vào master: `feat/e4-mia` merge bằng merge cục bộ `6dba5a4` (`git merge --no-ff`, cùng ngoại lệ vì không có gh); pytest 47/47 đạt trên nhánh và trên master. Kết quả: tấn công dựa trên loss không phát hiện được rò rỉ thành viên có ý nghĩa thống kê; không có vi phạm cận DP (Clopper–Pearson 95 %). Chi tiết: [docs/E4_REPORT.md](docs/E4_REPORT.md).
 - DP/E3 đã vào master: `feat/dp-opacus` merge bằng merge cục bộ `5060d11` (`git merge --no-ff`, NGOẠI LỆ với quy tắc PR vì máy không có gh; được người dùng cho phép). Trước đó đã merge origin/master (`eb3142e`, `src/privacy_cost.py` của Hùng) vào nhánh; pytest 40/40 đạt trên nhánh và trên master.
 - E1 và E2 đã vào master: merge `1cf5910` (PR #4, `feat/e2-fedprox` → master). E1 vào nhánh E2 qua merge `57796f2`; PR #3 (`feat/e1-fixed-test`) đã đóng, không merge. Các commit E2: `fcb8eb8` (A), `3dbf037` (B), `5d607fd` (C).

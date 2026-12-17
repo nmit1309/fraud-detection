@@ -29,7 +29,7 @@ from sklearn.metrics import average_precision_score
 
 from baseline_local import run_local
 from config import load_config
-from data import ROOT, global_test_index, load_ulb
+from data import ROOT, check_output_name, describe_test
 from fed import bank_data, run_federated
 from metrics import bootstrap_auprc_diff
 from models import MLP, predict_mlp
@@ -205,8 +205,8 @@ def main():
         grid["seeds"] = a.seeds
     out = ROOT / "results" / ("smoke" if a.smoke else "")
     out.mkdir(parents=True, exist_ok=True)
-    idx = global_test_index(load_ulb(), run["split_seed"], run["global_test_frac"])
-    print(f"Test toàn cục: {len(idx)} dòng")
+    check_output_name(run, "e2")
+    print(describe_test(run))
 
     for part in a.parts or list(parts):
         print(f"\n=== {part} ===", flush=True)

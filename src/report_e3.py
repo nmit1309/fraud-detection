@@ -33,6 +33,8 @@ COLOR = {1.0: "#f47230", 0.1: "#00b894"}  # cùng màu alpha với hình E2
 EPS_COLOR = {8.0: "#1b4f9c", 4.0: "#257de0", 2.0: "#7a5cc9", 1.0: "#d1458f", 0.5: "#e0712c"}
 E1 = (0.001, 512, 100)  # (lr, batch, rounds) của FedAvg E1; main() đọc lại từ e1.yaml
 P = "e3"          # tiền tố file, đặt trong main() từ config
+E1_RUNS = "e1_runs.csv"  # mốc E1 (tập trung), đặt trong main() từ cfg["e1_runs"]
+BASELINE_RUNS = "e1_runs.csv"  # MLP local và MLP tập trung, từ cfg["baseline_runs"] (mặc định = e1_runs)
 DELTA = "1e-6"    # nhãn delta trên hình, đặt trong main() từ config
 
 
@@ -58,16 +60,22 @@ def load(res, name=None):
     return runs, bank
 
 
+def read_e1(name: str) -> pd.DataFrame:
+    """Kết quả E1. main_runs (MLP tập trung -> bản dừng sớm của ULB) CHỈ áp cho e1_runs.csv của ULB."""
+    r = pd.read_csv(ROOT / "results" / name)
+    return main_runs(r) if name == "e1_runs.csv" else r
+
+
 def local_mlp(variant="min20") -> pd.DataFrame:
     """MLP local-only của E1: trung bình 5 ngân hàng trong mỗi seed (như bảng E2)."""
-    r = main_runs(pd.read_csv(ROOT / "results" / "e1_runs.csv"))
+    r = read_e1(BASELINE_RUNS)
     r = r[(r.setting == "local") & (r.model == "mlp") & (r.variant == variant)]
     return r.groupby(["alpha", "seed"]).auprc.mean().rename("local_auprc").reset_index()
 
 
 def local_mlp_banks(variant="min20") -> pd.DataFrame:
     """MLP local-only của E1 theo TỪNG ngân hàng, AUPRC trên test toàn cục (như gain_global của E2)."""
-    r = main_runs(pd.read_csv(ROOT / "results" / "e1_runs.csv"))
+    r = read_e1(BASELINE_RUNS)
     r = r[(r.setting == "local") & (r.model == "mlp") & (r.variant == variant)]
     return r[["alpha", "seed", "bank", "auprc"]].rename(columns={"bank": "bank_id", "auprc": "local_auprc_global"})
 
@@ -83,9 +91,13 @@ def bank_gain(runs) -> pd.DataFrame:
 
 
 def central(variant="min20") -> dict:
-    r = main_runs(pd.read_csv(ROOT / "results" / "e1_runs.csv"))
+    r = read_e1(E1_RUNS)
     c = r[(r.setting == "central") & (r.variant == variant)]
-    return c.groupby("model").auprc.mean().to_dict()
+    out = c.groupby("model").auprc.mean().to_dict()
+    if BASELINE_RUNS != E1_RUNS:  # MLP tập trung lấy từ baseline_runs (Sparkov: trần 100 epoch)
+        b = read_e1(BASELINE_RUNS)
+        out["mlp"] = b[(b.setting == "central") & (b.model == "mlp") & (b.variant == variant)].auprc.mean()
+    return out
 
 
 def ms(x) -> str:
@@ -387,10 +399,12 @@ def main():
 
     from fed import bank_data, prepare  # nạp dữ liệu chỉ để lấy tỉ lệ gian lận của test toàn cục
     from config import load_config
-    global P, DELTA, E1
+    global P, DELTA, E1, E1_RUNS, BASELINE_RUNS
     cfg = load_config(a.config, a.smoke)
     E1 = (cfg["run"]["lr"], cfg["run"]["batch_size"], cfg["run"]["rounds"])
     P, DELTA = cfg["name"], f"{float(cfg['dp']['delta']):.0e}".replace("e-0", "e-")
+    E1_RUNS = cfg.get("e1_runs", "e1_runs.csv")
+    BASELINE_RUNS = cfg.get("baseline_runs", E1_RUNS)
 
     ts = tuning_report(res, fig_dir)
     if ts is not None:
@@ -401,7 +415,8 @@ def main():
         print(f"\nChưa có {P}_runs.csv: chỉ in phần tinh chỉnh.")
         return
 
-    run = load_config(ROOT / "configs" / "e1.yaml")["run"] | {"alpha": 1.0, "variant": "min20", "seed": 0}
+    # run của config E3 (= run của e1.yaml với ULB; dataset sparkov với e3_sparkov.yaml)
+    run = cfg["run"] | {"alpha": 1.0, "variant": "min20", "seed": 0}
     rate = float(bank_data(prepare(run)[0])[3][1].mean())
 
     runs, bank = load(res)
