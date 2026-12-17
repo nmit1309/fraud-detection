@@ -12,7 +12,7 @@ pip install -r requirements.txt
 | Dataset | Nguồn | Đặt tại |
 |---|---|---|
 | ULB Credit Card Fraud (dataset chính) | kaggle.com/datasets/mlg-ulb/creditcardfraud | `creditcard.csv/creditcard.csv` |
-| Sparkov (dataset phụ) | kaggle.com/datasets/kartik2112/fraud-detection | `archive (4)/fraudTrain.csv`, `fraudTest.csv` |
+| Sparkov (dataset 2) | kaggle.com/datasets/kartik2112/fraud-detection | `data/raw/sparkov/fraudTrain.csv`, `fraudTest.csv` |
 
 ## Cấu trúc
 ```
@@ -30,6 +30,18 @@ docs/E2_REPORT.md                   kết quả E2
 src/fed.py                          run_federated(config) -> dict, engine loop / flower
 data/global_test_idx.npy            test toàn cục cố định (20%, split_seed 2026), index dòng trong CSV gốc
 results/legacy/                     kết quả E1 cũ (test toàn cục đổi theo seed, không so sánh trực tiếp được)
+
+# Dataset 2 (Sparkov): python scripts/prepare_sparkov.py tạo mọi file dưới đây (trừ data/raw)
+data/raw/sparkov/{fraudTrain,fraudTest}.csv                   dữ liệu gốc (không commit)
+data/sparkov/subsample_idx.npy                                mẫu con 300 000 dòng (phân tầng, seed 2026)
+data/sparkov/global_test_idx.npy                              test toàn cục ngẫu nhiên (20 %, split_seed 2026)
+data/sparkov/global_test_idx_card.npy                         test tách theo thẻ (chỉ để đo rò rỉ)
+data/sparkov/features_v1.parquet                              cache đặc trưng (không commit)
+data/partitions/sparkov/alpha_{a}[_min20]/bank_{i}/{train,val,test}.parquet   phân vùng seed 0 (min_legit 5000)
+src/sparkov.py                      nạp, mẫu con, đặc trưng cố định (23 cột)
+configs/e1_sparkov*.yaml, e3_sparkov.yaml   E1, MLP trần 100, kiểm tra rò rỉ theo thẻ, E3 rút gọn
+src/report_e1_sparkov.py, report_dataset2.py, scripts/mlp_epochs.py   bảng và hình
+docs/DATASET2_REPORT.md             kết quả dataset 2
 ```
 
 Các file trong `data/partitions/ulb/` và hình phân vùng do notebook 02 tạo theo cách chia **cũ** (trước khi tách test toàn cục). Mã thí nghiệm không dùng chúng.
@@ -59,3 +71,14 @@ python src/run_e2.py --parts fedprox --jobs 8   # chỉ một phần
 python src/report_e2.py
 ```
 Kết quả: `results/e2_bank_gain.csv`, `e2_fedprox_mu_sweep.csv`, `e2_fedprox.csv`, `e2_drift.csv`, cùng `e2_runs.csv`, `e2_per_bank.csv`, `e2_history.csv` (schema E1) cho mọi lần chạy FL mới. Xem [docs/E2_REPORT.md](docs/E2_REPORT.md).
+
+## Dataset 2 (Sparkov)
+Kiểm tra tính khái quát của E1 và E3 trên Sparkov; kết quả và lệnh tái tạo: [docs/DATASET2_REPORT.md](docs/DATASET2_REPORT.md).
+```
+$env:PYTHONIOENCODING = "utf-8"
+python scripts/prepare_sparkov.py
+python src/run_e1.py --config configs/e1_sparkov.yaml --jobs 12
+python src/run_e1.py --config configs/e1_sparkov_ep100.yaml --jobs 12
+python src/run_e3.py --config configs/e3_sparkov.yaml --parts off --jobs 12
+python src/run_e3.py --config configs/e3_sparkov.yaml --parts main --jobs 6
+```

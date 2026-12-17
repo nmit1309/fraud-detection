@@ -9,6 +9,11 @@ Ghi:
   results/dataset2_gain_counts.csv       số cặp (ngân hàng, seed) có gain_global > 0 ở mỗi mode
   results/dataset2_clip_noise.csv        chi phí cắt (off300 − clip_only) và nhiễu (clip_only − ε),
                                          hiệu cặp theo seed, CI 95 % t (4 bậc tự do)
+  results/dataset2_fl_vs_local.csv      Sparkov: FedAvg − MLP local (trần 100). Mốc FL chính = FedAvg off
+                                         300 vòng (FedAvg 100 vòng chưa hội tụ); FedAvg 100 vòng (E1) ở phụ lục
+  results/dataset2_clip_vs_off.csv      clip_only − off 300 vòng theo seed (cả hai dataset)
+  results/dataset2_clip_frac.csv        tỉ lệ gradient mẫu gian lận/hợp lệ bị cắt ở vòng 1, 100, 300
+  figures/dataset2_clip_vs_off_by_round.{pdf,png}  AUPRC theo vòng, off 300 và clip_only, alpha = 1
   results/e3_sparkov_alpha100_diag.csv   chẩn đoán: off 300 vòng ở alpha = 100 tại vòng 100/200/300
 Chỉ so các mode có ở cả hai dataset (Sparkov bỏ ε = 0.5). Mọi số là mô hình VÒNG CUỐI.
 """
@@ -74,9 +79,7 @@ def eps_figure(t):
             ax.errorbar(edge.x, edge.auprc_mean, yerr=edge.auprc_std, color=color, lw=1, ls=":",
                         marker=marker, ms=5, capsize=3, mfc="white")
             y = d.local_mlp_mean.iloc[0]
-            ax.axhline(y, color=color, lw=1, ls="--")
-            ax.annotate(f"MLP local {ds}", (0.75, y), xytext=(0, 3), textcoords="offset points",
-                        fontsize=7.5, color=INK)
+            ax.axhline(y, color=color, lw=1, ls="--", label=f"{ds}: MLP local (mốc)")
         ax.set_xscale("log")
         ax.set_xticks([1, 2, 4, 8, 16, 32])
         ax.set_xticklabels(["1", "2", "4", "8", "clip\nonly", "off\n300"])
@@ -124,6 +127,94 @@ def clip_noise():
     return pd.DataFrame(rows)
 
 
+def fl_vs_local_sparkov():
+    """Sparkov: FedAvg − MLP local trần 100 (min20), như E2/E3: hiệu cặp theo seed (FedAvg − trung bình
+    5 ngân hàng), CI t 95 %; gain_global mỗi (ngân hàng, seed). Mốc FL: off 300 vòng (chính), E1 100 vòng."""
+    runs = pd.read_csv(RES / "e3_sparkov_runs.csv")
+    off300 = runs[(runs.dp == False) & (runs.rounds == 300) & runs.max_grad_norm.isna()]  # noqa: E712
+    e1 = pd.read_csv(RES / "e1_sparkov_runs.csv")
+    off100 = e1[(e1.setting == "fedavg") & (e1.variant == "min20")]
+    loc = pd.read_csv(RES / "e1_sparkov_ep100_runs.csv")
+    loc = loc[(loc.setting == "local") & (loc.model == "mlp") & (loc.variant == "min20")]
+    rows = []
+    for label, fl in (("off 300 vòng (chính)", off300), ("E1 100 vòng (phụ lục)", off100)):
+        f = fl.set_index(["alpha", "seed"]).auprc
+        for al in (100.0, 1.0, 0.1):
+            g = loc[loc.alpha == al]
+            per_seed = g.groupby("seed").auprc.mean()
+            fa = f.loc[al].reindex(per_seed.index)
+            m, lo, hi = t_ci(fa - per_seed)
+            gain = fa.reindex(g.seed).to_numpy() - g.auprc.to_numpy()
+            rows.append({"fl": label, "alpha": al, "fedavg": fa.mean(), "fedavg_std": fa.std(),
+                         "local_mlp": per_seed.mean(), "diff": m, "ci_low": lo, "ci_high": hi,
+                         "seeds_won": int((fa > per_seed).sum()), "n_gain_global_pos": int((gain > 0).sum()),
+                         "n_pairs": len(gain), "min_gain_global": gain.min(),
+                         "median_gain_global": float(np.median(gain))})
+    return pd.DataFrame(rows)
+
+
+def modes_of(p):
+    return pd.read_csv(RES / f"{p}_collapse.csv", dtype={"mode": str})[["run_id", "alpha", "seed", "mode", "auprc"]]
+
+
+def clip_vs_off():
+    rows = []
+    for ds, (p, _) in DATASETS.items():
+        c = modes_of(p)
+        for al in ALPHAS:
+            w = c[c.alpha == al].pivot_table(index="seed", columns="mode", values="auprc")
+            d = w.clip_only - w.off_same_cfg
+            m, lo, hi = t_ci(d)
+            rows += [{"dataset": ds, "alpha": al, "seed": sd, "off300": w.off_same_cfg[sd],
+                      "clip_only": w.clip_only[sd], "diff": d[sd]} for sd in w.index]
+            rows.append({"dataset": ds, "alpha": al, "seed": "mean", "off300": w.off_same_cfg.mean(),
+                         "clip_only": w.clip_only.mean(), "diff": m, "ci_low": lo, "ci_high": hi,
+                         "n_clip_higher": int((d > 0).sum())})
+    return pd.DataFrame(rows)
+
+
+def clip_frac(rounds=(1, 100, 300)):
+    """Tỉ lệ gradient từng mẫu có chuẩn > C (gộp 5 ngân hàng), mean ± std qua seed, như E3."""
+    rows = []
+    for ds, (p, _) in DATASETS.items():
+        c = pd.read_csv(RES / f"{p}_clip.csv")
+        c = c[c["round"].isin(rounds)].merge(modes_of(p), on="run_id")
+        c = c[c.alpha.isin(ALPHAS) & c["mode"].isin(["clip_only"] + EPS)]
+        g = c.groupby(["alpha", "mode", "round", "seed"])[["n_fraud", "n_fraud_clipped", "n_legit", "n_legit_clipped"]].sum()
+        g["fraud"], g["legit"] = g.n_fraud_clipped / g.n_fraud, g.n_legit_clipped / g.n_legit
+        a = g.groupby(["alpha", "mode", "round"])[["fraud", "legit"]].agg(["mean", "std"])
+        a.columns = [f"{x}_{y}" for x, y in a.columns]
+        rows.append(a.reset_index().assign(dataset=ds))
+    order = {m: i for i, m in enumerate(["clip_only"] + EPS)}
+    return pd.concat(rows).sort_values(["dataset", "alpha", "mode", "round"], ascending=[False, False, True, True],
+                                       key=lambda x: x.map(order) if x.name == "mode" else x)
+
+
+def by_round_figure():
+    """AUPRC test toàn cục theo vòng, off 300 và clip_only, alpha = 1, hai dataset: đường mảnh = từng
+    seed, đường đậm = trung bình."""
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.6), sharey=True)
+    mode_style = {"off_same_cfg": ("off 300 vòng", "#257de0"), "clip_only": ("clip_only (C = 3)", "#f47230")}
+    for ax, (ds, (p, _)) in zip(axes, DATASETS.items()):
+        h = pd.read_csv(RES / f"{p}_history.csv").merge(modes_of(p).drop(columns="auprc"), on=["run_id", "seed"])
+        h = h[(h.alpha == 1.0) & h["mode"].isin(mode_style)]
+        for mode, (label, color) in mode_style.items():
+            g = h[h["mode"] == mode]
+            for _, gs in g.groupby("seed"):
+                ax.plot(gs["round"], gs.test_auprc, color=color, lw=0.6, alpha=0.35)
+            m = g.groupby("round").test_auprc.mean()
+            ax.plot(m.index, m.values, color=color, lw=2, label=label)
+        style(ax)
+        ax.set_title(f"{ds}, α = 1, min20", fontsize=10, color=INK)
+        ax.set_xlabel("vòng", color=INK)
+        ax.set_ylim(0, 1)
+    axes[0].set_ylabel("AUPRC test toàn cục", color=INK)
+    axes[0].legend(frameon=False, fontsize=8, loc="lower right")
+    for ext in ("pdf", "png"):
+        fig.savefig(FIG / f"dataset2_clip_vs_off_by_round.{ext}", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 def alpha100_diag():
     """Off 300 vòng ở alpha = 100 (chỉ để chẩn đoán): AUPRC test toàn cục tại vòng 100, 200, 300,
     so với MLP tập trung bản dừng sớm của E1 Sparkov, trần 100 epoch (chính) và trần 30 (phụ lục)."""
@@ -153,6 +244,16 @@ def main():
     cn = clip_noise()
     cn.to_csv(RES / "dataset2_clip_noise.csv", index=False)
     print("\nChi phí cắt và nhiễu (hiệu cặp theo seed)\n" + cn.round(4).to_string(index=False))
+    cv = clip_vs_off()
+    cv.to_csv(RES / "dataset2_clip_vs_off.csv", index=False)
+    print("\nclip_only − off 300 vòng theo seed\n" + cv.round(4).to_string(index=False))
+    cf = clip_frac()
+    cf.to_csv(RES / "dataset2_clip_frac.csv", index=False)
+    print("\nTỉ lệ gradient bị cắt\n" + cf.round(4).to_string(index=False))
+    by_round_figure()
+    fv = fl_vs_local_sparkov()
+    fv.to_csv(RES / "dataset2_fl_vs_local.csv", index=False)
+    print("\nSparkov: FedAvg − MLP local (trần 100)\n" + fv.round(4).to_string(index=False))
     d = alpha100_diag()
     d.to_csv(RES / "e3_sparkov_alpha100_diag.csv", index=False)
     print("\nChẩn đoán alpha = 100, off 300 vòng\n" + d.round(4).to_string(index=False))

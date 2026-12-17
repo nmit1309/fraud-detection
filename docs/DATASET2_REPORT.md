@@ -1,6 +1,14 @@
 # Dataset 2: Sparkov (kiểm tra tính khái quát của E1 và E3)
 
-Trạng thái: **bước 0 và bước 1 (E1) xong.** Bước 2 (E3) và bước 3 (báo cáo tổng hợp) chưa làm. Các mục E1, E3 và phần trả lời sẽ được bổ sung ở bước 1–3.
+## Tóm tắt (cho Chóc)
+
+1. Trên Sparkov (300 000 giao dịch mô phỏng, 0,52 % gian lận), chúng tôi dùng lại giao thức của ULB gần như nguyên vẹn; hai khác biệt là `min_legit` = 5 000 (tránh ngân hàng gần như toàn gian lận ở α = 0,1; tỉ lệ gian lận lớn nhất của một ngân hàng sau khi chia là 18,9 %) và trần 100 epoch cho MLP baseline (trần 30 của ULB bị chạm ở hầu hết lần chạy).
+2. FedAvg không DP (300 vòng) hơn MLP local ở α = 100 và α = 1, với 25/25 và 23/25 cặp (ngân hàng, seed) có `gain_global` > 0; ở α = 0,1 có 20/25 cặp nhưng không phát hiện được lợi ích có ý nghĩa thống kê, vì FedAvg rất bất ổn theo seed.
+3. Với ε hữu hạn (8, 4, 2, 1), không phát hiện được lợi ích có ý nghĩa thống kê của FL + DP so với MLP local: chỉ 3–6/25 cặp (α = 1) và 5–12/25 cặp (α = 0,1) có `gain_global` > 0; hướng kết luận giống ULB, còn mức độ không so sánh được vì cấu hình DP được tinh chỉnh trên ULB và không tinh chỉnh lại cho Sparkov.
+4. Chi phí chủ yếu đến từ nhiễu chứ không từ cắt gradient: giữa clip_only và FedAvg không DP không phát hiện được khác biệt có ý nghĩa thống kê, còn thêm nhiễu làm AUPRC giảm 0,22–0,65; khi có nhiễu, gradient của 100 % mẫu gian lận bị cắt từ vòng 100.
+5. Rò rỉ theo thẻ ở test ngẫu nhiên là nhỏ (XGBoost thấp hơn 0,004 AUPRC trên test tách theo thẻ), nên dùng test ngẫu nhiên như ULB là chấp nhận được; giới hạn chính là MLP và FedAvg học chậm hơn hẳn trên Sparkov và FedAvg ở α = 0,1 rất bất ổn theo seed.
+
+Trạng thái: **xong cả bốn bước** (0: dữ liệu; 1: E1; 2: E3 rút gọn; 3: tổng hợp). Nhánh `feat/dataset2`.
 
 ## Bước 0: dữ liệu
 
@@ -235,3 +243,151 @@ ROC-AUC: XGBoost +0,001 (0,9965 → 0,9972), FedAvg −0,004.
 - **FedAvg:** trung bình thấp hơn 0,064, nhưng CI rất rộng và chứa 0, vì FedAvg ở vòng 100 chưa hội tụ và dao động mạnh theo seed (std 0,09–0,12). Không phát hiện được rò rỉ có ý nghĩa thống kê, cũng không loại trừ được.
 - Kết luận cho bước 2–3: dùng test ngẫu nhiên như ULB là chấp nhận được. Kết quả Sparkov có thể lạc quan hơn một chút so với kịch bản gặp thẻ mới; mức này nhỏ với XGBoost và chưa đo được chính xác với FedAvg.
 
+## Bước 2: E3 trên Sparkov (rút gọn)
+
+Tái tạo (MLP local trần 100 phải có trước, xem bước 1):
+```
+$env:PYTHONIOENCODING = "utf-8"
+python src/run_e3.py --config configs/e3_sparkov.yaml --smoke --parts off main --jobs 6
+python src/run_e3.py --config configs/e3_sparkov.yaml --parts off --jobs 12
+python src/run_e3.py --config configs/e3_sparkov.yaml --parts main --jobs 6
+cd src; python report_e3.py --config ../configs/e3_sparkov.yaml; python report_e3.py; python report_dataset2.py
+```
+`--jobs 6` cho phần main: với 12 tiến trình DP, máy 31 GB hết RAM (15/60 lần chạy lỗi `MemoryError` ở lần đầu, chạy lại đúng các lần đó với 6 tiến trình; `pending()` bỏ qua lần chạy đã xong). Thời gian thật: phần off khoảng 5 phút, phần main khoảng 2,5 giờ (DP 3,5–6,8 s/vòng khi chạy song song).
+
+**Cấu hình: dùng nguyên cấu hình E3 v2 đã chọn trên ULB, KHÔNG tinh chỉnh lại** (`configs/e3_sparkov.yaml`, `chosen` viết cứng): 300 vòng, C = 3, lr = 1e-3, batch 512, δ = 1e-6, Poisson sampling, DP mức mẫu, ε của mỗi ngân hàng. Đây là kiểm tra tính khái quát **của cấu hình**, không phải ước lượng chi phí DP tốt nhất có thể đạt trên Sparkov. Lưới: {off 300 vòng, clip_only, ε = 8, 4, 2, 1} × α ∈ {1; 0,1} × min20 × seed 0–4; bỏ ε = 0,5 (trên ULB đã sụp gần hết). Mode off 100 vòng (FedAvg E1) chạy lại để có checkpoint, trùng E1 Sparkov tới 0 (10 lần chạy). Thêm off 300 vòng ở α = 100 chỉ để chẩn đoán. Mốc MLP local: trần 100 epoch (`e1_sparkov_ep100_runs.csv`). Kết quả: `results/e3_sparkov_*.csv` (schema E3), `results/dataset2_*.csv`; checkpoint ở `checkpoints/e3_sparkov/` (không commit).
+
+### ε – AUPRC, hai dataset (min20, mean ± std qua 5 seed; `results/dataset2_eps_auprc.csv`)
+
+![ε – AUPRC](../figures/dataset2_eps_auprc.png)
+
+| Mode | ULB α = 1 | Sparkov α = 1 | ULB α = 0,1 | Sparkov α = 0,1 |
+|---|---|---|---|---|
+| off 300 vòng | 0,766 ± 0,013 | 0,654 ± 0,123 | 0,742 ± 0,036 | 0,324 ± 0,229 |
+| clip_only | 0,757 ± 0,022 | 0,665 ± 0,087 | 0,722 ± 0,043 | 0,307 ± 0,185 |
+| ε = 8 | 0,719 ± 0,012 | 0,260 ± 0,066 | 0,594 ± 0,188 | 0,089 ± 0,099 (2 sụp) |
+| ε = 4 | 0,701 ± 0,014 | 0,116 ± 0,048 | 0,515 ± 0,266 | 0,034 ± 0,034 (2 sụp) |
+| ε = 2 | 0,683 ± 0,012 | 0,033 ± 0,011 | 0,217 ± 0,305 (1 sụp) | 0,015 ± 0,011 (2 sụp) |
+| ε = 1 | 0,535 ± 0,130 | 0,017 ± 0,005 | 0,118 ± 0,262 (4 sụp) | 0,011 ± 0,007 (2 sụp) |
+| MLP local (mốc) | 0,674 | 0,406 (trần 100) | 0,547 | 0,225 (trần 100) |
+| off 100 vòng (E1, phụ lục) | 0,782 | 0,556 | 0,741 | 0,275 |
+
+Sụp = AUPRC ≤ 2 × tỉ lệ gian lận của test toàn cục (Sparkov 0,0104), không loại khỏi trung bình. Trên Sparkov có 8/60 lần sụp, đều ở α = 0,1 seed 0 và 3, ở mọi ε; đó cũng là hai seed mà FedAvg không DP đã yếu (0,078 và 0,130). ε thực tế lớn nhất khớp đích (ε = 8: 7,99999). **Kết quả DP trên Sparkov phản ánh việc dùng nguyên cấu hình tinh chỉnh trên ULB, không tinh chỉnh lại**: ε = 8 chỉ đạt 0,26 ở α = 1 (ULB 0,72).
+
+### FL so với MLP local, số cặp (ngân hàng, seed) có `gain_global` > 0
+
+Cách đếm như E2/E3: `gain_global` = AUPRC (test toàn cục) của mô hình FL − AUPRC (test toàn cục) của MLP local của chính ngân hàng đó, 25 cặp mỗi ô; hiệu theo seed (FL − trung bình 5 ngân hàng) với CI t 95 % (4 bậc tự do). Không tính CI trên 25 cặp (không độc lập). `results/dataset2_gain_counts.csv`, `results/e3_sparkov_vs_local.csv`, `results/e3_v2_vs_local.csv`.
+
+| Mode | ULB α = 1 | Sparkov α = 1 | ULB α = 0,1 | Sparkov α = 0,1 |
+|---|---|---|---|---|
+| off 300 vòng | 23/25; +0,092 [+0,007; +0,177] | 23/25; +0,248 [+0,104; +0,391] | 20/25; +0,194 [+0,095; +0,293] | 20/25; +0,100 [−0,148; +0,347] |
+| clip_only | 21/25; +0,083 [−0,012; +0,177] | 24/25; +0,258 [+0,156; +0,361] | 19/25; +0,175 [+0,069; +0,281] | 15/25; +0,083 [−0,144; +0,309] |
+| ε = 8 | 14/25; +0,045 [−0,041; +0,131] | 6/25; −0,146 [−0,249; −0,043] | 15/25; +0,047 [−0,101; +0,195] | 12/25; −0,135 [−0,255; −0,016] |
+| ε = 4 | 12/25; +0,028 [−0,063; +0,118] | 3/25; −0,291 [−0,383; −0,198] | 11/25; −0,032 [−0,270; +0,205] | 8/25; −0,191 [−0,285; −0,097] |
+| ε = 2 | 10/25; +0,009 [−0,080; +0,098] | 3/25; −0,373 [−0,443; −0,303] | 6/25; −0,330 [−0,627; −0,033] | 6/25; −0,210 [−0,302; −0,117] |
+| ε = 1 | 1/25; −0,138 [−0,334; +0,058] | 3/25; −0,389 [−0,455; −0,323] | 1/25; −0,429 [−0,678; −0,180] | 5/25; −0,214 [−0,308; −0,119] |
+
+Sparkov, mốc FL chính khi so FL với local (không DP) là **FedAvg off 300 vòng**, vì FedAvg 100 vòng chưa hội tụ; FedAvg 100 vòng (E1) để phụ lục (`results/dataset2_fl_vs_local.csv`):
+
+| Mốc FL | α | FedAvg | MLP local (trần 100) | Hiệu | CI 95 % | `gain_global` > 0 |
+|---|---|---|---|---|---|---|
+| off 300 vòng (chính) | 100 | 0,786 | 0,505 | +0,280 | [+0,236; +0,325] | 25/25 |
+| off 300 vòng (chính) | 1 | 0,654 | 0,406 | +0,248 | [+0,104; +0,391] | 23/25 |
+| off 300 vòng (chính) | 0,1 | 0,324 | 0,225 | +0,100 | [−0,148; +0,347] | 20/25 |
+| E1 100 vòng (phụ lục) | 100 | 0,644 | 0,505 | +0,139 | [+0,108; +0,169] | 25/25 |
+| E1 100 vòng (phụ lục) | 1 | 0,556 | 0,406 | +0,150 | [+0,054; +0,246] | 20/25 |
+| E1 100 vòng (phụ lục) | 0,1 | 0,275 | 0,225 | +0,050 | [−0,126; +0,226] | 16/25 |
+
+### Chi phí cắt và chi phí nhiễu (hiệu cặp theo seed, CI t 95 %; `results/dataset2_clip_noise.csv`)
+
+Chi phí cắt = off 300 vòng − clip_only; chi phí nhiễu = clip_only − ε (cùng 300 vòng, C, lr).
+
+| | ULB α = 1 | Sparkov α = 1 | ULB α = 0,1 | Sparkov α = 0,1 |
+|---|---|---|---|---|
+| Cắt | +0,009 [−0,015; +0,033] | −0,011 [−0,064; +0,042] | +0,019 [+0,002; +0,037] | +0,017 [−0,090; +0,124] |
+| Nhiễu, ε = 8 | +0,038 [+0,017; +0,058] | +0,405 [+0,349; +0,461] | +0,128 [−0,104; +0,359] | +0,218 [+0,069; +0,366] |
+| Nhiễu, ε = 4 | +0,055 [+0,038; +0,073] | +0,549 [+0,475; +0,623] | +0,207 [−0,118; +0,533] | +0,274 [+0,085; +0,462] |
+| Nhiễu, ε = 2 | +0,074 [+0,054; +0,094] | +0,632 [+0,531; +0,732] | +0,505 [+0,145; +0,865] | +0,292 [+0,075; +0,508] |
+| Nhiễu, ε = 1 | +0,221 [+0,079; +0,363] | +0,648 [+0,542; +0,754] | +0,604 [+0,298; +0,910] | +0,296 [+0,075; +0,518] |
+
+### Cơ chế: DP-SGD cắt gần như toàn bộ gradient của lớp gian lận
+
+Tỉ lệ gradient từng mẫu có chuẩn > C = 3, gộp 5 ngân hàng trong một lần chạy, mean qua 5 seed (`results/dataset2_clip_frac.csv`; mẫu hợp lệ bị cắt ≤ 0,2 % ở mọi ô, nên chỉ ghi khi khác 0 đáng kể).
+
+| Dataset, α | Mode | Gian lận, vòng 1 | vòng 100 | vòng 300 | Hợp lệ, vòng 1 / 100 / 300 |
+|---|---|---|---|---|---|
+| ULB, 1 | clip_only | 0,82 | 0,26 | 0,18 | 0,0004 / 0,0001 / 0,0000 |
+| ULB, 1 | ε = 8 | 0,73 | 0,65 | 0,41 | 0,0007 / 0,0002 / 0,0002 |
+| ULB, 1 | ε = 4 | 0,71 | 1,00 | 0,52 | 0,0008 / 0,0001 / 0,0002 |
+| ULB, 1 | ε = 2 | 0,67 | 1,00 | 0,79 | 0,0011 / 0,0000 / 0,0002 |
+| ULB, 1 | ε = 1 | 0,62 | 1,00 | 1,00 | 0,0015 / 0,0000 / 0,0001 |
+| ULB, 0,1 | clip_only | 0,65 | 0,37 | 0,32 | ≤ 0,0003 |
+| ULB, 0,1 | ε = 8 | 0,60 | 0,89 | 0,87 | ≤ 0,0005 |
+| ULB, 0,1 | ε = 1 | 0,54 | 1,00 | 1,00 | ≤ 0,0012 |
+| Sparkov, 1 | clip_only | 0,21 | 0,70 | 0,53 | 0,0000 / 0,0005 / 0,0006 |
+| Sparkov, 1 | ε = 8 / 4 / 2 / 1 | 0,12 / 0,08 / 0,04 / 0,01 | 1,00 | 1,00 | 0,0000 |
+| Sparkov, 0,1 | clip_only | 0,10 | 0,86 | 0,81 | ≤ 0,0002 |
+| Sparkov, 0,1 | ε = 8 / 4 / 2 / 1 | 0,05 / 0,04 / 0,04 / 0,03 | 1,00 | 1,00 | 0,0000 |
+
+- **Trên Sparkov, khi có nhiễu, gradient của 100 % mẫu gian lận bị cắt từ vòng 100 (đến vòng 300), ở mọi ε và cả hai α.** Trên ULB, ở ε = 8 tỉ lệ này là 41–65 % (α = 1, vòng 300 và 100), và lên 100 % ở ε ≤ 4 (vòng 100) hoặc ε = 1 (vòng 300).
+- Mẫu hợp lệ gần như không bao giờ bị cắt (≤ 0,2 %).
+- Mô tả: khi bị cắt, mỗi ca gian lận chỉ đóng góp vào tổng gradient tối đa bằng một giao dịch hợp lệ (chuẩn ≤ C), trong khi gian lận chỉ chiếm khoảng 0,2 % (ULB) đến 0,5 % (Sparkov) dữ liệu. Nhiễu Gauss thêm vào có độ lớn tỉ lệ với C, không phụ thuộc vào lớp.
+- Ở vòng 1, Sparkov có tỉ lệ cắt mẫu gian lận thấp hơn ULB nhiều (0,21 so với 0,82 ở clip_only). Với clip_only, tỉ lệ này **tăng** dần trên Sparkov (0,21 → 0,70 → 0,53) nhưng **giảm** dần trên ULB (0,82 → 0,26 → 0,18).
+
+### clip_only so với off 300 vòng (chẩn đoán)
+
+Theo từng seed (AUPRC test toàn cục, `results/dataset2_clip_vs_off.csv`):
+
+| Dataset, α | Seed 0 | 1 | 2 | 3 | 4 | clip − off (CI 95 %) | clip cao hơn |
+|---|---|---|---|---|---|---|---|
+| Sparkov, 1 | −0,024 | +0,081 | +0,016 | +0,001 | −0,021 | +0,011 [−0,042; +0,064] | 3/5 |
+| Sparkov, 0,1 | +0,051 | −0,036 | −0,154 | +0,060 | −0,007 | −0,017 [−0,124; +0,090] | 2/5 |
+| ULB, 1 | +0,009 | +0,000 | −0,025 | −0,034 | +0,004 | −0,009 [−0,033; +0,015] | 3/5 |
+| ULB, 0,1 | −0,011 | −0,026 | −0,017 | −0,003 | −0,040 | −0,019 [−0,037; −0,002] | 0/5 |
+
+AUPRC theo vòng, α = 1 (đường mảnh: từng seed; đường đậm: trung bình):
+
+![clip_only và off theo vòng](../figures/dataset2_clip_vs_off_by_round.png)
+
+- Trên Sparkov, giữa clip_only và off 300 vòng **không phát hiện được khác biệt có ý nghĩa thống kê** ở cả hai α. Đường trung bình của off nằm trên clip_only gần suốt quá trình train; hai đường chỉ gặp nhau quanh vòng 250–300.
+- Cách giải thích chính (H2): **biến động giữa các seed.** Mức clip_only cao hơn ở α = 1 phần lớn đến từ seed 1, nơi off 300 vòng bị kẹt quanh 0,42–0,45 từ vòng 50 tới vòng 300, còn clip_only cùng seed lên được 0,53. Trên ULB cũng có 3/5 seed clip_only cao hơn ở α = 1.
+- H1 (**giả thuyết chưa kiểm chứng**): trên Sparkov một phần lớn ca gian lận vẫn bị dự đoán sai với loss lớn suốt quá trình train (tỉ lệ cắt tăng 0,21 → 0,70, ngược ULB), nên cắt gradient tác động như một loss bền vững làm giảm ảnh hưởng của các ca khó; điều này có thể giúp một seed bị kẹt và hại seed khác (α = 0,1, seed 2: −0,154).
+
+### Chẩn đoán FedAvg so với MLP tập trung ở α = 100
+
+Ở α = 100 (gần IID), FedAvg 100 vòng (0,644) thấp hơn hẳn MLP tập trung, còn trên ULB hai số này xấp xỉ nhau. Off 300 vòng, α = 100, min20 (`results/e3_sparkov_alpha100_diag.csv`):
+
+| Seed | Vòng 100 | Vòng 200 | Vòng 300 | MLP tập trung (trần 100) | Vòng 300 − tập trung |
+|---|---|---|---|---|---|
+| 0 | 0,638 | 0,754 | 0,784 | 0,823 | −0,039 |
+| 1 | 0,656 | 0,741 | 0,758 | 0,828 | −0,069 |
+| 2 | 0,624 | 0,761 | 0,796 | 0,827 | −0,031 |
+| 3 | 0,620 | 0,751 | 0,779 | 0,803 | −0,024 |
+| 4 | 0,683 | 0,795 | 0,812 | 0,822 | −0,010 |
+| **Trung bình** | **0,644** | **0,761** | **0,786** | **0,821** | **−0,035** |
+
+- Với 300 vòng, FedAvg thấp hơn MLP tập trung 0,035 (< 0,05), so với 0,177 ở vòng 100: phần lớn khoảng cách ở E1 là do FedAvg chưa hội tụ trong 100 vòng. So với MLP tập trung trần 30 (0,790), khoảng cách chỉ còn 0,004.
+- Trạng thái optimizer Adam của client **được khởi tạo lại mỗi vòng** (`fed.local_train` và `fed.local_train_dp` tạo optimizer mới ở mỗi lần gọi, tức mỗi vòng). Cách làm này **giống nhau ở cả hai dataset** (cùng hàm), nên không giải thích được khác biệt giữa ULB và Sparkov.
+- MLP tập trung: trên ULB dừng sớm ở epoch 11–29 (trung bình 20); trên Sparkov không dừng sớm lần nào trong trần 30 và dừng ở epoch 37–64 khi trần là 100 (`results/mlp_epochs_summary.csv`). Sparkov cần nhiều bước học hơn hẳn ULB, với cả MLP tập trung lẫn FedAvg.
+
+### Hội tụ
+
+Hiệu AUPRC trung bình giữa vòng 250 và 300 (trượt 10 vòng; `results/e3_sparkov_plateau.csv`, cùng tiêu chí với E3 ULB: "đi ngang" nếu < 0,01): off 300 vòng đi ngang ở cả ba α (+0,009 ở α = 100, +0,001 ở α = 1, −0,003 ở α = 0,1); clip_only +0,008 (α = 1) và +0,015 (α = 0,1); ε = 8 và 4 **còn tăng** (+0,06 và +0,04 ở α = 1; +0,03 và +0,01 ở α = 0,1); ε ≤ 2 đi ngang nhưng ở mức gần sụp. Đi ngang theo tiêu chí này không có nghĩa là đã tới mức tiệm cận: FedAvg 300 vòng vẫn thấp hơn MLP tập trung 0,035 ở α = 100, và ở α = 1 seed 1 bị kẹt ở mức thấp. Chi phí DP ở mọi ε của Sparkov là đo **trong ngân sách 300 vòng**.
+
+## Bước 3: các kết luận chính của ULB có lặp lại trên Sparkov không?
+
+**(a) FedAvg hơn MLP local: lặp lại ở α = 100 và 1, chưa phát hiện được ở α = 0,1.** Mốc chính (off 300 vòng so với MLP local trần 100): +0,280 (25/25 cặp có `gain_global` > 0) ở α = 100 và +0,248 (23/25) ở α = 1, CI 95 % > 0. Ở α = 0,1: +0,100 với 20/25 cặp, nhưng CI chứa 0, nên không phát hiện được lợi ích có ý nghĩa thống kê (trên ULB thì có: +0,194, 20/25). Kết luận này đúng với cả FedAvg 100 vòng (phụ lục) và với MLP local trần 30 (phụ lục).
+
+**(b) Với ε hữu hạn, không phát hiện được lợi ích có ý nghĩa thống kê của FL + DP so với MLP local: hướng kết luận lặp lại; mức độ không so sánh được giữa hai dataset** vì cấu hình DP được tinh chỉnh trên ULB và không tinh chỉnh lại cho Sparkov. Trên Sparkov chỉ 3–6/25 cặp (α = 1) và 5–12/25 cặp (α = 0,1) có `gain_global` > 0 ở ε = 8 → 1, và hiệu trung bình âm với CI dưới 0 ở mọi ε của cả hai α (ULB: ≤ 15/25 cặp, CI chứa 0 ở phần lớn các ô). Giả thuyết H3 (**chưa kiểm chứng**): Sparkov cần nhiều bước học hơn hẳn (không DP cần khoảng 250 vòng, ULB khoảng 25), nên với cùng ngân sách ε, nhiễu tích luỹ lấn át tín hiệu của lớp gian lận (bị cắt toàn bộ từ vòng 100) trước khi mô hình kịp học.
+
+**(c) Chi phí chủ yếu đến từ nhiễu, không phải từ cắt gradient: lặp lại.** Cắt: −0,011 [−0,064; +0,042] (α = 1) và +0,017 [−0,090; +0,124] (α = 0,1), không phát hiện được khác biệt có ý nghĩa thống kê. Nhiễu: +0,40 đến +0,65 (α = 1) và +0,22 đến +0,30 (α = 0,1), CI > 0 ở mọi ε.
+
+**Rò rỉ theo thẻ** (bước 1): XGBoost tập trung thấp hơn 0,004 AUPRC trên test tách theo thẻ [−0,008; −0,001], FedAvg −0,064 [−0,285; +0,158]. Rò rỉ nhỏ; dùng test ngẫu nhiên như ULB là chấp nhận được.
+
+### Giới hạn (xem thêm LIMITATIONS.md)
+
+- Khác giao thức ULB ở hai điểm: `min_legit` = 5 000 (bước 0) và MLP baseline trần 100 epoch (bước 1).
+- Cấu hình DP lấy nguyên từ ULB, không tinh chỉnh lại; kết quả DP của Sparkov phản ánh cấu hình đó, không phải chi phí DP tốt nhất có thể đạt.
+- Học chậm và chưa tới mức tiệm cận: FedAvg 300 vòng vẫn thấp hơn MLP tập trung 0,035 ở α = 100; ε = 8 và 4 còn tăng ở vòng 300; FedAvg E1 (100 vòng) chưa hội tụ.
+- Ở α = 0,1, FedAvg rất bất ổn theo seed (off 300 vòng: 0,078 đến 0,642; std 0,23); seed 0 và 3 sụp ở mọi ε.
+- 5 seed; Sparkov là dữ liệu mô phỏng với 999 thẻ.
