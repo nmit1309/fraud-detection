@@ -1,6 +1,6 @@
 # Dataset 2: Sparkov (kiểm tra tính khái quát của E1 và E3)
 
-Trạng thái: **bước 0 (chuẩn bị dữ liệu) xong**, đã duyệt (chọn A: `min_legit`). Các mục E1, E3 và phần trả lời sẽ được bổ sung ở bước 1–3.
+Trạng thái: **bước 0 và bước 1 (E1) xong.** Bước 2 (E3) và bước 3 (báo cáo tổng hợp) chưa làm. Các mục E1, E3 và phần trả lời sẽ được bổ sung ở bước 1–3.
 
 ## Bước 0: dữ liệu
 
@@ -135,3 +135,68 @@ Khoảng qua seed 0–4 (theo ngân hàng):
 - Bước 2: 6 mức (off 300 vòng, clip-only, ε = 8, 4, 2, 1) × 2 α × 5 seed = 60 lần chạy. Với 12 tiến trình song song trên 16 luồng logic, giả sử mỗi lần chạy chậm đi 1,5–2 lần: khoảng 5 đợt × 13–17 phút ≈ **1–1,5 giờ**. Off nhanh hơn DP, nên đây là cận trên.
 - Bước 1 (E1): 90 job (central, local, FedAvg 100 vòng không DP), cộng 10 lần kiểm tra rò rỉ: dưới 1 giờ.
 - Tổng dưới 8 giờ, **không cần cắt lưới**.
+
+## Bước 1: E1 trên Sparkov
+
+Tái tạo:
+```
+$env:PYTHONIOENCODING = "utf-8"
+python src/run_e1.py --config configs/e1_sparkov.yaml --smoke --jobs 12
+python src/run_e1.py --config configs/e1_sparkov.yaml --jobs 12
+python src/run_e1.py --config configs/e1_sparkov_card.yaml --smoke --jobs 10
+python src/run_e1.py --config configs/e1_sparkov_card.yaml --jobs 10
+cd src; python report_e1_sparkov.py
+```
+Thời gian thật: khoảng 9 phút cho E1 (90 job) và 1,5 phút cho kiểm tra rò rỉ (12 tiến trình).
+
+Giao thức giống ULB: test toàn cục cố định (ngẫu nhiên phân tầng, split_seed 2026), seed 0–4, α ∈ {100; 1; 0,1}, min20 là bản chính, pure để phụ lục, FedAvg 100 vòng và báo cáo **ở vòng cuối**, `preprocessing: fixed`. MLP tập trung bản chính là bản **dừng sớm** (patience 5, tối đa 30 epoch, cùng siêu tham số với MLP local); không chạy bản 100 epoch. Khác ULB duy nhất ở `min_legit` = 5 000. Kết quả: `results/e1_sparkov_runs.csv`, `_per_bank.csv`, `_history.csv` (schema E1); bảng: `results/e1_sparkov_summary.csv`.
+
+### AUPRC trên test toàn cục, min20 (mean ± std qua 5 seed)
+
+| | Sparkov α = 100 | α = 1 | α = 0,1 | ULB α = 100 | α = 1 | α = 0,1 |
+|---|---|---|---|---|---|---|
+| XGBoost tập trung | 0,895 ± 0,005 | 0,892 ± 0,002 | 0,893 ± 0,006 | | | |
+| MLP tập trung (dừng sớm) | 0,790 ± 0,018 | 0,786 ± 0,032 | 0,790 ± 0,019 | | | |
+| LR tập trung | 0,389 ± 0,007 | 0,388 ± 0,011 | 0,392 ± 0,005 | | | |
+| FedAvg (MLP, vòng 100) | 0,644 ± 0,026 | 0,556 ± 0,088 | 0,275 ± 0,180 | 0,806 ± 0,016 | 0,782 ± 0,020 | 0,741 ± 0,034 |
+| MLP local | 0,404 ± 0,016 | 0,288 ± 0,042 | 0,124 ± 0,048 | 0,701 ± 0,022 | 0,674 ± 0,066 | 0,547 ± 0,088 |
+| XGBoost local | 0,771 ± 0,007 | 0,712 ± 0,012 | 0,559 ± 0,076 | | | |
+| LR local | 0,379 ± 0,006 | 0,342 ± 0,025 | 0,238 ± 0,043 | | | |
+
+Tập trung gộp 3 α (15 lần chạy, `results/e1_sparkov_central_pooled.csv`), min20: Sparkov XGBoost 0,893 ± 0,005, MLP 0,789 ± 0,022, LR 0,390 ± 0,007; ULB XGBoost 0,847 ± 0,006, MLP 0,795 ± 0,028, LR 0,757 ± 0,009. Bảng pure (phụ lục) nằm trong `results/e1_sparkov_summary.csv`; số gần như trùng min20 ở α = 100 và 1, còn ở α = 0,1 thì FedAvg pure kém hơn (0,192 ± 0,248).
+
+### FedAvg so với MLP local
+
+Cùng định nghĩa với E2/E3: hiệu cặp theo seed (FedAvg − trung bình MLP local 5 ngân hàng), CI t 95 % (4 bậc tự do); `gain_global` theo từng (ngân hàng, seed) = AUPRC FedAvg − AUPRC MLP local của chính ngân hàng đó, cả hai trên test toàn cục (`results/e1_fedavg_vs_local_both.csv`). Kiểm tra: cách tính này cho lại đúng số ULB của E2/E3 (+0,109 và 24/25 ở α = 1; +0,194 và 21/25 ở α = 0,1).
+
+| Dataset | α | Hiệu | CI 95 % | Seed thắng | `gain_global` > 0 | `gain_global` nhỏ nhất / trung vị |
+|---|---|---|---|---|---|---|
+| Sparkov | 100 | +0,240 | [+0,195; +0,286] | 5/5 | 25/25 | +0,159 / +0,240 |
+| Sparkov | 1 | +0,269 | [+0,201; +0,337] | 5/5 | 24/25 | −0,007 / +0,224 |
+| Sparkov | 0,1 | +0,151 | [−0,030; +0,332] | 4/5 | 19/25 | −0,256 / +0,125 |
+| ULB | 100 | +0,105 | [+0,068; +0,142] | 5/5 | 25/25 | +0,040 / +0,110 |
+| ULB | 1 | +0,109 | [+0,018; +0,200] | 5/5 | 24/25 | −0,003 / +0,081 |
+| ULB | 0,1 | +0,194 | [+0,112; +0,275] | 5/5 | 21/25 | −0,068 / +0,107 |
+
+- **FedAvg hơn MLP local ở cả hai dataset.** Trên Sparkov mức hơn lớn hơn ULB ở α = 100 và 1 (+0,24 đến +0,27, CI > 0). Ở α = 0,1, trung bình vẫn +0,15 với 19/25 cặp được lợi, nhưng CI chứa 0, vì FedAvg ở α = 0,1 rất bất ổn theo seed (std 0,18). Theo quy ước: ở α = 0,1 của Sparkov, "không phát hiện được lợi ích có ý nghĩa thống kê" với 5 seed.
+- **Lưu ý quan trọng: trên Sparkov, MLP (cả FedAvg lẫn local) học chậm hơn hẳn ULB.**
+  - FedAvg **chưa hội tụ ở vòng 100** (AUPRC trung bình theo vòng, `results/e1_sparkov_history.csv`): ở α = 100, min20 là 0,528 (vòng 50), 0,590 (75), 0,623 (90), 0,644 (100), tức vẫn tăng khoảng 0,02 mỗi 10 vòng; α = 1 cũng vậy (0,480 → 0,556 từ vòng 50 đến 100). Trên ULB, FedAvg đã đi ngang từ vòng 25–50.
+  - MLP local (dừng sớm, tối đa 30 epoch) chỉ đạt 0,40 ở α = 100, trong khi XGBoost local đạt 0,77 trên cùng dữ liệu.
+  - Hệ quả: số E1 của MLP trên Sparkov đo **trong ngân sách 100 vòng / 30 epoch của giao thức ULB**, chưa phải mức tiệm cận. Khoảng cách FedAvg (0,64) so với MLP tập trung (0,79) phần lớn là do chưa hội tụ, không nên đọc là chi phí của FL. Tôi không đổi giao thức (số vòng chốt từ ULB). Mốc off 300 vòng ở bước 2 sẽ cho biết FedAvg đạt bao nhiêu với 300 vòng.
+- LR trên Sparkov rất yếu (0,39 so với 0,76 ở ULB), hợp lý vì tín hiệu nằm ở tương tác phi tuyến (giờ × số tiền × loại giao dịch); đặc trưng ULB là thành phần PCA nên gần tuyến tính hơn. XGBoost mạnh hơn MLP tập trung khoảng 0,10 ở cả hai dataset.
+
+### Kiểm tra rò rỉ theo thẻ
+
+Cùng cấu hình (α = 1, min20, seed 0–4), chỉ đổi test toàn cục sang bản tách theo thẻ (`configs/e1_sparkov_card.yaml`, `global_test: card`; 197 thẻ, 62 193 dòng, 320 ca gian lận, không thẻ nào xuất hiện ở phía train). Lưu ý: đổi test thì phần train và phép chia ngân hàng cũng đổi theo, nên hiệu gồm cả nhiễu do phép chia. Kết quả: `results/e1_sparkov_card_*.csv`, `results/e1_sparkov_leak_check.csv`.
+
+| Mô hình | AUPRC, test ngẫu nhiên | AUPRC, test theo thẻ | Hiệu (thẻ − ngẫu nhiên), cặp theo seed | CI 95 % | Seed thẻ thấp hơn |
+|---|---|---|---|---|---|
+| XGBoost tập trung | 0,892 ± 0,002 | 0,887 ± 0,002 | −0,004 | [−0,008; −0,001] | 5/5 |
+| FedAvg (vòng 100) | 0,556 ± 0,088 | 0,493 ± 0,123 | −0,064 | [−0,285; +0,158] | 4/5 |
+
+ROC-AUC: XGBoost +0,001 (0,9965 → 0,9972), FedAvg −0,004.
+
+- **XGBoost:** có rò rỉ theo thẻ, nhưng rất nhỏ (−0,004 AUPRC, nhất quán ở 5/5 seed). Đặc trưng theo chủ thẻ (tuổi, giới tính, dân số thành phố) gần như định danh được chủ thẻ, nhưng mô hình mạnh nhất không hưởng lợi đáng kể từ đó.
+- **FedAvg:** trung bình thấp hơn 0,064, nhưng CI rất rộng và chứa 0, vì FedAvg ở vòng 100 chưa hội tụ và dao động mạnh theo seed (std 0,09–0,12). Không phát hiện được rò rỉ có ý nghĩa thống kê, cũng không loại trừ được.
+- Kết luận cho bước 2–3: dùng test ngẫu nhiên như ULB là chấp nhận được. Kết quả Sparkov có thể lạc quan hơn một chút so với kịch bản gặp thẻ mới; mức này nhỏ với XGBoost và chưa đo được chính xác với FedAvg.
+
