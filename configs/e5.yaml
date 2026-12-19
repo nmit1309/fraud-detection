@@ -1,0 +1,16 @@
+# E5: giá trị mọi liên minh (FedAvg, không DP), Shapley và 3 quy tắc chia thưởng.
+# Chạy:  python src/run_e5.py [--smoke] [--jobs 5]
+# v(S) = AUPRC test toàn cục ở vòng cuối (final_round_auprc), theo docs/HANDOFF_HUNG.md.
+# Mọi siêu tham số dữ liệu/FL lấy từ e1.yaml; ở đây chỉ có phần riêng của E5.
+inherit: e1.yaml
+experiment: e5
+
+grid:
+  alphas: [100, 1, 0.1]
+  variants: [min20]
+  seeds: [0, 1, 2, 3, 4]
+
+# --smoke: 2 vòng, 1 seed, 1 alpha, kết quả vào results/smoke/
+smoke:
+  grid: {seeds: [0], alphas: [1]}
+  run: {rounds: 2, n_bootstrap: 50}
