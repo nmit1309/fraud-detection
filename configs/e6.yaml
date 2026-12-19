@@ -1,0 +1,15 @@
+# E6: ngân hàng có muốn tham gia FL hay không, tuỳ mức riêng tư ε và chi phí riêng tư.
+# KHÔNG train: dùng lợi ích đã đo ở E3 v2 (results/e3_v2_bank_gain.csv, cột gain_global).
+# Chạy:  python src/run_e6.py [--smoke]
+experiment: e6
+source: results/e3_v2_bank_gain.csv
+alphas: [1, 0.1]
+eps: [0.5, 1, 2, 4, 8]
+no_dp_mode: off_same_cfg         # ε = ∞: FedAvg không DP, cùng cấu hình 300 vòng với E3
+cost_forms: [linear, log, saturating]   # xem src/privacy_cost.py
+eps_cap: 16        # mốc chuẩn hoá chi phí: c(eps_cap) = k. Phải LỚN HƠN ε lớn nhất trong lưới,
+                   # nếu không ε = 8 và ε = ∞ có cùng chi phí k và không DP luôn thắng.
+k_grid: [0, 0.02, 0.05, 0.1, 0.2, 0.4]  # chi phí riêng tư tối đa, cùng đơn vị với AUPRC
+
+smoke:
+  k_grid: [0.1]
