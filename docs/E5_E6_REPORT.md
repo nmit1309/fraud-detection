@@ -79,6 +79,7 @@ Tỉ trọng mỗi ngân hàng nhận được (trên 25 cặp mỗi α):
 | 0,1 | 20 % | 0,6–93,1 % | −3,5–35,7 % | 0,037 | 0,156 |
 
 Cách đọc:
+- Hệ số Gini trong `src/run_e5.py` được tính trực tiếp trên giá trị Shapley thô (không cắt ngưỡng về $\ge 0$). Ở $\alpha = 0{,}1$ có 1/25 ô có Shapley âm (`−0,024`), nên giá trị `0,173` chỉ mang tính tham khảo vì Gini chuẩn giả định mọi phần tử không âm.
 - Shapley gần chia đều hơn nhiều so với chia theo kích thước, và càng non-IID thì khoảng cách càng lớn. Trong hình [figures/e5_shapley.pdf](../figures/e5_shapley.pdf) (ô phải), các điểm Shapley nằm quanh 1/5 dù tỉ trọng train trải từ 0,6 % đến 93 %.
 - Shapley không tăng theo kích thước (ρ ≈ 0). Ở α = 100 và 1, nó tăng theo số ca gian lận (ρ = 0,31 và 0,48). Ở α = 0,1 thì không (ρ = −0,12).
 - Với 5 seed và 5 ngân hàng mỗi seed, mỗi tương quan hạng chỉ dựa trên 5 điểm, nên chỉ dùng để mô tả.
@@ -98,6 +99,30 @@ Shapley của ngân hàng i là trung bình có trọng số của đóng góp b
 | 0,1 | 0,148 | 0,134 | 90 % | 0,88 |
 
 Vì một ngân hàng tự train đã đạt 0,67–0,73, và các ngân hàng không chênh nhau nhiều, khoảng 90 % Shapley là phần gần như bằng nhau "ai vào trước cũng mang lại ≈ 0,7". Phần còn lại, tức đóng góp cho hợp tác, chỉ khoảng 0,014–0,019 mỗi ngân hàng. Nếu bài báo muốn thưởng theo **đóng góp cho hợp tác**, nên cân nhắc lấy mốc v(∅) là mô hình tốt nhất tự train được thay vì điểm hằng. Đây là đề xuất, chưa chạy.
+
+### Phụ lục: kiểm tra tính hợp lệ của Shapley (không train)
+
+`scripts/e5_appendix.py` chỉ dùng lại 32 giá trị liên minh trong `results/e5_coalitions.csv`.
+
+- **Người chơi vô dụng.** Thêm ngân hàng thứ 6 không góp gì (v(S ∪ {d}) = v(S)): Shapley của nó là đúng 0 ở 25/25 ô mỗi α, và phần của 5 ngân hàng còn lại không đổi. Chia đều cho nó 1/6 phần thưởng (0,12–0,13 AUPRC); chia theo kích thước cho nó 0 vì không có dữ liệu. Một ngân hàng có dữ liệu nhưng gửi lại mô hình toàn cục không phải người chơi vô dụng, vì FedAvg trọng số theo số mẫu bị làm loãng; trường hợp này chưa chạy.
+- **Shapley Monte Carlo** (lấy mẫu hoán vị, 200 lần lặp mỗi mức) so với bản chính xác: sai số tuyệt đối trung bình 0,09 với 5 hoán vị, 0,03 với 50 và 0,01 với 500, tức 60 %, 20 % và 6 % của Shapley trung bình. Sai số lớn vì đóng góp biên ở đầu hoán vị (≈ 0,7) lớn hơn nhiều so với các vị trí sau (≈ 0,02). Với 5 ngân hàng, bản chính xác chỉ cần 32 liên minh, nên Monte Carlo chỉ có ích khi số ngân hàng lớn.
+- Kết quả: `results/e5_appendix_dummy.csv`, `results/e5_appendix_montecarlo.csv`.
+
+### Phụ lục: kiểm chứng tiên đề và xấp xỉ Monte Carlo cho Shapley (không train)
+
+`scripts/e5_appendix.py` tái sử dụng trực tiếp 32 giá trị liên minh trong `results/e5_coalitions.csv`.
+
+- **Kiểm chứng người chơi vô dụng (null-player check).** Thêm ngân hàng thứ 6 không đóng góp ($v(S \cup \{d\}) = v(S)$): Shapley của ngân hàng này bằng đúng `0` ở 5/5 seed cho mỗi $\alpha$ (15/15 ô), và giá trị Shapley của 5 ngân hàng gốc giữ nguyên tuyệt đối (`0,0`) ở 25/25 ô mỗi $\alpha$. Ngược lại, quy tắc chia đều vẫn cấp cho nó $1/6$ phần thưởng (trung bình `0,123` ở $\alpha = 0{,}1$, `0,130` ở $\alpha = 1$, và `0,134` ở $\alpha = 100$); chia theo kích thước cho `0` chỉ khi nó không có dữ liệu. Phép thử này xác nhận tính đúng đắn của cài đặt theo tiên đề Shapley, không thay thế cho kịch bản free-rider thực tế: một ngân hàng có dữ liệu ($n_d > 0$) nhưng gửi lại mô hình toàn cục vừa làm loãng cập nhật FedAvg trọng số theo số mẫu (khiến Shapley có thể âm), vừa vẫn nhận phần thưởng theo kích thước.
+- **Shapley Monte Carlo ngây thơ** (lấy mẫu hoán vị **có hoàn lại**, 200 lần lặp mỗi mức, lưới $M \in \{5, 10, 20, 50, 100, 500\}$) so với Shapley chính xác — sai số tuyệt đối trung bình (AUPRC) và theo % phần Shapley trung bình:
+
+| Số hoán vị ($M$) | $\alpha = 0{,}1$ | $\alpha = 1$ | $\alpha = 100$ |
+| :--- | :---: | :---: | :---: |
+| 5 | 0,0924 (62,7 %) | 0,0927 (59,4 %) | 0,0965 (60,0 %) |
+| 50 | 0,0301 (20,4 %) | 0,0304 (19,5 %) | 0,0325 (20,2 %) |
+| 500 | 0,0095 (6,4 %) | 0,0095 (6,1 %) | 0,0101 (6,3 %) |
+
+Phương sai lớn bắt nguồn từ đóng góp biên ở vị trí đầu hoán vị ($\approx 0{,}7$) cao hơn hẳn các vị trí sau ($\approx 0{,}02$). Ngay cả khi $M = 500$ vượt quá tổng số $5! = 120$ hoán vị, lấy mẫu có hoàn lại ngây thơ vẫn còn sai số ~6 % (giảm theo $O(1/\sqrt{M})$). Với 5 ngân hàng, bản chính xác chỉ cần 32 liên minh nên vượt trội hoàn toàn; khi mở rộng sang số ngân hàng $N$ lớn hơn, sai số tương đối của MC ngây thơ tăng theo $\sqrt{N/M}$, nên cần các biến thể giảm phương sai (như lấy mẫu phân tầng theo kích thước liên minh) thay vì MC ngây thơ.
+- Kết quả: `results/e5_appendix_dummy.csv`, `results/e5_appendix_montecarlo.csv`.
 
 ### Đóng góp biên âm
 
@@ -226,8 +251,13 @@ python src/run_e5.py --jobs 5
 python src/run_e6.py --smoke
 python src/run_e6.py
 python scripts/report_e5_e6.py
+python scripts/e5_appendix.py
+
+
+
 ```
 
 - `src/run_e5.py` đọc `configs/e5.yaml` (kế thừa `e1.yaml`), train 480 liên minh rồi ghi `results/e5_coalitions.csv`, `e5_bank_info.csv`, `e5_shapley.csv`, `e5_rules.csv`, `e5_summary.csv`. Liên minh đã xong được bỏ qua khi chạy lại; `--parts shapley rules` tính lại từ CSV, không train. Thời gian theo HANDOFF: khoảng 15 phút cho mỗi α với 5 tiến trình.
 - `src/run_e6.py` đọc `configs/e6.yaml` và `results/e3_v2_bank_gain.csv`, ghi `results/e6_participation.csv`, `e6_best_choice.csv`, `e6_bank_gain_mean.csv` và `figures/e6_participation.*`. Không train, vài giây.
 - `scripts/report_e5_e6.py` (mới) chỉ đọc CSV. Nó kiểm tra lại Shapley, v(N) so với E1 và số cặp k = 0 so với E3 v2, in mọi bảng phụ ở trên, rồi ghi `results/e5_decomposition.csv`, `e5_surplus.csv`, `e5_value_by_size.csv`, `e6_k0_by_eps.csv` và `figures/e5_shapley.*`.
+- `scripts/e5_appendix.py` đọc `results/e5_coalitions.csv` (không train), kiểm chứng người chơi vô dụng và sai số Shapley Monte Carlo rồi ghi `results/e5_appendix_dummy.csv`, `results/e5_appendix_montecarlo.csv`.
