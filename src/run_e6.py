@@ -9,11 +9,21 @@ gain_global lấy từ E3 v2: AUPRC test toàn cục của FedAvg (có DP) trừ
 c là một trong 3 dạng chi phí riêng tư trong privacy_cost.py, k là chi phí tối đa.
 Ngân hàng tham gia nếu có lựa chọn với U > 0; không tham gia thì U = 0.
 
+Tình huống free-rider (cần results/e5_shapley.csv, bỏ qua nếu chưa có): trong từng (alpha, seed),
+so lợi ích khi không DP (gain_global của FedAvg 100 vòng, mode "off") với đóng góp (Shapley của E5), mỗi thứ so với trung vị
+của 5 ngân hàng:
+  free_rider     lợi ích cao hơn trung vị, đóng góp thấp hơn trung vị  (được nhiều, góp ít)
+  under_rewarded đóng góp cao hơn trung vị, lợi ích thấp hơn trung vị  (góp nhiều, được ít)
+  other          còn lại
+Rồi xem mỗi nhóm có còn muốn tham gia khi ε và k đổi.
+
 Giả định (ghi vào LIMITATIONS.md):
 - gain_global(ε) đo khi CẢ 5 ngân hàng cùng dùng ε, nên đây là quyết định "vào liên minh 5
   ngân hàng hay không", không mô phỏng việc rời đi làm liên minh thay đổi (cần train lại).
 - c(ε) và k là giả định mô hình, không đo được từ dữ liệu: kết luận phải đúng với nhiều k, nhiều dạng c.
 - Lợi ích ở ε nhỏ là trong ngân sách 300 vòng, chưa hội tụ (xem LIMITATIONS.md).
+- Shapley của E5 tính cho FedAvg KHÔNG DP, nên nhóm free-rider được xác định khi không DP rồi giữ nguyên
+  cho mọi ε. Mỗi nhóm chỉ có vài cặp trong 25 cặp, nên chỉ đọc theo hướng, không kết luận số.
 """
 import argparse
 import sys
@@ -31,6 +41,7 @@ from config import load_config
 ROOT = Path(__file__).resolve().parents[1]
 COST = {"linear": pc.cost_linear, "log": pc.cost_log, "saturating": pc.cost_saturating}
 KEY = ["alpha", "seed", "bank_id"]
+GROUPS = ["free_rider", "under_rewarded", "other"]
 
 
 def options(cfg):
@@ -43,6 +54,42 @@ def options(cfg):
     g["eps"] = g["mode"].map(names)
     g["bank_id"] = g["bank_id"].astype(int)
     return g[KEY + ["eps", "gain_global"]]
+
+
+def free_rider_groups(opt, cfg):
+    """Gán nhóm cho từng (alpha, seed, bank_id); None nếu chưa có Shapley của E5."""
+    fr = cfg.get("free_rider", {})
+    path = ROOT / fr.get("shapley_source", "results/e5_shapley.csv")
+    if not path.exists():
+        print(f"\nChưa có {path.name}: bỏ qua tình huống free-rider (chạy E5 trước).")
+        return None
+    s = pd.read_csv(path)
+    s = s[s.variant == fr.get("variant", "min20")]
+    # lợi ích không DP lấy từ FedAvg 100 vòng (mode "off"), cùng cấu hình với E5 nơi tính Shapley
+    if not isinstance(fr.get("gain_mode", "off"), str):   # YAML đọc off không ngoặc thành False
+        raise ValueError('gain_mode phải viết trong ngoặc kép: "off"')
+    g = pd.read_csv(ROOT / cfg["source"])
+    g = g[(g["mode"].astype(str) == fr.get("gain_mode", "off")) & g.alpha.isin([float(x) for x in cfg["alphas"]])]
+    ref = g.assign(bank_id=g.bank_id.astype(int))[KEY + ["gain_global"]].rename(columns={"gain_global": "gain_nodp"})
+    if ref.empty:
+        raise RuntimeError("Không có dòng lợi ích không DP cho tình huống free-rider (kiểm tra gain_mode)")
+    d = ref.merge(s[KEY + ["shapley"]], on=KEY, how="left")
+    if d.shapley.isna().any():
+        raise RuntimeError("Thiếu Shapley cho một số (alpha, seed, bank_id); kiểm tra e5_shapley.csv")
+    med = d.groupby(["alpha", "seed"])[["gain_nodp", "shapley"]].transform("median")
+    d["group"] = np.select(
+        [(d.gain_nodp > med.gain_nodp) & (d.shapley < med.shapley),
+         (d.shapley > med.shapley) & (d.gain_nodp < med.gain_nodp)],
+        ["free_rider", "under_rewarded"], default="other")
+    rho = (d.assign(rg=d.groupby(["alpha", "seed"]).gain_nodp.rank(),
+                    rs=d.groupby(["alpha", "seed"]).shapley.rank())
+           .groupby(["alpha", "seed"]).apply(lambda x: x.rg.corr(x.rs), include_groups=False)
+           .groupby("alpha").mean())
+    print("\nTương quan hạng giữa lợi ích (không DP) và đóng góp (Shapley), trung bình theo seed:")
+    print(rho.round(2).to_string())
+    print("Số cặp (ngân hàng, seed) mỗi nhóm:")
+    print(d.groupby(["alpha", "group"]).size().unstack(fill_value=0).reindex(columns=GROUPS, fill_value=0))
+    return d[KEY + ["group", "gain_nodp", "shapley"]]
 
 
 def main():
@@ -67,13 +114,14 @@ def main():
     n_expected = len(cfg["alphas"]) * 5 * 5 * len(eps_all)
     if len(opt) != n_expected:
         raise RuntimeError(f"Dữ liệu lợi ích có {len(opt)} dòng, cần {n_expected}: thiếu ε hoặc seed.")
+    grp = free_rider_groups(opt, cfg)
 
     # lợi ích trung bình theo ngân hàng, chưa trừ chi phí
     bank = (opt.groupby(["alpha", "bank_id", "eps"]).gain_global
             .agg(mean_gain="mean", n_pos=lambda x: int((x > 0).sum()), n_seeds="count").reset_index())
     bank.to_csv(out / "e6_bank_gain_mean.csv", index=False)
 
-    part, best = [], []
+    part, best, frs = [], [], []
     for form, fn in COST.items():
         if form not in cfg["cost_forms"]:
             continue
@@ -91,6 +139,15 @@ def main():
                        "n_none": pairs - len(join)}
                 row |= {f"n_eps_{e:g}": int((join.eps == e).sum()) for e in eps_all}
                 best.append(row)
+                if grp is not None:
+                    g = grp[grp.alpha == al]
+                    tg = top.merge(g, on=KEY)
+                    for name in GROUPS:
+                        sub, n = tg[tg.group == name], int((g.group == name).sum())
+                        frs.append({"alpha": al, "cost_form": form, "k": k, "group": name, "n_pairs": n,
+                                    "n_join_best": int((sub.U > 0).sum()),
+                                    "n_join_nodp": int((da[np.isinf(da.eps)].merge(g, on=KEY)
+                                                        .query("group == @name").U > 0).sum())})
     part, best = pd.DataFrame(part), pd.DataFrame(best)
     part["eps_cap"] = best["eps_cap"] = pc.EPS_MAX
     part.to_csv(out / "e6_participation.csv", index=False)
@@ -100,7 +157,21 @@ def main():
         print(f"\nalpha = {al:g}: số cặp (ngân hàng, seed) tham gia khi chọn ε tốt nhất (tối đa {b.n_pairs.iloc[0]})")
         print(b.pivot(index="k", columns="cost_form", values="n_join").to_string())
 
-    # hình: tỉ lệ tham gia theo ε cố định, mỗi đường một k
+    if frs:
+        fr = pd.DataFrame(frs)
+        fr["eps_cap"] = pc.EPS_MAX
+        fr.to_csv(out / "e6_free_rider.csv", index=False)
+        kk = cfg["k_grid"][len(cfg["k_grid"]) // 2]
+        print(f"\nTình huống free-rider, k = {kk:g}: số cặp tham gia / số cặp của nhóm (chọn ε tốt nhất)")
+        t = fr[(fr.k == kk)].assign(v=lambda x: x.n_join_best.astype(str) + "/" + x.n_pairs.astype(str))
+        print(t.pivot(index=["alpha", "group"], columns="cost_form", values="v").to_string())
+        plot_groups(fr, fig_dir)
+
+    plot_eps(part, eps_all, fig_dir, cfg)
+    print("\nĐã ghi các file e6_*.csv và hình e6_*.png")
+
+
+def plot_eps(part, eps_all, fig_dir, cfg):
     forms = [f for f in COST if f in cfg["cost_forms"]]
     alphas = sorted(part.alpha.unique(), reverse=True)
     fig, ax = plt.subplots(len(alphas), len(forms), figsize=(4 * len(forms), 3.3 * len(alphas)),
@@ -123,7 +194,33 @@ def main():
     fig.tight_layout()
     fig.savefig(fig_dir / "e6_participation.png", dpi=150)
     fig.savefig(fig_dir / "e6_participation.pdf")
-    print("\nĐã ghi e6_participation.csv, e6_best_choice.csv, e6_bank_gain_mean.csv và hình e6_participation")
+    plt.close(fig)
+
+
+def plot_groups(fr, fig_dir):
+    forms = list(dict.fromkeys(fr.cost_form))
+    alphas = sorted(fr.alpha.unique(), reverse=True)
+    fig, ax = plt.subplots(len(alphas), len(forms), figsize=(4 * len(forms), 3.3 * len(alphas)),
+                           sharey=True, squeeze=False)
+    for i, al in enumerate(alphas):
+        for j, form in enumerate(forms):
+            for name in GROUPS:
+                d = fr[(fr.alpha == al) & (fr.cost_form == form) & (fr.group == name)].sort_values("k")
+                if d.n_pairs.iloc[0] == 0:
+                    continue
+                ax[i][j].plot(d.k, d.n_join_best / d.n_pairs, marker="o",
+                              label=f"{name} (n = {d.n_pairs.iloc[0]})")
+            ax[i][j].set_title(f"α = {al:g}, c = {form}")
+            ax[i][j].set_ylim(-0.02, 1.02)
+            if i == len(alphas) - 1:
+                ax[i][j].set_xlabel("k (chi phí riêng tư tối đa)")
+            if j == 0:
+                ax[i][j].set_ylabel("tỉ lệ còn tham gia")
+        ax[i][-1].legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(fig_dir / "e6_free_rider.png", dpi=150)
+    fig.savefig(fig_dir / "e6_free_rider.pdf")
+    plt.close(fig)
 
 
 if __name__ == "__main__":
