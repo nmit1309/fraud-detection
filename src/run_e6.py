@@ -9,8 +9,8 @@ gain_global lấy từ E3 v2: AUPRC test toàn cục của FedAvg (có DP) trừ
 c là một trong 3 dạng chi phí riêng tư trong privacy_cost.py, k là chi phí tối đa.
 Ngân hàng tham gia nếu có lựa chọn với U > 0; không tham gia thì U = 0.
 
-Tình huống free-rider (cần results/e5_shapley.csv, bỏ qua nếu chưa có): trong từng (alpha, seed),
-so lợi ích khi không DP (gain_global của FedAvg 100 vòng, mode "off") với đóng góp (Shapley của E5), mỗi thứ so với trung vị
+Tình huống free-rider (cần kết quả E5 trong results/, bỏ qua nếu chưa có): trong từng (alpha, seed),
+so lợi ích khi không DP (gain_global của FedAvg 100 vòng, mode "off") với đóng góp (mặc định leave-one-out v(N) − v(N∖{i}) từ e5_coalitions.csv; hoặc Shapley), mỗi thứ so với trung vị
 của 5 ngân hàng:
   free_rider     lợi ích cao hơn trung vị, đóng góp thấp hơn trung vị  (được nhiều, góp ít)
   under_rewarded đóng góp cao hơn trung vị, lợi ích thấp hơn trung vị  (góp nhiều, được ít)
@@ -22,7 +22,7 @@ Giả định (ghi vào LIMITATIONS.md):
   ngân hàng hay không", không mô phỏng việc rời đi làm liên minh thay đổi (cần train lại).
 - c(ε) và k là giả định mô hình, không đo được từ dữ liệu: kết luận phải đúng với nhiều k, nhiều dạng c.
 - Lợi ích ở ε nhỏ là trong ngân sách 300 vòng, chưa hội tụ (xem LIMITATIONS.md).
-- Shapley của E5 tính cho FedAvg KHÔNG DP, nên nhóm free-rider được xác định khi không DP rồi giữ nguyên
+- Đóng góp của E5 tính cho FedAvg KHÔNG DP, nên nhóm free-rider được xác định khi không DP rồi giữ nguyên
   cho mọi ε. Mỗi nhóm chỉ có vài cặp trong 25 cặp, nên chỉ đọc theo hướng, không kết luận số.
 """
 import argparse
@@ -56,16 +56,41 @@ def options(cfg):
     return g[KEY + ["eps", "gain_global"]]
 
 
-def free_rider_groups(opt, cfg):
-    """Gán nhóm cho từng (alpha, seed, bank_id); None nếu chưa có Shapley của E5."""
+def contributions(cfg):
+    """Đóng góp của từng (alpha, seed, bank_id) từ E5; (None, tên) nếu chưa có file."""
     fr = cfg.get("free_rider", {})
-    path = ROOT / fr.get("shapley_source", "results/e5_shapley.csv")
+    method = fr.get("contribution", "loo")
+    variant = fr.get("variant", "min20")
+    if method == "shapley":
+        path = ROOT / "results" / "e5_shapley.csv"
+        if not path.exists():
+            return None, method
+        s = pd.read_csv(path)
+        return s[s.variant == variant][KEY + ["shapley"]].rename(columns={"shapley": "contrib"}), method
+    if method != "loo":
+        raise ValueError('free_rider.contribution phải là "loo" hoặc "shapley"')
+    path = ROOT / "results" / "e5_coalitions.csv"
     if not path.exists():
-        print(f"\nChưa có {path.name}: bỏ qua tình huống free-rider (chạy E5 trước).")
+        return None, method
+    c = pd.read_csv(path, dtype={"banks": str}, keep_default_na=False)
+    c = c[c.variant == variant].assign(v=lambda x: pd.to_numeric(x.final_round_auprc))
+    rows = []
+    for (al, sd), g in c.groupby(["alpha", "seed"]):
+        v = {frozenset(int(x) for x in b.split("|")) if b else frozenset(): x for b, x in zip(g.banks, g.v)}
+        full = frozenset(range(5))
+        # đóng góp leave-one-out: v(cả 5) - v(bỏ ngân hàng i); đã loại phần "tự train" của i
+        rows += [{"alpha": al, "seed": sd, "bank_id": i, "contrib": v[full] - v[full - {i}]} for i in range(5)]
+    return pd.DataFrame(rows), method
+
+
+def free_rider_groups(opt, cfg):
+    """Gán nhóm cho từng (alpha, seed, bank_id); None nếu chưa có kết quả E5."""
+    fr = cfg.get("free_rider", {})
+    contrib, method = contributions(cfg)
+    if contrib is None:
+        print("\nChưa có kết quả E5: bỏ qua tình huống free-rider (chạy E5 trước).")
         return None
-    s = pd.read_csv(path)
-    s = s[s.variant == fr.get("variant", "min20")]
-    # lợi ích không DP lấy từ FedAvg 100 vòng (mode "off"), cùng cấu hình với E5 nơi tính Shapley
+    # lợi ích không DP lấy từ FedAvg 100 vòng (mode "off"), cùng cấu hình với E5
     if not isinstance(fr.get("gain_mode", "off"), str):   # YAML đọc off không ngoặc thành False
         raise ValueError('gain_mode phải viết trong ngoặc kép: "off"')
     g = pd.read_csv(ROOT / cfg["source"])
@@ -73,23 +98,40 @@ def free_rider_groups(opt, cfg):
     ref = g.assign(bank_id=g.bank_id.astype(int))[KEY + ["gain_global"]].rename(columns={"gain_global": "gain_nodp"})
     if ref.empty:
         raise RuntimeError("Không có dòng lợi ích không DP cho tình huống free-rider (kiểm tra gain_mode)")
-    d = ref.merge(s[KEY + ["shapley"]], on=KEY, how="left")
-    if d.shapley.isna().any():
-        raise RuntimeError("Thiếu Shapley cho một số (alpha, seed, bank_id); kiểm tra e5_shapley.csv")
-    med = d.groupby(["alpha", "seed"])[["gain_nodp", "shapley"]].transform("median")
+    d = ref.merge(contrib, on=KEY, how="left")
+    if d.contrib.isna().any():
+        raise RuntimeError("Thiếu đóng góp cho một số (alpha, seed, bank_id); kiểm tra kết quả E5")
+    med = d.groupby(["alpha", "seed"])[["gain_nodp", "contrib"]].transform("median")
     d["group"] = np.select(
-        [(d.gain_nodp > med.gain_nodp) & (d.shapley < med.shapley),
-         (d.shapley > med.shapley) & (d.gain_nodp < med.gain_nodp)],
+        [(d.gain_nodp > med.gain_nodp) & (d.contrib < med.contrib),
+         (d.contrib > med.contrib) & (d.gain_nodp < med.gain_nodp)],
         ["free_rider", "under_rewarded"], default="other")
     rho = (d.assign(rg=d.groupby(["alpha", "seed"]).gain_nodp.rank(),
-                    rs=d.groupby(["alpha", "seed"]).shapley.rank())
+                    rs=d.groupby(["alpha", "seed"]).contrib.rank())
            .groupby(["alpha", "seed"]).apply(lambda x: x.rg.corr(x.rs), include_groups=False)
            .groupby("alpha").mean())
-    print("\nTương quan hạng giữa lợi ích (không DP) và đóng góp (Shapley), trung bình theo seed:")
+    print(f"\nĐóng góp = {method}. Tương quan hạng giữa lợi ích (không DP) và đóng góp, trung bình theo seed:")
     print(rho.round(2).to_string())
     print("Số cặp (ngân hàng, seed) mỗi nhóm:")
     print(d.groupby(["alpha", "group"]).size().unstack(fill_value=0).reindex(columns=GROUPS, fill_value=0))
-    return d[KEY + ["group", "gain_nodp", "shapley"]]
+    d["contribution_method"] = method
+    return d[KEY + ["group", "gain_nodp", "contrib", "contribution_method"]]
+
+
+def group_profile(grp, out):
+    """Đặc điểm trung bình của từng nhóm (kích thước, số ca gian lận, MLP local) → e6_free_rider_groups.csv."""
+    info = pd.read_csv(ROOT / "results" / "e5_bank_info.csv")[KEY + ["n_train", "n_fraud_train"]]
+    e2 = pd.read_csv(ROOT / "results" / "e2_bank_gain.csv")
+    e2 = e2[e2.variant == "min20"][KEY + ["local_auprc_global"]]
+    g = grp.merge(info, on=KEY).merge(e2, on=KEY)
+    prof = g.groupby(["alpha", "group"]).agg(
+        n_pairs=("bank_id", "size"), gain_nodp=("gain_nodp", "mean"), contribution=("contrib", "mean"),
+        median_n_fraud_train=("n_fraud_train", "median"), median_n_train=("n_train", "median"),
+        local_mlp_auprc=("local_auprc_global", "mean")).reset_index()
+    prof["contribution_method"] = grp.contribution_method.iloc[0]
+    prof.to_csv(out / "e6_free_rider_groups.csv", index=False)
+    print("\nĐặc điểm nhóm:")
+    print(prof.drop(columns="contribution_method").round(3).to_string(index=False))
 
 
 def main():
@@ -115,6 +157,8 @@ def main():
     if len(opt) != n_expected:
         raise RuntimeError(f"Dữ liệu lợi ích có {len(opt)} dòng, cần {n_expected}: thiếu ε hoặc seed.")
     grp = free_rider_groups(opt, cfg)
+    if grp is not None:
+        group_profile(grp, out)
 
     # lợi ích trung bình theo ngân hàng, chưa trừ chi phí
     bank = (opt.groupby(["alpha", "bank_id", "eps"]).gain_global
@@ -160,6 +204,7 @@ def main():
     if frs:
         fr = pd.DataFrame(frs)
         fr["eps_cap"] = pc.EPS_MAX
+        fr["contribution_method"] = grp.contribution_method.iloc[0]
         fr.to_csv(out / "e6_free_rider.csv", index=False)
         kk = cfg["k_grid"][len(cfg["k_grid"]) // 2]
         print(f"\nTình huống free-rider, k = {kk:g}: số cặp tham gia / số cặp của nhóm (chọn ε tốt nhất)")
