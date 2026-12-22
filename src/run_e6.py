@@ -272,7 +272,7 @@ def plot_groups(fr, fig_dir):
                 a.set_xlabel("k (chi phí riêng tư tối đa)", color=INK)
             if j == 0:
                 a.set_ylabel("Tỉ lệ còn tham gia", color=INK)
-        ax[i][-1].legend(frameon=False, fontsize=7.5, loc="lower left")
+        ax[i][-1].legend(frameon=False, fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5))
     fig.suptitle("E6: tỉ lệ tham gia theo nhóm free-rider khi chọn ε tối ưu (đóng góp = leave-one-out)",
                  fontsize=10.5, color=INK)
     fig.tight_layout()
