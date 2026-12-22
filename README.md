@@ -44,7 +44,9 @@ src/report_e1_sparkov.py, report_dataset2.py, scripts/mlp_epochs.py   bảng và
 docs/DATASET2_REPORT.md             kết quả dataset 2
 ```
 
-Các file trong `data/partitions/ulb/` và hình phân vùng do notebook 02 tạo theo cách chia **cũ** (trước khi tách test toàn cục). Mã thí nghiệm không dùng chúng.
+Các file trong `data/partitions/ulb/` do notebook 02 tạo theo cách chia **cũ** (seed 42, trước khi tách test toàn cục). Mã thí nghiệm không dùng chúng.
+
+Hình phân vùng cho bài (`figures/partition_label_dist_*`, `figures/partition_class_share_*`) vẽ theo cách chia **hiện tại** (`configs/e1.yaml`, seed 0, test toàn cục đã tách, bank_id 0–4) bằng `python scripts/plot_partitions.py`. Script đối chiếu số mẫu và số gian lận từng ngân hàng với `results/e1_per_bank.csv` (seed 0–4) và ghi `results/partition_bank_stats.csv`. Notebook 02 không còn lưu hình.
 
 ## Chạy lại
 ```bash
