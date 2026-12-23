@@ -16,6 +16,8 @@ gain_own (nếu file nguồn có): như gain_global nhưng trên test RIÊNG c�
 nhiễu (ít ca gian lận), không dùng để chia nhóm hay quyết định tham gia.
 c là một trong 3 dạng chi phí riêng tư trong privacy_cost.py, k là chi phí tối đa.
 Ngân hàng tham gia nếu có lựa chọn với U > 0; không tham gia thì U = 0.
+Lựa chọn ε tốt nhất của từng (alpha, seed, ngân hàng) ở mỗi (dạng chi phí, k) ghi vào e6_choice_pairs{hậu tố}.csv
+(participate = U > 0); đếm theo eps thì ra đúng các cột n_eps_* của e6_best_choice{hậu tố}.csv.
 
 Tình huống free-rider (cần kết quả E5 trong results/, bỏ qua nếu chưa có): trong từng (alpha, seed),
 so lợi ích khi không DP (gain_global của FedAvg 100 vòng, mode "off") với đóng góp (mặc định leave-one-out v(N) − v(N∖{i}) từ e5_coalitions.csv; hoặc Shapley), mỗi thứ so với trung vị
@@ -54,6 +56,10 @@ GROUPS = ["free_rider", "under_rewarded", "other"]
 # mốc local -> hậu tố của file nguồn (report_e3.COMPARATORS) và của file kết quả E6
 BASELINES = {"ep100": "", "earlystop": "_earlystop", "ep300": "_ep300", "xgb_local": "_xgb_local",
              "local_best": "_local_best", "e5_single": "_e5_single"}
+# tên hiển thị trên hình (mã "local_best" giữ nguyên trong tên file và CLI)
+BASELINE_LABEL = {"ep100": "MLP local 100 epoch", "earlystop": "MLP local dừng sớm (mốc cũ)",
+                  "ep300": "MLP local 300 epoch", "xgb_local": "XGBoost local",
+                  "local_best": "local chọn theo validation", "e5_single": "v({i}) của E5"}
 
 
 def with_suffix(path, suffix):
@@ -192,7 +198,7 @@ def main():
             .agg(mean_gain="mean", n_pos=lambda x: int((x > 0).sum()), n_seeds="count").reset_index())
     bank.to_csv(out / f"e6_bank_gain_mean{suffix}.csv", index=False)
 
-    part, best, frs = [], [], []
+    part, best, frs, choice = [], [], [], []
     for form, fn in COST.items():
         if form not in cfg["cost_forms"]:
             continue
@@ -205,6 +211,8 @@ def main():
                     part.append({"alpha": al, "cost_form": form, "k": k, "eps": e, "n_pairs": pairs,
                                  "n_join": int((de.U > 0).sum()), "mean_U": de.U.mean()})
                 top = da.loc[da.groupby(KEY[1:]).U.idxmax()]
+                choice.append(top[KEY + ["eps", "gain_global", "cost", "U"]].assign(
+                    cost_form=form, k=k, participate=top.U > 0))
                 join = top[top.U > 0]
                 row = {"alpha": al, "cost_form": form, "k": k, "n_pairs": pairs, "n_join": len(join),
                        "n_none": pairs - len(join)}
@@ -223,6 +231,12 @@ def main():
     part["eps_cap"] = best["eps_cap"] = pc.EPS_MAX
     part.to_csv(out / f"e6_participation{suffix}.csv", index=False)
     best.to_csv(out / f"e6_best_choice{suffix}.csv", index=False)
+    # lựa chọn ε tốt nhất của từng (alpha, seed, ngân hàng) ở mỗi (dạng chi phí, k); participate = U > 0.
+    # Đếm các dòng participate theo eps thì ra đúng các cột n_eps_* của e6_best_choice.csv.
+    choice = pd.concat(choice, ignore_index=True)[["alpha", "cost_form", "k", "seed", "bank_id", "eps",
+                                                   "gain_global", "cost", "U", "participate"]]
+    choice["eps_cap"] = pc.EPS_MAX
+    choice.to_csv(out / f"e6_choice_pairs{suffix}.csv", index=False)
 
     for al, b in best.groupby("alpha"):
         print(f"\nalpha = {al:g}: số cặp (ngân hàng, seed) tham gia khi chọn ε tốt nhất (tối đa {b.n_pairs.iloc[0]})")
@@ -237,40 +251,47 @@ def main():
         print(f"\nTình huống free-rider, k = {kk:g}: số cặp tham gia / số cặp của nhóm (chọn ε tốt nhất)")
         t = fr[(fr.k == kk)].assign(v=lambda x: x.n_join_best.astype(str) + "/" + x.n_pairs.astype(str))
         print(t.pivot(index=["alpha", "group"], columns="cost_form", values="v").to_string())
-        plot_groups(fr, fig_dir, suffix)
+        plot_groups(fr, fig_dir, suffix, BASELINE_LABEL[baseline])
         grp.to_csv(out / f"e6_free_rider_pairs{suffix}.csv", index=False)
 
-    plot_eps(part, eps_all, fig_dir, cfg, suffix)
+    plot_eps(part, eps_all, fig_dir, cfg, suffix, BASELINE_LABEL[baseline])
     print("\nĐã ghi các file e6_*.csv và hình e6_*.png")
 
 
-def plot_eps(part, eps_all, fig_dir, cfg, suffix=""):
+def plot_eps(part, eps_all, fig_dir, cfg, suffix="", baseline_label=""):
     forms = [f for f in COST if f in cfg["cost_forms"]]
     alphas = sorted(part.alpha.unique(), reverse=True)
-    fig, ax = plt.subplots(len(alphas), len(forms), figsize=(4 * len(forms), 3.3 * len(alphas)),
-                           sharey=True, squeeze=False)
+    form_label = {"linear": "tuyến tính", "log": "log", "saturating": "bão hòa"}
+    ks = sorted(part.k.unique())
+    shade = plt.get_cmap("viridis")(np.linspace(0.0, 0.85, len(ks)))   # k nhỏ: đậm, k lớn: nhạt
+    fig, ax = plt.subplots(len(alphas), len(forms), figsize=(3.6 * len(forms), 3.1 * len(alphas)),
+                           sharex=True, sharey=True, squeeze=False)
     xs = list(range(len(eps_all)))
     labels = [("∞" if np.isinf(e) else f"{e:g}") for e in eps_all]
     for i, al in enumerate(alphas):
         for j, form in enumerate(forms):
-            for k, dk in part[(part.alpha == al) & (part.cost_form == form)].groupby("k"):
+            a = ax[i][j]
+            for c, (k, dk) in zip(shade, part[(part.alpha == al) & (part.cost_form == form)].groupby("k")):
                 dk = dk.sort_values("eps")
-                ax[i][j].plot(xs, dk.n_join / dk.n_pairs, marker="o", label=f"k = {k:g}")
-            ax[i][j].set_title(f"α = {al:g}, c = {form}")
-            ax[i][j].set_xticks(xs, labels)
-            ax[i][j].set_ylim(-0.02, 1.02)
+                a.plot(xs, dk.n_join / dk.n_pairs, color=c, marker="o", ms=4, lw=1.5, label=f"k = {k:g}")
+            style(a)
+            a.set_title(f"α = {al:g}, c = {form_label.get(form, form)}", fontsize=10, color=INK)
+            a.set_xticks(xs, labels)
+            a.set_ylim(-0.04, 1.06)
             if i == len(alphas) - 1:
-                ax[i][j].set_xlabel("ε (∞ = không DP)")
+                a.set_xlabel("ε (∞ = không DP)", color=INK)
             if j == 0:
-                ax[i][j].set_ylabel("tỉ lệ cặp (ngân hàng, seed) có U > 0")
-    ax[0][-1].legend(fontsize=8)
+                a.set_ylabel("Tỉ lệ cặp có U > 0", color=INK)
+        ax[i][-1].legend(frameon=False, fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5))
+    fig.suptitle("E6: tỉ lệ cặp (ngân hàng, seed) muốn tham gia ở từng mức ε"
+                 + (f"\nmốc local: {baseline_label}" if baseline_label else ""), fontsize=10.5, color=INK)
     fig.tight_layout()
-    fig.savefig(fig_dir / f"e6_participation{suffix}.png", dpi=150)
-    fig.savefig(fig_dir / f"e6_participation{suffix}.pdf")
+    for ext in ("pdf", "png"):
+        fig.savefig(fig_dir / f"e6_participation{suffix}.{ext}", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
-def plot_groups(fr, fig_dir, suffix=""):
+def plot_groups(fr, fig_dir, suffix="", baseline_label=""):
     forms = list(dict.fromkeys(fr.cost_form))
     alphas = sorted(fr.alpha.unique(), reverse=True)
     form_label = {"linear": "tuyến tính", "log": "log", "saturating": "bão hòa"}
@@ -300,8 +321,8 @@ def plot_groups(fr, fig_dir, suffix=""):
             if j == 0:
                 a.set_ylabel("Tỉ lệ còn tham gia", color=INK)
         ax[i][-1].legend(frameon=False, fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5))
-    fig.suptitle("E6: tỉ lệ tham gia theo nhóm free-rider khi chọn ε tối ưu (đóng góp = leave-one-out)",
-                 fontsize=10.5, color=INK)
+    fig.suptitle("E6: tỉ lệ tham gia theo nhóm free-rider khi chọn ε tối ưu (đóng góp = leave-one-out)"
+                 + (f"\nmốc local: {baseline_label}" if baseline_label else ""), fontsize=10.5, color=INK)
     fig.tight_layout()
     for ext in ("pdf", "png"):
         fig.savefig(fig_dir / f"e6_free_rider{suffix}.{ext}", dpi=200, bbox_inches="tight")
