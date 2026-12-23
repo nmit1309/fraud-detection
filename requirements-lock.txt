@@ -1,0 +1,20 @@
+# Phiên bản đúng như máy đã chạy mọi kết quả trong results/ (Windows 11, CPU, Python 3.11.9).
+# Cài: pip install -r requirements-lock.txt
+# torch bản CPU: pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+# jupyter không cài trên máy này; nbconvert đủ để chạy lại notebook.
+torch==2.14.1
+opacus==1.6.0
+numpy==2.2.6
+pandas==2.3.3
+pyarrow==25.0.1
+scipy==1.17.0
+scikit-learn==1.8.0
+matplotlib==3.10.7
+seaborn==0.13.2
+nbconvert==7.18.0
+xgboost==3.2.0
+flwr[simulation]==1.46.0
+ray==2.56.0
+pyyaml==6.0.3
+pytest==9.1.1
+joblib==1.5.3
