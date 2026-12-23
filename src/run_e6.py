@@ -45,6 +45,7 @@ import pandas as pd
 
 import privacy_cost as pc
 from config import load_config
+from report_e2 import INK, MUTED, style
 
 ROOT = Path(__file__).resolve().parents[1]
 COST = {"linear": pc.cost_linear, "log": pc.cost_log, "saturating": pc.cost_saturating}
@@ -272,26 +273,38 @@ def plot_eps(part, eps_all, fig_dir, cfg, suffix=""):
 def plot_groups(fr, fig_dir, suffix=""):
     forms = list(dict.fromkeys(fr.cost_form))
     alphas = sorted(fr.alpha.unique(), reverse=True)
-    fig, ax = plt.subplots(len(alphas), len(forms), figsize=(4 * len(forms), 3.3 * len(alphas)),
-                           sharey=True, squeeze=False)
+    form_label = {"linear": "tuyến tính", "log": "log", "saturating": "bão hòa"}
+    grp_style = {
+        "free_rider": ("free-rider", "#f47230", "o", "-"),
+        "under_rewarded": ("đóng góp cao, lợi ích thấp", "#257de0", "s", "-"),
+        "other": ("khác", MUTED, "^", "--"),
+    }
+    fig, ax = plt.subplots(len(alphas), len(forms), figsize=(3.6 * len(forms), 3.1 * len(alphas)),
+                           sharex=True, sharey=True, squeeze=False)
     for i, al in enumerate(alphas):
         for j, form in enumerate(forms):
+            a = ax[i][j]
             for name in GROUPS:
                 d = fr[(fr.alpha == al) & (fr.cost_form == form) & (fr.group == name)].sort_values("k")
-                if d.n_pairs.iloc[0] == 0:
+                if d.empty or d.n_pairs.iloc[0] == 0:
                     continue
-                ax[i][j].plot(d.k, d.n_join_best / d.n_pairs, marker="o",
-                              label=f"{name} (n = {d.n_pairs.iloc[0]})")
-            ax[i][j].set_title(f"α = {al:g}, c = {form}")
-            ax[i][j].set_ylim(-0.02, 1.02)
+                lab, color, marker, ls = grp_style[name]
+                a.plot(d.k, d.n_join_best / d.n_pairs, color=color, marker=marker, ms=5,
+                       lw=1.8 if name != "other" else 1.2, ls=ls,
+                       label=f"{lab} (n = {int(d.n_pairs.iloc[0])})")
+            style(a)
+            a.set_title(f"α = {al:g}, c = {form_label.get(form, form)}", fontsize=10, color=INK)
+            a.set_ylim(-0.04, 1.06)
             if i == len(alphas) - 1:
-                ax[i][j].set_xlabel("k (chi phí riêng tư tối đa)")
+                a.set_xlabel("k (chi phí riêng tư tối đa)", color=INK)
             if j == 0:
-                ax[i][j].set_ylabel("tỉ lệ còn tham gia")
-        ax[i][-1].legend(fontsize=7)
+                a.set_ylabel("Tỉ lệ còn tham gia", color=INK)
+        ax[i][-1].legend(frameon=False, fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5))
+    fig.suptitle("E6: tỉ lệ tham gia theo nhóm free-rider khi chọn ε tối ưu (đóng góp = leave-one-out)",
+                 fontsize=10.5, color=INK)
     fig.tight_layout()
-    fig.savefig(fig_dir / f"e6_free_rider{suffix}.png", dpi=150)
-    fig.savefig(fig_dir / f"e6_free_rider{suffix}.pdf")
+    for ext in ("pdf", "png"):
+        fig.savefig(fig_dir / f"e6_free_rider{suffix}.{ext}", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
