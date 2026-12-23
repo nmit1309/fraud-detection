@@ -9,8 +9,8 @@ Nguồn v({i}):
   - không có: dùng trung bình đã công bố trong results/e5_value_by_size.csv (size = 1) của nhánh E5:
     0,728 (alpha 100), 0,685 (alpha 1), 0,670 (alpha 0,1).
 
-    python scripts/check_local_vs_e5.py [--e5 PATH_TO_e5_coalitions.csv]
-Ghi results/local_mlp_vs_e5.csv.
+    python scripts/check_local_vs_e5.py [--e5 PATH_TO_e5_coalitions.csv] [--version ep100_adamreset]
+Ghi results/local_mlp_vs_e5.csv (bản ep100) hoặc results/local_mlp_{version}_vs_e5.csv.
 """
 import argparse
 import sys
@@ -31,8 +31,9 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--e5", default=str(ROOT / "results" / "e5_coalitions.csv"))
+    ap.add_argument("--version", default="ep100", help="bản MLP local (src/local_baseline.py)")
     a = ap.parse_args()
-    loc = lb.runs("ulb", "ep100", "min20")[["alpha", "seed", "bank", "auprc"]]
+    loc = lb.runs("ulb", a.version, "min20")[["alpha", "seed", "bank", "auprc"]]
     loc = loc.rename(columns={"bank": "bank_id", "auprc": "local_ep100"})
     loc["bank_id"] = loc.bank_id.astype(int)
     rows, pairs = [], None
@@ -58,7 +59,9 @@ def main():
         row["ok"] = abs(row["diff_mean"]) <= TOL
         rows.append(row)
     t = pd.DataFrame(rows)
-    t.to_csv(ROOT / "results" / "local_mlp_vs_e5.csv", index=False)
+    out = ROOT / "results" / ("local_mlp_vs_e5.csv" if a.version == "ep100" else f"local_mlp_{a.version}_vs_e5.csv")
+    t.to_csv(out, index=False)
+    print("Bản:", a.version, "->", out.name)
     print(t.round(4).to_string(index=False))
     if not t.ok.all():
         raise SystemExit(f"DỪNG: lệch trung bình > {TOL} ở alpha {t[~t.ok].alpha.tolist()}")

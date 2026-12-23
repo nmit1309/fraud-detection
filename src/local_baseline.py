@@ -5,6 +5,7 @@ Bản chính (từ 23/12/2026) = "ep100": đủ 100 epoch, lấy epoch cuối, k
   ep300      độ nhạy, 300 epoch, chỉ min20: cho các so sánh với FedAvg 300 vòng (E3, E6, Sparkov).
   earlystop  bản cũ, dừng sớm theo AUPRC val (patience 5; trần 30 ở ULB, 100 ở Sparkov): phụ lục.
              Ở ULB, 5/50 ô min20 (alpha 1 và 0.1) dừng ở epoch 6 với epoch tốt nhất = 1, AUPRC 0.001–0.015.
+  ep100_adamreset  chỉ ULB min20, CHẨN ĐOÁN: như ep100 nhưng Adam mới mỗi epoch (như FedAvg); không phải mốc.
   earlystop_cap30  chỉ Sparkov: dừng sớm, trần 30 (phụ lục cũ của DATASET2_REPORT).
 Xem LIMITATIONS.md về việc quy tắc ep100 được chọn sau khi đã thấy lỗi dừng sớm và số E5.
 """
@@ -16,12 +17,13 @@ RES = ROOT / "results"
 MAIN = "ep100"
 FILES = {
     "ulb": {"ep100": "e1_local_ep100_runs.csv", "ep300": "e1_local_ep300_runs.csv",
-            "earlystop": "e1_runs.csv"},
+            "earlystop": "e1_runs.csv", "ep100_adamreset": "e1_local_ep100_adamreset_runs.csv"},
     "sparkov": {"ep100": "e1_sparkov_local_ep100_runs.csv", "ep300": "e1_sparkov_local_ep300_runs.csv",
                 "earlystop": "e1_sparkov_ep100_runs.csv", "earlystop_cap30": "e1_sparkov_runs.csv"},
 }
 LABEL = {"ep100": "MLP local 100 epoch (chính)", "ep300": "MLP local 300 epoch (độ nhạy)",
-         "earlystop": "MLP local dừng sớm (phụ lục)", "earlystop_cap30": "MLP local dừng sớm, trần 30"}
+         "earlystop": "MLP local dừng sớm (phụ lục)", "earlystop_cap30": "MLP local dừng sớm, trần 30",
+         "ep100_adamreset": "MLP local 100 epoch, reset Adam mỗi epoch (chẩn đoán)"}
 
 
 def path(dataset: str = "ulb", version: str = MAIN, res=RES):
