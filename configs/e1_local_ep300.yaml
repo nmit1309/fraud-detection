@@ -1,0 +1,15 @@
+# MLP local-only, ĐỘ NHẠY: 300 epoch, lấy epoch cuối, không dừng sớm. Chỉ dùng cho các so sánh với
+# FedAvg 300 vòng (E3 v2, E6, Sparkov). Bản chính là e1_local_ep100.yaml. Chỉ min20.
+# Chạy:  python src/run_e1.py --config configs/e1_local_ep300.yaml [--smoke] --jobs 15
+inherit: e1_local_ep100.yaml
+experiment: e1_local_ep300
+
+grid:
+  variants: [min20]
+
+baselines:
+  mlp: {epochs: 300}
+
+smoke:
+  baselines:
+    mlp: {epochs: 2}

@@ -5,7 +5,8 @@
     python src/run_e2.py --parts gain --jobs 8   # chỉ một phần
 
 Phần:
-  gain     chạy lại FedAvg + MLP local của E1 (kiểm tra trùng E1), ghi e2_bank_gain.csv,
+  gain     chạy lại FedAvg của E1 + MLP local (bản trong parts.gain.local_config, mặc định bản chính
+           100 epoch) và kiểm tra trùng file kết quả của chúng, ghi e2_bank_gain.csv (hoặc parts.gain.out),
            e2_drift.csv và e2_fedavg_repro_check.csv
   sweep    FedProx với từng mu tại một ô, chọn mu theo AUPRC val gộp ở vòng cuối,
            ghi e2_fedprox_mu_sweep.csv
@@ -82,14 +83,17 @@ def job_gain(run_cfg, mlp_params):
     return {"gain": rows, "drift": drift_rows(fed, "fedavg"), "history": fed["history"]}
 
 
-def finish_gain(results, out, smoke):
-    """Ghép kết quả, đối chiếu với E1 rồi ghi e2_bank_gain.csv và e2_fedavg_repro_check.csv."""
+def finish_gain(results, out, smoke, local_name="e1", gain_name="e2_bank_gain"):
+    """Ghép kết quả, đối chiếu với E1 (FedAvg) và với {local_name}_*.csv (MLP local) rồi ghi
+    {gain_name}.csv và e2_fedavg_repro_check.csv."""
     g = pd.DataFrame([r for res in results for r in res["gain"]])
     hist = pd.DataFrame([h for res in results for h in res["history"]])
     if not smoke:  # chạy thật: số chạy lại phải trùng E1, rồi lấy đúng số trong file E1
-        e1 = pd.read_csv(ROOT / "results" / "e1_runs.csv").set_index("run_id")["auprc"]
-        e1b = pd.read_csv(ROOT / "results" / "e1_per_bank.csv").set_index(["run_id", "bank_id"])
-        e1b = e1b["auprc"]
+        names = ["e1"] + ([local_name] if local_name != "e1" else [])
+        e1 = pd.concat([pd.read_csv(ROOT / "results" / f"{n}_runs.csv") for n in names])
+        e1 = e1.set_index("run_id")["auprc"]
+        e1b = pd.concat([pd.read_csv(ROOT / "results" / f"{n}_per_bank.csv") for n in names])
+        e1b = e1b.set_index(["run_id", "bank_id"])["auprc"]
         ref = pd.DataFrame({
             "fedavg_auprc_global": g.fedavg_run_id.map(e1),
             "local_auprc_global": g.local_run_id.map(e1),
@@ -99,7 +103,7 @@ def finish_gain(results, out, smoke):
         miss = ref.isna() & g[ref.columns].notna()
         print("Chênh lệch lớn nhất so với E1:\n" + diff.to_string())
         if miss.any().any() or (diff > 1e-9).any():
-            raise SystemExit("Chạy lại không trùng E1: dừng, không ghi e2_bank_gain.csv")
+            raise SystemExit(f"Chạy lại không trùng {names}: dừng, không ghi {gain_name}.csv")
         g[ref.columns] = ref
         e1h = pd.read_csv(ROOT / "results" / "e1_history.csv")
         m = hist.merge(e1h, on=["run_id", "round"], suffixes=("", "_e1"))
@@ -115,8 +119,8 @@ def finish_gain(results, out, smoke):
     g["gain_own"] = g.fedavg_auprc_own - g.local_auprc_own
     g = g[GAIN_COLUMNS].sort_values(["variant", "alpha", "seed", "bank_id"],
                                     ascending=[True, False, True, True])
-    g.to_csv(out / "e2_bank_gain.csv", index=False)
-    print("Đã lưu:", out / "e2_bank_gain.csv")
+    g.to_csv(out / f"{gain_name}.csv", index=False)
+    print("Đã lưu:", out / f"{gain_name}.csv")
 
 
 def job_fl(run_cfg):
@@ -211,10 +215,15 @@ def main():
     for part in a.parts or list(parts):
         print(f"\n=== {part} ===", flush=True)
         if part == "gain":
-            results = []
+            results, pg = [], parts["gain"] or {}
+            # tham số MLP local và tên file đối chiếu lấy từ config của bản local (mặc định e1.yaml)
+            lcfg = (load_config(ROOT / "configs" / pg["local_config"], a.smoke)
+                    if pg.get("local_config") else cfg)
+            local_name = lcfg["experiment"]
+            print(f"MLP local: {local_name}, {lcfg['baselines']['mlp']}")
             jobs = [(f"gain alpha={al:g} {v} seed={sd}", "gain",
                      {**run, "alpha": float(al), "variant": v, "seed": sd},
-                     (cfg["baselines"]["mlp"],))
+                     (lcfg["baselines"]["mlp"],))
                     for al, v, sd in product(grid["alphas"], grid["variants"], grid["seeds"])]
 
             def done(res):
@@ -222,7 +231,7 @@ def main():
                 upsert(out / "e2_drift.csv", res["drift"], DRIFT_COLUMNS)
 
             run_jobs(jobs, a.jobs, done)
-            finish_gain(results, out, a.smoke)
+            finish_gain(results, out, a.smoke, local_name, pg.get("out", "e2_bank_gain"))
         elif part == "sweep":
             p, results = parts["sweep"], []
             jobs = [(f"sweep mu={mu:g}", "fl",

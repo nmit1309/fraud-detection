@@ -25,7 +25,10 @@ def predict_mlp(model, x) -> np.ndarray:
         return torch.sigmoid(model(torch.as_tensor(x, dtype=torch.float32))).numpy()
 
 
-def _train_mlp(xtr, ytr, xv, yv, seed, epochs, lr, batch, patience):
+def _train_mlp(xtr, ytr, xv, yv, seed, epochs, lr, batch, patience, reset_optimizer=False):
+    """reset_optimizer=True: tạo Adam mới đầu mỗi epoch (moment và bộ đếm bước về 0), như FedAvg tạo
+    optimizer mới mỗi vòng. Chỉ để chẩn đoán (configs/e1_local_ep100_adamreset.yaml). Không ghi khoá
+    này vào config thì mã băm run_id cũ không đổi."""
     torch.manual_seed(seed)
     model = MLP(xtr.shape[1])
     opt = torch.optim.Adam(model.parameters(), lr=lr)
@@ -35,6 +38,8 @@ def _train_mlp(xtr, ytr, xv, yv, seed, epochs, lr, batch, patience):
     model.epochs_run, model.best_epoch = 0, None  # chỉ để chẩn đoán, không vào kết quả
     for ep in range(1, epochs + 1):
         model.epochs_run = ep
+        if reset_optimizer and ep > 1:
+            opt = torch.optim.Adam(model.parameters(), lr=lr)
         model.train()
         for idx in torch.randperm(len(x)).split(batch):
             opt.zero_grad()
