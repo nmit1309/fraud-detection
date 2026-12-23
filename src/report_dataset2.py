@@ -9,7 +9,9 @@ Ghi:
   results/dataset2_gain_counts.csv       số cặp (ngân hàng, seed) có gain_global > 0 ở mỗi mode
   results/dataset2_clip_noise.csv        chi phí cắt (off300 − clip_only) và nhiễu (clip_only − ε),
                                          hiệu cặp theo seed, CI 95 % t (4 bậc tự do)
-  results/dataset2_fl_vs_local.csv      Sparkov: FedAvg − MLP local (trần 100). Mốc FL chính = FedAvg off
+  results/dataset2_fl_vs_local.csv      Sparkov: FedAvg − mốc local (MLP local 100 epoch = chính; 300 epoch,
+                                         dừng sớm, XGBoost local, logreg local), lấy từ report_fl_vs_local.py
+                                         (CI t theo cặp seed, p, p Holm qua 3 alpha). Mốc FL chính = FedAvg off
                                          300 vòng (FedAvg 100 vòng chưa hội tụ); FedAvg 100 vòng (E1) ở phụ lục
   results/dataset2_clip_vs_off.csv      clip_only − off 300 vòng theo seed (cả hai dataset)
   results/dataset2_clip_frac.csv        tỉ lệ gradient mẫu gian lận/hợp lệ bị cắt ở vòng 1, 100, 300
@@ -27,12 +29,14 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
+import local_baseline as lb  # noqa: E402
 from data import ROOT  # noqa: E402
+from report_fl_vs_local import table as fl_vs_local_table  # noqa: E402
 from report_e2 import INK, MUTED, style  # noqa: E402
 
 RES, FIG = ROOT / "results", ROOT / "figures"
-# (tiền tố E3, file mốc MLP local): Sparkov dùng MLP trần 100 epoch (configs/e1_sparkov_ep100.yaml)
-DATASETS = {"ULB": ("e3_v2", "e1_runs.csv"), "Sparkov": ("e3_sparkov", "e1_sparkov_ep100_runs.csv")}
+# (tiền tố E3, dataset của mốc MLP local): mốc = MLP local bản chính, 100 epoch cố định (src/local_baseline.py)
+DATASETS = {"ULB": ("e3_v2", "ulb"), "Sparkov": ("e3_sparkov", "sparkov")}
 # hai slot đầu của bảng màu phân loại đã kiểm định (dataviz); marker khác nhau để không chỉ dựa vào màu
 STYLE = {"ULB": ("#257de0", "o"), "Sparkov": ("#f47230", "s")}
 EPS = ["8", "4", "2", "1"]
@@ -56,8 +60,7 @@ def eps_table():
     for ds, (p, e1) in DATASETS.items():
         sm = pd.read_csv(RES / f"{p}_summary.csv", dtype={"mode": str})
         sm = sm[sm.alpha.isin(ALPHAS) & sm["mode"].isin(MODES)]
-        loc = pd.read_csv(RES / e1)  # chỉ dùng MLP local: main_runs không cần
-        loc = loc[(loc.setting == "local") & (loc.model == "mlp") & (loc.variant == "min20")]
+        loc = lb.runs(e1, lb.MAIN, "min20")
         loc = loc.groupby(["alpha", "seed"]).auprc.mean().groupby("alpha").mean()
         for r in sm.itertuples():
             rows.append({"dataset": ds, "alpha": r.alpha, "mode": r.mode, "n_runs": r.n_runs,
@@ -128,29 +131,10 @@ def clip_noise():
 
 
 def fl_vs_local_sparkov():
-    """Sparkov: FedAvg − MLP local trần 100 (min20), như E2/E3: hiệu cặp theo seed (FedAvg − trung bình
-    5 ngân hàng), CI t 95 %; gain_global mỗi (ngân hàng, seed). Mốc FL: off 300 vòng (chính), E1 100 vòng."""
-    runs = pd.read_csv(RES / "e3_sparkov_runs.csv")
-    off300 = runs[(runs.dp == False) & (runs.rounds == 300) & runs.max_grad_norm.isna()]  # noqa: E712
-    e1 = pd.read_csv(RES / "e1_sparkov_runs.csv")
-    off100 = e1[(e1.setting == "fedavg") & (e1.variant == "min20")]
-    loc = pd.read_csv(RES / "e1_sparkov_ep100_runs.csv")
-    loc = loc[(loc.setting == "local") & (loc.model == "mlp") & (loc.variant == "min20")]
-    rows = []
-    for label, fl in (("off 300 vòng (chính)", off300), ("E1 100 vòng (phụ lục)", off100)):
-        f = fl.set_index(["alpha", "seed"]).auprc
-        for al in (100.0, 1.0, 0.1):
-            g = loc[loc.alpha == al]
-            per_seed = g.groupby("seed").auprc.mean()
-            fa = f.loc[al].reindex(per_seed.index)
-            m, lo, hi = t_ci(fa - per_seed)
-            gain = fa.reindex(g.seed).to_numpy() - g.auprc.to_numpy()
-            rows.append({"fl": label, "alpha": al, "fedavg": fa.mean(), "fedavg_std": fa.std(),
-                         "local_mlp": per_seed.mean(), "diff": m, "ci_low": lo, "ci_high": hi,
-                         "seeds_won": int((fa > per_seed).sum()), "n_gain_global_pos": int((gain > 0).sum()),
-                         "n_pairs": len(gain), "min_gain_global": gain.min(),
-                         "median_gain_global": float(np.median(gain))})
-    return pd.DataFrame(rows)
+    """Sparkov: FedAvg − các mốc local (min20), như E2/E3: hiệu cặp theo seed (FedAvg − trung bình 5 ngân
+    hàng), CI t 95 %, p và p Holm qua 3 alpha; gain_global mỗi (ngân hàng, seed). Xem report_fl_vs_local.py."""
+    t = fl_vs_local_table()
+    return t[t.dataset == "sparkov"].drop(columns="dataset")
 
 
 def modes_of(p):
@@ -253,7 +237,7 @@ def main():
     by_round_figure()
     fv = fl_vs_local_sparkov()
     fv.to_csv(RES / "dataset2_fl_vs_local.csv", index=False)
-    print("\nSparkov: FedAvg − MLP local (trần 100)\n" + fv.round(4).to_string(index=False))
+    print("\nSparkov: FedAvg − mốc local\n" + fv.round(4).to_string(index=False))
     d = alpha100_diag()
     d.to_csv(RES / "e3_sparkov_alpha100_diag.csv", index=False)
     print("\nChẩn đoán alpha = 100, off 300 vòng\n" + d.round(4).to_string(index=False))

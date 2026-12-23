@@ -1,0 +1,15 @@
+# Sparkov: MLP local-only, ĐỘ NHẠY: 300 epoch, lấy epoch cuối (so với FedAvg off 300 vòng và E3 Sparkov).
+# Chỉ min20. Bản chính: e1_sparkov_local_ep100.yaml.
+# Chạy:  python src/run_e1.py --config configs/e1_sparkov_local_ep300.yaml [--smoke] --jobs 15
+inherit: e1_sparkov_local_ep100.yaml
+experiment: e1_sparkov_local_ep300
+
+grid:
+  variants: [min20]
+
+baselines:
+  mlp: {epochs: 300}
+
+smoke:
+  baselines:
+    mlp: {epochs: 2}

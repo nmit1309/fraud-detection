@@ -121,8 +121,9 @@ def fedprox_mu():
     return float(sw.loc[sw.selected, "mu"].iloc[0])
 
 
-def bank_gain():
-    g = pd.read_csv(RES / "e2_bank_gain.csv")
+def bank_gain(suffix=""):
+    """suffix "" = mốc MLP local bản chính (100 epoch); "_earlystop" = bản dừng sớm cũ (phụ lục, chỉ bảng)."""
+    g = pd.read_csv(RES / f"e2_bank_gain{suffix}.csv")
     rows = []
     for (v, al), d in g.groupby(["variant", "alpha"], sort=False):
         own = d.dropna(subset=["gain_own"])
@@ -131,13 +132,16 @@ def bank_gain():
                      "min_gain_global": d.gain_global.min(),
                      "median_gain_global": d.gain_global.median(),
                      "mean_gain_global": d.gain_global.mean(),
+                     "n_gain_own_pos": int((own.gain_own > 0).sum()),
                      "n_own_defined": len(own),
                      "n_own_ci_above_0": int((own.gain_own_ci_low > 0).sum()),
                      "n_own_ci_below_0": int((own.gain_own_ci_high < 0).sum()),
                      "median_own_ci_width": (own.gain_own_ci_high - own.gain_own_ci_low).median()})
     s = pd.DataFrame(rows).sort_values(["variant", "alpha"], ascending=[True, False])
-    s.to_csv(RES / "e2_bank_gain_summary.csv", index=False)
-    print("\nLợi ích theo ngân hàng (25 cặp ngân hàng x seed mỗi ô)\n" + s.round(4).to_string(index=False))
+    s.to_csv(RES / f"e2_bank_gain_summary{suffix}.csv", index=False)
+    print(f"\nLợi ích theo ngân hàng{suffix} (25 cặp ngân hàng x seed mỗi ô)\n" + s.round(4).to_string(index=False))
+    if suffix:
+        return s
 
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
     for ax, v in zip(axes, VARIANTS):
@@ -164,10 +168,11 @@ def bank_gain():
 def seed_auprc() -> pd.DataFrame:
     """AUPRC test toàn cục (vòng cuối) mỗi (phương pháp, alpha, variant, seed).
 
-    local_mlp: trung bình 5 ngân hàng trong mỗi seed (như bảng E1)."""
+    local MLP (bản chính, 100 epoch) và local XGBoost: trung bình 5 ngân hàng trong mỗi seed (như bảng E1)."""
     e1 = main_runs(pd.read_csv(RES / "e1_runs.csv"))
     parts = [e1[e1.setting == "fedavg"].assign(method="FedAvg"),
-             e1[(e1.setting == "local") & (e1.model == "mlp")].assign(method="local MLP")]
+             e1[(e1.setting == "local") & (e1.model == "mlp")].assign(method="local MLP"),
+             e1[(e1.setting == "local") & (e1.model == "xgboost")].assign(method="local XGBoost")]
     if (RES / "e2_fedprox.csv").exists():
         parts.append(pd.read_csv(RES / "e2_fedprox.csv").assign(method="FedProx"))
     if (RES / "e2_runs.csv").exists():
@@ -179,7 +184,7 @@ def seed_auprc() -> pd.DataFrame:
 
 def main_table(sa: pd.DataFrame) -> dict:
     """Bảng alpha x phương pháp (mean ± std qua 5 seed) cho mỗi variant, kèm hiệu cặp theo seed."""
-    order = ["local MLP", "FedAvg", "FedProx", "FedAvg-uniform"]
+    order = ["local MLP", "local XGBoost", "FedAvg", "FedProx", "FedAvg-uniform"]
     out = {}
     for v in VARIANTS:
         d = sa[sa.variant == v]
@@ -190,6 +195,10 @@ def main_table(sa: pd.DataFrame) -> dict:
             row = {"alpha": al}
             for m in [m for m in order if m in x and x[m].notna().any()]:
                 row[m] = f"{x[m].mean():.4f} ± {x[m].std():.4f}"
+            for m in ("local MLP", "local XGBoost"):  # FedAvg − mốc local, hiệu cặp theo seed
+                dd = x["FedAvg"] - x[m]
+                row[f"FedAvg − {m} (cặp)"] = (f"{dd.mean():+.4f} ± {dd.std():.4f}, "
+                                              f"tốt hơn {int((dd > 0).sum())}/{len(dd)} seed")
             for m in ("FedProx", "FedAvg-uniform"):
                 if m in x and x[m].notna().all():
                     dd = x[m] - x["FedAvg"]
@@ -248,6 +257,8 @@ def main():
     convergence()
     drift()
     bank_gain()
+    if (RES / "e2_bank_gain_earlystop.csv").exists():
+        bank_gain("_earlystop")
     sweep_table()
     if (RES / "e2_fedprox_mu_sweep.csv").exists():
         drift_by_method()
