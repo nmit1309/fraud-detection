@@ -1,8 +1,11 @@
 # E6: ngân hàng có muốn tham gia FL hay không, tuỳ mức riêng tư ε và chi phí riêng tư.
 # KHÔNG train: dùng lợi ích đã đo ở E3 v2 (results/e3_v2_bank_gain.csv, cột gain_global).
-# Chạy:  python src/run_e6.py [--smoke]
+# Chạy:  python src/run_e6.py [--smoke] [--baseline earlystop|ep300|xgb_local|local_best|e5_single]
 experiment: e6
-source: results/e3_v2_bank_gain.csv
+source: results/e3_v2_bank_gain.csv   # mốc chính; mốc khác: results/e3_v2_bank_gain_{hậu tố}.csv
+# mốc local của gain_global (từ 23/12/2026): MLP local 100 epoch cố định, epoch cuối. Bản cũ (dừng sớm) là
+# --baseline earlystop, ghi e6_*_earlystop.csv. ε, k, dạng chi phí, eps_cap và quy tắc chia nhóm giữ nguyên.
+baseline: ep100
 alphas: [1, 0.1]
 eps: [0.5, 1, 2, 4, 8]
 no_dp_mode: off_same_cfg         # ε = ∞: FedAvg không DP, cùng cấu hình 300 vòng với E3
