@@ -18,6 +18,9 @@
 - Tiền xử lý không phụ thuộc dữ liệu (`preprocessing: fixed`).
 - `bank_id` đánh số 0–4 ở mọi nơi.
 - MLP tập trung lấy bản dừng sớm làm bản chính (`results/legacy/central_mlp_earlystop_e1_runs.csv`); bản 100 epoch để ở phụ lục.
+- Mốc MLP local (từ 23/12/2026): bản chính là **100 epoch cố định, lấy epoch cuối, không dùng val** (`src/local_baseline.py`, `MAIN = "ep100"`) ở mọi nơi (E2, E3, E6, Sparkov); 300 epoch là độ nhạy; dừng sớm (mốc cũ, 5 ô sụp) chỉ ở phụ lục. Nếu ep100 và ep300 cho kết luận khác nhau thì báo cả hai và dùng kết luận yếu hơn. LIMITATIONS ghi rõ quy tắc này được chọn SAU khi thấy lỗi dừng sớm và số E5, không viết là chọn mù.
+- Bảng chính của E1/E2/E3 luôn có XGBoost local. Mốc chọn MLP ep100 hoặc XGBoost theo val của chính ngân hàng gọi là **"local chọn theo validation"** (không dùng "local tốt nhất": ở ULB nó kém XGBoost local ở α = 100 và 1); mã `local_best` trong tên file, cột, run_id giữ nguyên.
+- Kết luận chính chỉ là: FedAvg cải thiện so với MLP local cùng kiến trúc; ở phần lớn thiết lập, chưa chứng minh được lợi thế so với mô hình local tốt nhất. So với XGBoost local luôn báo hiệu, CI, p gốc và p Holm (qua 3 α). Không viết "dữ liệu càng lệch thì FL càng có ích".
 - Chỉ số chính là AUPRC trên test toàn cục. AUPRC theo ngân hàng là số phụ, luôn đi kèm CI bootstrap.
 - Engine chính là `loop`; `flower` phải cho kết quả trùng (có test).
 - Giữ nguyên schema CSV trong `src/records.py`. Dữ liệu thêm thì ghi vào file riêng, như `e2_drift.csv`.
@@ -33,7 +36,9 @@
 - Không push vào nhánh của người khác.
 - Commit kết quả trong `results/`. Không commit `checkpoints/`.
 
-## Trạng thái (18/12/2026)
+## Trạng thái (24/12/2026)
+- **Đổi mốc local (23–24/12/2026), chưa merge:** nhánh `fix/local-baseline` (mốc ep100, ep300, local chọn theo validation, sửa báo cáo E2/E3/Sparkov và LIMITATIONS) và `fix/e6-local-baseline` (tách từ `origin/feat/paper-figures-tables` của Hùng, đưa `fix/local-baseline` vào; E5–E6 theo mốc mới, README, `docs/MANUSCRIPT_NUMBERS.md`). Mở PR để Hùng xem phần E6; không push vào nhánh của Hùng.
+- Số chính theo mốc mới (ULB min20, α = 100 / 1 / 0,1): FedAvg − MLP local 100 epoch +0,062 / +0,066 / +0,056 (CI > 0 / > 0 / chứa 0; `gain_global` > 0: 25 / 21 / 20 trên 25); FedAvg − XGBoost local +0,027 / +0,029 / +0,074, p Holm 0,20 / 0,24 / 0,13. E3 v2: không ε hữu hạn nào hơn MLP local; α = 1: ε = 8 hoà (+0,002), ε = 2 kém có ý nghĩa với ep100 (p Holm 0,025) nhưng không với ep300. Sparkov FedAvg 300 vòng − XGBoost local: +0,015 / −0,058 / −0,235, p Holm 0,52 / 0,52 / 0,145.
 - **E1–E4 và dataset 2 (Sparkov: E1 + E3 rút gọn) đã xong**; nhánh `feat/dataset2` merge vào master bằng merge cục bộ (`git merge --no-ff`, cùng ngoại lệ vì không có gh).
 - **Việc còn lại theo lịch:** khoá mã (tag v1.0): 03/01/2027.
 - Dataset 2 (chi tiết: [docs/DATASET2_REPORT.md](docs/DATASET2_REPORT.md)):
@@ -43,7 +48,7 @@
 - E4 (MIA) đã vào master: `feat/e4-mia` merge bằng merge cục bộ `6dba5a4` (`git merge --no-ff`, cùng ngoại lệ vì không có gh); pytest 47/47 đạt trên nhánh và trên master. Kết quả: tấn công dựa trên loss không phát hiện được rò rỉ thành viên có ý nghĩa thống kê; không có vi phạm cận DP (Clopper–Pearson 95 %). Chi tiết: [docs/E4_REPORT.md](docs/E4_REPORT.md).
 - DP/E3 đã vào master: `feat/dp-opacus` merge bằng merge cục bộ `5060d11` (`git merge --no-ff`, NGOẠI LỆ với quy tắc PR vì máy không có gh; được người dùng cho phép). Trước đó đã merge origin/master (`eb3142e`, `src/privacy_cost.py` của Hùng) vào nhánh; pytest 40/40 đạt trên nhánh và trên master.
 - E1 và E2 đã vào master: merge `1cf5910` (PR #4, `feat/e2-fedprox` → master). E1 vào nhánh E2 qua merge `57796f2`; PR #3 (`feat/e1-fixed-test`) đã đóng, không merge. Các commit E2: `fcb8eb8` (A), `3dbf037` (B), `5d607fd` (C).
-- Kết quả E2 (min20): FedAvg hơn MLP local 0,10–0,19 AUPRC ở mọi α. FedProx (mu = 0,01) cao hơn FedAvg +0,024 ở α = 1 và +0,030 ở α = 0,1, nhưng mức tăng nhỏ hơn std của hiệu theo seed. Tổng hợp đều (uniform) tại α = 0,1 thắng FedAvg ở 5/5 seed, nhưng ở pure lại làm seed 3 tệ đi, nên giả thuyết "bị lấn át" chỉ đúng một phần. Chi tiết: [docs/E2_REPORT.md](docs/E2_REPORT.md).
+- Kết quả E2 (min20; mốc cũ dừng sớm, thay bằng số ở mục Trạng thái): FedAvg hơn MLP local 0,10–0,19 AUPRC ở mọi α. FedProx (mu = 0,01) cao hơn FedAvg +0,024 ở α = 1 và +0,030 ở α = 0,1, nhưng mức tăng nhỏ hơn std của hiệu theo seed. Tổng hợp đều (uniform) tại α = 0,1 thắng FedAvg ở 5/5 seed, nhưng ở pure lại làm seed 3 tệ đi, nên giả thuyết "bị lấn át" chỉ đúng một phần. Chi tiết: [docs/E2_REPORT.md](docs/E2_REPORT.md).
 
 ## Việc tiếp theo: Opacus/DP-SGD và E3
 - DP-1 xong (nhánh `feat/dp-opacus`): `src/dp.py`, `fed.local_train_dp`, `tests/test_dp.py`, `src/check_dp.py`. `dp_mode` ∈ {off, clip_only, dp} nằm trong `OPTIONAL`; khoá `dp` cũ = (dp_mode == "dp"), ghi cả hai mà mâu thuẫn thì báo lỗi (e1.yaml có `dp: false`, nên bật DP phải đặt cả `dp: true`). `noise_multiplier` null thì tính từ `target_epsilon`. DP chỉ cài cho `fedavg` (FedProx + DP báo lỗi).
@@ -56,7 +61,7 @@
   - Batch 2048 loại vì không khả thi ở α = 0,1 (n_i < 2048), không phải vì kết quả.
   - E3 v2: tinh chỉnh lại có quy tắc vì đường train chưa hội tụ (chẩn đoán trên quá trình train, không phải trên test). **XONG 16/12/2026** (80/80 lần chạy, off E1 trùng E1 lệch 0,0); v2 là bản chính, v1 là phụ lục trong `docs/E3_REPORT.md`.
   - Số liệu DP trong `docs/HANDOFF_HUNG.md` đã thay bằng v2 (hết tạm thời).
-  - Kết quả v2 (min20, AUPRC toàn cục): α = 1: off300 0,766, clip 0,757, ε 8/4/2/1/0,5 = 0,719/0,701/0,683/0,535/0,092; α = 0,1: off300 0,742, clip 0,722, ε 8/4/2/1/0,5 = 0,594/0,515/0,217/0,118/0,001. Sụp 12/80. Không có ε hữu hạn nào hơn MLP local có ý nghĩa (CI 95 % chứa 0); hiệu trung bình > 0 từ ε = 2 (α = 1) và ε = 8 (α = 0,1). `gain_global` > 0 (cách đếm E2, 25 cặp): ≤ 15/25 ở mọi ε hữu hạn, 20–24/25 khi không DP. E2 và E3 cùng mốc MLP local (E1, test toàn cục); E3 thêm CI t qua seed (4 bậc tự do), không tính CI trên 25 cặp (không độc lập). Hội tụ (vòng 250 → 300): α = 1 ε = 8, 4 đi ngang; ε ≤ 2 và mọi ε ở α = 0,1 còn tăng.
+  - Kết quả v2 (min20, AUPRC toàn cục): α = 1: off300 0,766, clip 0,757, ε 8/4/2/1/0,5 = 0,719/0,701/0,683/0,535/0,092; α = 0,1: off300 0,742, clip 0,722, ε 8/4/2/1/0,5 = 0,594/0,515/0,217/0,118/0,001. Sụp 12/80. Không có ε hữu hạn nào hơn MLP local có ý nghĩa. Với mốc cũ (dừng sớm) hiệu trung bình > 0 từ ε = 2 (α = 1) và ε = 8 (α = 0,1), ≤ 15/25 cặp; với mốc ep100: chỉ ε = 8 ở α = 1 (+0,002), ≤ 12/25 (α = 1) và ≤ 7/25 (α = 0,1) cặp, không DP 20–21/25. E2 và E3 cùng mốc MLP local (E1, test toàn cục); E3 thêm CI t qua seed (4 bậc tự do), không tính CI trên 25 cặp (không độc lập). Hội tụ (vòng 250 → 300): α = 1 ε = 8, 4 đi ngang; ε ≤ 2 và mọi ε ở α = 0,1 còn tăng.
   - Mọi phân tích trong báo cáo phải chạy lại được từ repo (`scripts/`).
 - δ: v1 lệch (δ = 1e-5 khi tinh chỉnh, 1e-6 ở lưới chính; sai lệch đã ghi nhận) vì config v1 có hai khoá `dp.delta` và `dp.tune_delta`. Đã sửa: `run_e3.config_delta` chỉ đọc `dp.delta`, cấm `tune_delta`, và kiểm tra δ của mọi lần chạy DP (`tests/test_e3_delta.py`). Chốt 16/12/2026: **δ = 1e-6 cho MỌI lần chạy DP của v2** (tinh chỉnh và lưới chính; chặt hơn 1e-5 và thoả δ < 1/N với N là toàn bộ dữ liệu). **Từ nay δ = 1e-6 là quy ước cho E4 và E6.** Giữ assert `delta < 1/n_i`.
 - Off và clip-only không có đảm bảo DP (ε = ∞), nên không ghi δ: cột `delta` để trống; `eps_actual_max` = inf ở clip-only, trống ở off. Kiểm tra δ chỉ áp cho dòng `dp_mode == "dp"`.
