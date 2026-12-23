@@ -6,8 +6,8 @@ Câu hỏi: ngân hàng nào **được lợi nhiều nhưng đóng góp ít** (
 
 ### Tóm tắt cho Chóc
 1. **Phát hiện cũ "ở α = 0,1, free-rider là ngân hàng nhỏ, tự train yếu" biến mất khi đổi mốc.** Với mốc cũ, nhóm này có 5 cặp, trung vị 2 641 mẫu train, MLP local 0,20, lợi ích +0,54. Trong 5 cặp đó, 3 là ô MLP local sụp. Với mốc mới, nhóm có 6 cặp, trung vị **44 246,5** mẫu train (nhóm `other`: 7 076,5), MLP local 0,62 (nhóm `other`: 0,70), lợi ích +0,12 và đóng góp leave-one-out −0,022. Chỉ 3/5 cặp cũ còn là free-rider. Free-rider mới không nhỏ, chỉ tự train hơi kém hơn. Ở k = 0,1, chỉ 2/6 còn tham gia (cũ 5/5).
-2. **Ngân hàng đóng góp nhiều nhưng được lợi ít (under_rewarded) vẫn không ở lại.** Có 5 cặp ở mỗi α (cũ 3 và 4). MLP local của nhóm cao nhất (0,74 và 0,76), lợi ích gần 0 (+0,003 và +0,024), đóng góp cao nhất (+0,092 và +0,034). 0/5 còn tham gia ở k = 0,1, ở cả 3 dạng chi phí và cả 2 mức α. Điểm này **vững qua mọi mốc local** đã thử (0/2 đến 0/7 ở k = 0,1). Phần "ngân hàng lớn" thì không còn rõ: ở α = 0,1, trung vị mẫu train của nhóm (43 899) bằng của free-rider.
-3. **Tương quan giữa lợi ích và đóng góp đổi dấu.** Với leave-one-out: −0,42 (α = 0,1) và −0,16 (α = 1); cũ +0,10 và +0,06. Dấu này phụ thuộc mốc local (từ −0,66 đến +0,20 qua 6 mốc, `results/e6_baseline_sensitivity.csv`), nên không dùng làm kết luận.
+2. **Ngân hàng đóng góp nhiều nhưng được lợi ít (under_rewarded) vẫn không ở lại.** Có 5 cặp ở mỗi α (cũ 3 và 4). MLP local của nhóm cao nhất (0,74 và 0,76), lợi ích gần 0 (+0,003 và +0,024), đóng góp cao nhất (+0,092 và +0,034). 0/5 còn tham gia ở k = 0,1, ở cả 3 dạng chi phí và cả 2 mức α, và điều này đúng với mọi mốc local đã thử (0/2 đến 0/7 ở k = 0,1). **Nhưng lợi ích thấp đã nằm trong định nghĩa nhóm**: under_rewarded là các cặp có lợi ích không DP dưới trung vị của seed, nên khi chi phí riêng tư tăng, chúng rút lui trước. MLP local cao cũng vậy: trong một seed mọi ngân hàng nhận cùng một mô hình FL, nên lợi ích dưới trung vị đồng nghĩa với MLP local trên trung vị. Vì vậy "under_rewarded không ở lại" không phải phát hiện độc lập về động lực. Phần "ngân hàng lớn" thì không còn rõ: ở α = 0,1, trung vị mẫu train của nhóm (43 899) bằng của free-rider.
+3. **Tương quan giữa lợi ích và đóng góp leave-one-out: chưa kết luận được, dấu đổi theo mốc.** Với mốc chính: −0,42 (α = 0,1) và −0,16 (α = 1); mốc cũ +0,10 và +0,06; qua 6 mốc local từ −0,66 đến +0,20 (`results/e6_baseline_sensitivity.csv`). Với Shapley, tương quan âm mạnh hơn (−0,40 và −0,86) nhưng phần lớn do cách tính (mục Kết quả), nên cũng không coi là bằng chứng về động lực.
 4. **Phải đọc thận trọng.** Nhóm được chia theo lợi ích nên "lợi ích thấp thì không tham gia" một phần nằm sẵn trong cách chia. Mỗi nhóm chỉ có 5–6 cặp (ngân hàng, seed), và các cặp cùng seed không độc lập. Với 5 seed, đây chỉ là mô tả, không có kết luận nào có ý nghĩa thống kê.
 
 ## Thiết lập
@@ -40,9 +40,9 @@ Số cặp còn tham gia khi chọn ε tốt nhất (`results/e6_free_rider.csv`
 | 1 | 0,1 | 3/5 · 3/5 · 3/5 | 3/15 · 2/15 · 2/15 | 0/5 · 0/5 · 0/5 |
 | 1 | 0,2 | 1/5 · 1/5 · 0/5 | 2/15 · 1/15 · 0/15 | 0/5 · 0/5 · 0/5 |
 
-- **Tương quan hạng** giữa lợi ích và đóng góp leave-one-out, trung bình qua seed: −0,42 (α = 0,1) và −0,16 (α = 1). Cũ là +0,10 và +0,06.
-- **Độ nhạy theo định nghĩa đóng góp.** Với Shapley, tương quan là −0,40 (α = 0,1) và −0,86 (α = 1); nhóm free_rider / other / under_rewarded có 6 / 13 / 6 và 9 / 8 / 8 cặp. Cũ: +0,20 và −0,42; 3 / 19 / 3 và 6 / 12 / 7. Tương quan âm mạnh với Shapley chủ yếu là cơ học: Shapley đo năng lực tự train (xem `E5_E6_REPORT.md`), còn lợi ích là FL trừ MLP local, mà MLP local tương quan với v({i}).
-- **Khác biệt giữa các nhóm.** Với mốc mới, MLP local tăng dần từ free_rider qua other đến under_rewarded ở cả hai α (0,62 / 0,70 / 0,74 và 0,66 / 0,72 / 0,76). Khác biệt về kích thước và số ca gian lận ở α = 0,1 thì không còn: cả ba nhóm có trung vị 15 ca gian lận, và free_rider lẫn under_rewarded đều có trung vị khoảng 44 000 mẫu train.
+- **Tương quan hạng** giữa lợi ích và đóng góp leave-one-out, trung bình qua seed: −0,42 (α = 0,1) và −0,16 (α = 1). Cũ là +0,10 và +0,06. **Chưa kết luận được, dấu đổi theo mốc** (bảng độ nhạy).
+- **Độ nhạy theo định nghĩa đóng góp.** Với Shapley, tương quan là −0,40 (α = 0,1) và −0,86 (α = 1); nhóm free_rider / other / under_rewarded có 6 / 13 / 6 và 9 / 8 / 8 cặp. Cũ: +0,20 và −0,42; 3 / 19 / 3 và 6 / 12 / 7. Tương quan âm mạnh với Shapley **phần lớn do cách tính, không phải bằng chứng về động lực**: trong một seed mọi ngân hàng nhận cùng mô hình FL, nên lợi ích = AUPRC_FL − MLP local và ρ(Shapley, lợi ích) = −ρ(Shapley, MLP local) đúng tuyệt đối; Shapley chủ yếu là v({i})/5 (năng lực tự train, xem `E5_E6_REPORT.md`), và v({i}) tương quan với MLP local (+0,72 ở α = 1, +0,36 ở α = 0,1).
+- **Khác biệt giữa các nhóm.** Với mốc mới, MLP local tăng dần từ free_rider qua other đến under_rewarded ở cả hai α (0,62 / 0,70 / 0,74 và 0,66 / 0,72 / 0,76). Thứ tự này là hệ quả của định nghĩa: nhóm chia theo lợi ích, và trong một seed lợi ích chỉ khác nhau ở MLP local. Khác biệt về kích thước và số ca gian lận ở α = 0,1 thì không còn: cả ba nhóm có trung vị 15 ca gian lận, và free_rider lẫn under_rewarded đều có trung vị khoảng 44 000 mẫu train.
 
 ## Trước/sau khi đổi mốc local
 
@@ -87,15 +87,17 @@ Câu kết luận phải đổi:
 | | 1 | 4 / 17 / 4 | 2/4 | 0/4 | +0,02 |
 | XGBoost local | 0,1 | 2 / 19 / 4 | 1/2 | 0/4 | +0,20 |
 | | 1 | 6 / 15 / 4 | 2/6 | 0/4 | −0,28 |
-| local tốt nhất (val) | 0,1 | 3 / 17 / 5 | 0/3 | 0/5 | +0,02 |
+| local chọn theo validation | 0,1 | 3 / 17 / 5 | 0/3 | 0/5 | +0,02 |
 | | 1 | 5 / 16 / 4 | 2/5 | 0/4 | −0,16 |
 | v({i}) của E5 | 0,1 | 6 / 12 / 7 | 3/6 | 0/7 | −0,66 |
 | | 1 | 4 / 19 / 2 | 3/4 | 0/2 | +0,12 |
 
-Vững qua mọi mốc: under_rewarded không ở lại ở k = 0,1, và có MLP local cao nhất trong ba nhóm. Không vững: kích thước nhóm, đặc điểm của free-rider, tỉ lệ free-rider còn tham gia (0/3 đến 5/5), và dấu của ρ.
+"Local chọn theo validation" (tên cũ "local tốt nhất"): mỗi ngân hàng chọn MLP local 100 epoch hoặc XGBoost local theo AUPRC val của chính nó; ở E1 mốc này kém XGBoost local ở α = 100 và α = 1 (0,775 so với 0,779; 0,743 so với 0,754), nên không phải mốc local mạnh nhất.
+
+Giống nhau qua mọi mốc: under_rewarded không ở lại ở k = 0,1, và có MLP local cao nhất trong ba nhóm; cả hai điều này đã nằm trong định nghĩa nhóm (xem Tóm tắt mục 2). Không vững: kích thước nhóm, đặc điểm của free-rider, tỉ lệ free-rider còn tham gia (0/3 đến 5/5), và dấu của ρ.
 
 ## Hạn chế
-- Nhóm xác định bằng lợi ích, nên tỉ lệ tham gia theo nhóm một phần là hệ quả của cách chia.
+- Nhóm xác định bằng lợi ích, nên tỉ lệ tham gia theo nhóm một phần là hệ quả của cách chia: lợi ích thấp (và, trong một seed, MLP local cao) nằm sẵn trong định nghĩa under_rewarded; lợi ích cao nằm sẵn trong định nghĩa free_rider.
 - Mỗi nhóm có 5–6 cặp; đóng góp leave-one-out được đo trên test toàn cục chỉ có 95 ca gian lận, nên có thể nằm trong nhiễu (có ô âm).
 - Lợi ích phụ thuộc mốc local (bảng độ nhạy). Quy tắc 100 epoch được chọn sau khi phát hiện lỗi dừng sớm (xem `LIMITATIONS.md`).
 - `gain_own` đo trên test riêng có rất ít ca gian lận, nên chỉ để mô tả.
