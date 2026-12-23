@@ -53,6 +53,25 @@ def test_runs_rejects_duplicates(tmp_path):
         lb.runs("ulb", "ep100", res=tmp_path)
 
 
+def test_best_keeps_chosen_model(tmp_path):
+    """Bản "best" giữ cả dòng MLP và XGBoost (model = mô hình được chọn); bản khác chỉ lấy MLP."""
+    rows = [dict(setting="local", model=m, variant="min20", seed=0, alpha=1.0, bank=b, auprc=0.5)
+            for b, m in enumerate(["mlp", "xgboost", "xgboost"])]
+    pd.DataFrame(rows).to_csv(tmp_path / lb.FILES["ulb"]["best"], index=False)
+    pd.DataFrame(rows).to_csv(tmp_path / lb.FILES["ulb"]["ep100"], index=False)
+    assert len(lb.runs("ulb", "best", res=tmp_path)) == 3
+    assert len(lb.runs("ulb", "ep100", res=tmp_path)) == 1
+
+
+def test_e5_single(tmp_path):
+    c = pd.DataFrame({"run_id": list("abcd"), "alpha": 1.0, "variant": "min20", "seed": 0,
+                      "banks": ["", "0", "1", "0|1"], "final_round_auprc": [0.002, 0.7, 0.6, 0.8],
+                      "val_auprc": 0.0})
+    c.to_csv(tmp_path / "e5_coalitions.csv", index=False)
+    s = lb.e5_single(tmp_path)
+    assert s.bank.tolist() == [0, 1] and s.auprc.tolist() == [0.7, 0.6]
+
+
 def test_holm():
     assert np.allclose(holm([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06])
     assert np.allclose(holm([0.5, 0.9]), [1.0, 1.0])
