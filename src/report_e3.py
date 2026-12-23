@@ -5,11 +5,15 @@
 Mọi file mang tiền tố `name` của config ({name} = e3_v1, e3_v2). Mọi số là mô hình VÒNG CUỐI, AUPRC trên test toàn cục (chính) và theo ngân hàng (phụ).
 collapsed = AUPRC <= 2 x tỉ lệ gian lận của test toàn cục; KHÔNG loại khỏi trung bình.
 
-Bảng: results/{name}_summary.csv, _collapse, _vs_local, _monotonic_check, _clip_summary (tỉ lệ
+Bảng: results/{name}_summary.csv, _collapse, _vs_local, _bank_gain, _monotonic_check, _clip_summary (tỉ lệ
       gradient bị cắt), _sens_summary (phụ lục độ nhạy C), _tuning_summary (nếu có tinh chỉnh
-      nhiều seed).
-Hình: figures/{name}_eps_auprc, _eps_worst_bank, _sigma_vs_n, _by_round (AUPRC theo vòng),
-      _tuning_by_round, _sens_clip (.pdf + .png). Chỉ có kết quả tinh chỉnh thì chỉ in phần đó.
+      nhiều seed), _plateau, _val_test_by_round.
+      _vs_local / _bank_gain so với MLP local 100 epoch (mốc chính); các mốc khác cùng tên thêm hậu tố
+      (COMPARATORS): _ep300, _earlystop (phụ lục), _xgb_local, _local_best, _e5_single (v({i}) của E5, chỉ ULB).
+      _vs_local có p (t cặp qua seed) và p_holm (Holm qua alpha trong cùng mode).
+Hình: figures/{name}_eps_auprc, _eps_worst_bank, _sigma_vs_n, _by_round (AUPRC TEST theo vòng, chỉ để mô tả),
+      _by_round_val (AUPRC VAL theo vòng, mọi ô alpha × mode), _tuning_by_round, _sens_clip (.pdf + .png).
+      Chỉ có kết quả tinh chỉnh thì chỉ in phần đó.
 """
 import argparse
 import sys
@@ -26,6 +30,7 @@ import local_baseline as lb  # noqa: E402
 from data import ROOT  # noqa: E402
 from report_e1 import main_runs  # noqa: E402
 from report_e2 import INK, MUTED, style  # noqa: E402
+from report_fl_vs_local import holm  # noqa: E402
 
 EPS = [8.0, 4.0, 2.0, 1.0, 0.5]
 PART1, PART2 = ["off", "clip_only", "8", "4"], ["2", "1", "0.5"]
@@ -39,7 +44,8 @@ BASELINE_RUNS = "e1_runs.csv"  # MLP tập trung, từ cfg["baseline_runs"] (m�
 LOCAL_DS = "ulb"  # dataset của mốc local (src/local_baseline.py), đặt trong main() từ cfg["run"]["dataset"]
 # Mốc so sánh với FL: các bản MLP local (src/local_baseline.py) và XGBoost local (dòng local/xgboost của
 # e1_runs). Bản chính = lb.MAIN (MLP local 100 epoch). Hậu tố file của từng mốc:
-COMPARATORS = {lb.MAIN: "", "ep300": "_ep300", "earlystop": "_earlystop", "xgboost": "_xgb_local"}
+COMPARATORS = {lb.MAIN: "", "ep300": "_ep300", "earlystop": "_earlystop", "xgboost": "_xgb_local",
+               "best": "_local_best", "e5_single": "_e5_single"}
 DELTA = "1e-6"    # nhãn delta trên hình, đặt trong main() từ config
 
 
@@ -76,7 +82,18 @@ def local_rows(variant="min20", comparator=lb.MAIN) -> pd.DataFrame:
     if comparator == "xgboost":
         r = pd.read_csv(ROOT / "results" / E1_RUNS)
         return r[(r.setting == "local") & (r.model == "xgboost") & (r.variant == variant)]
+    if comparator == "e5_single":  # v({i}) của E5, chỉ ULB
+        r = lb.e5_single()
+        return r[r.variant == variant]
     return lb.runs(LOCAL_DS, comparator, variant)
+
+
+def has_comparator(comp) -> bool:
+    if comp == "xgboost":
+        return True
+    if comp == "e5_single":
+        return LOCAL_DS == "ulb" and (ROOT / "results" / "e5_coalitions.csv").exists()
+    return comp in lb.available(LOCAL_DS)
 
 
 def local_mlp(variant="min20", comparator=lb.MAIN) -> pd.DataFrame:
@@ -91,14 +108,36 @@ def local_mlp_banks(variant="min20", comparator=lb.MAIN) -> pd.DataFrame:
     return r[["alpha", "seed", "bank", "auprc"]].rename(columns={"bank": "bank_id", "auprc": "local_auprc_global"})
 
 
-def bank_gain(runs, comparator=lb.MAIN) -> pd.DataFrame:
+def local_banks_own(variant="min20", comparator=lb.MAIN) -> pd.DataFrame:
+    """Mốc local theo từng ngân hàng, AUPRC trên test RIÊNG của ngân hàng đó (NaN nếu test riêng không có
+    gian lận; e5_single không có số này)."""
+    r = local_rows(variant, comparator)
+    if comparator == "e5_single":
+        return r[["alpha", "seed", "bank"]].rename(columns={"bank": "bank_id"}).assign(local_auprc_own=np.nan)
+    if comparator == "xgboost":
+        pb = pd.read_csv(ROOT / "results" / E1_RUNS.replace("_runs", "_per_bank"))
+    else:
+        pb = lb.per_bank(LOCAL_DS, comparator)
+    m = r[["run_id", "alpha", "seed", "bank"]].merge(pb[["run_id", "bank_id", "auprc"]], on="run_id")
+    m = m[m.bank == m.bank_id]
+    return m[["alpha", "seed", "bank_id", "auprc"]].rename(columns={"auprc": "local_auprc_own"})
+
+
+def bank_gain(runs, comparator=lb.MAIN, bank=None) -> pd.DataFrame:
     """gain_global theo định nghĩa E2: AUPRC (test toàn cục) của mô hình FL − AUPRC (test toàn cục) của
-    mốc local (mặc định MLP local bản chính) của từng ngân hàng, mỗi (ngân hàng, seed) một cặp."""
+    mốc local (mặc định MLP local bản chính) của từng ngân hàng, mỗi (ngân hàng, seed) một cặp.
+    Có `bank` (file theo ngân hàng của E3) thì thêm gain_own = AUPRC FL − AUPRC local trên test RIÊNG của
+    ngân hàng (cột thêm ở cuối; số mô tả, test riêng rất nhiễu, NaN nếu test riêng không có gian lận)."""
     modes = [f"{e:g}" for e in EPS] + ["clip_only", "off", "off_same_cfg"]
     g = runs[runs["mode"].isin(modes)][["run_id", "alpha", "seed", "mode", "auprc"]]
     g = g.rename(columns={"auprc": "fl_auprc_global"}).merge(local_mlp_banks(comparator=comparator),
                                                              on=["alpha", "seed"])
     g["gain_global"] = g.fl_auprc_global - g.local_auprc_global
+    if bank is not None:
+        fo = bank[["run_id", "bank_id", "auprc"]].rename(columns={"auprc": "fl_auprc_own"})
+        g = g.merge(fo, on=["run_id", "bank_id"], how="left").merge(
+            local_banks_own(comparator=comparator), on=["alpha", "seed", "bank_id"], how="left")
+        g["gain_own"] = g.fl_auprc_own - g.local_auprc_own
     return g.sort_values(["alpha", "mode", "seed", "bank_id"], ascending=[False, True, True, True])
 
 
@@ -197,7 +236,7 @@ def vs_local(runs, comparator=lb.MAIN) -> pd.DataFrame:
     (b) gain_global như E2: mỗi (ngân hàng, seed) một cặp; đếm số cặp > 0, nhỏ nhất, trung vị.
     Trung bình của (b) bằng đúng hiệu trung bình của (a) (5 ngân hàng cân bằng nhau trong mỗi seed).
     Không tính CI t trên 25 cặp: 5 ngân hàng cùng seed dùng chung một mô hình FL nên không độc lập.
-    p: t cặp qua seed (hai phía), không hiệu chỉnh đa so sánh."""
+    p: t cặp qua seed (hai phía); p_holm: Holm qua các mức alpha trong cùng mode."""
     loc = local_mlp(comparator=comparator)
     bg = bank_gain(runs, comparator)
     rows = []
@@ -215,7 +254,10 @@ def vs_local(runs, comparator=lb.MAIN) -> pd.DataFrame:
                      "wins": int((d > 0).sum()), "local_mean": m.local_auprc.mean(),
                      "n_pairs": len(b), "n_gain_global_pos": int((b > 0).sum()),
                      "min_gain_global": b.min(), "median_gain_global": b.median()})
-    return pd.DataFrame(rows)
+    out = pd.DataFrame(rows)
+    # Holm qua các mức alpha trong cùng mode (2 mức ở E3)
+    out["p_holm"] = out.groupby("mode").p.transform(lambda s: holm(s.to_numpy()) if s.notna().all() else np.nan)
+    return out
 
 
 def smallest_eps(vl) -> pd.DataFrame:
@@ -505,12 +547,12 @@ def main():
 
     # mốc chính (MLP local 100 epoch) ghi vào {P}_vs_local / {P}_bank_gain; các mốc khác thêm hậu tố
     for comp, suffix in COMPARATORS.items():
-        if comp != "xgboost" and comp not in lb.available(LOCAL_DS):
+        if not has_comparator(comp):
             print(f"\nBỏ qua mốc {comp}: chưa có file kết quả")
             continue
         vl = vs_local(runs, comp)
         vl.to_csv(res / f"{P}_vs_local{suffix}.csv", index=False)
-        bank_gain(runs, comp).to_csv(res / f"{P}_bank_gain{suffix}.csv", index=False)
+        bank_gain(runs, comp, bank).to_csv(res / f"{P}_bank_gain{suffix}.csv", index=False)
         name = lb.LABEL.get(comp, "XGBoost local")
         print(f"\nFedAvg+DP − {name} (cặp theo seed, CI 95% t)\n" + vl.round(4).to_string(index=False))
         print(f"ε nhỏ nhất mà FedAvg+DP vẫn hơn {name}\n" + smallest_eps(vl).to_string(index=False))

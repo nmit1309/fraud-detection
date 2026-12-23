@@ -7,7 +7,12 @@ Ghi results/fl_vs_local.csv, mỗi dòng một (dataset, fl, comparator, alpha):
               Sparkov: "fedavg_300" (E3 Sparkov off 300 vòng, mốc chính vì 100 vòng chưa hội tụ) và
                        "fedavg_100" (E1, phụ lục)
   comparator  mlp_ep100 (MLP local bản chính), mlp_ep300 (độ nhạy cho FL 300 vòng), mlp_earlystop
-              (phụ lục), xgboost (XGBoost local), logreg (hồi quy logistic local)
+              (phụ lục), xgboost (XGBoost local), local_best (MLP ep100 hoặc XGBoost, chọn theo val của
+              chính ngân hàng; scripts/local_best.py), logreg (hồi quy logistic local), e5_single (chỉ ULB:
+              v({i}) của E5, FedAvg một ngân hàng 100 vòng; không có test riêng), oracle_test_bound (CẬN
+              TRÊN: mỗi ngân hàng lấy MLP ep100 hoặc XGBoost tốt hơn TRÊN TEST; dùng test để chọn nên chỉ là
+              cận, KHÔNG phải mốc triển khai)
+              main = True cho FL chính với mlp_ep100, xgboost, local_best.
   diff        hiệu cặp theo seed: AUPRC FL (test toàn cục) − trung bình 5 ngân hàng của mốc local
   ci_low/high CI 95 % t qua seed (n − 1 bậc tự do); p = t cặp hai phía qua seed
   p_holm      Holm qua các mức alpha trong cùng (dataset, fl, comparator) (3 mức; ULB fedavg_300: 2 mức)
@@ -17,7 +22,8 @@ Ghi results/fl_vs_local.csv, mỗi dòng một (dataset, fl, comparator, alpha):
 Không tính CI trên 25 cặp: 5 ngân hàng cùng seed dùng chung một mô hình FL nên không độc lập.
 
 Ghi thêm results/local_baseline_by_bank.csv: mỗi (dataset, alpha, variant, seed, bank_id) một dòng, AUPRC
-trên test toàn cục (_global) và test riêng (_own) của mọi mốc local. Dùng cho E6 (Hùng chạy lại).
+trên test toàn cục (_global) và test riêng (_own) của mọi mốc local (local_best_model = mô hình được chọn;
+e5_single_global = v({i}) của E5, chỉ ULB min20). Dùng cho E6.
 """
 import sys
 
@@ -59,16 +65,30 @@ def fl_runs(ds) -> dict[str, tuple[pd.DataFrame, pd.DataFrame]]:
 
 
 def comparators(ds) -> dict[str, tuple[pd.DataFrame, pd.DataFrame]]:
-    """{tên mốc: (dòng local, file theo ngân hàng)}, min20."""
+    """{tên mốc: (dòng local, file theo ngân hàng)}, min20. Bỏ các bản chẩn đoán (lb.DIAGNOSTIC).
+    local_best: chọn MLP ep100 / XGBoost theo val của ngân hàng. e5_single (chỉ ULB): v({i}) của E5, không có
+    AUPRC trên test riêng (file theo ngân hàng rỗng)."""
     out = {}
     for v in lb.available(ds):
-        if v == "earlystop_cap30":
+        if v in lb.DIAGNOSTIC:
             continue
-        out[f"mlp_{v}"] = (lb.runs(ds, v, "min20"), lb.per_bank(ds, v))
+        out["local_best" if v == "best" else f"mlp_{v}"] = (lb.runs(ds, v, "min20"), lb.per_bank(ds, v))
     e1 = DATASETS[ds][1]
     r, b = pd.read_csv(RES / e1), pd.read_csv(RES / e1.replace("_runs", "_per_bank"))
     for m in ("xgboost", "logreg"):
         out[m] = (r[(r.setting == "local") & (r.model == m) & (r.variant == "min20")], b)
+    if ds == "ulb" and (RES / "e5_coalitions.csv").exists():
+        e5 = lb.e5_single(RES)
+        e5 = e5[e5.variant == "min20"].assign(run_id=lambda d: "e5_single_" + d.index.astype(str))
+        out["e5_single"] = (e5, pd.DataFrame(columns=["run_id", "bank_id", "auprc"]))
+    ch = RES / "local_best_choice.csv"
+    if ch.exists():  # CẬN TRÊN chọn theo TEST: không phải mốc triển khai được
+        c = pd.read_csv(ch)
+        c = c[c.dataset == ds]
+        if len(c):
+            o = pd.DataFrame({"alpha": c.alpha, "seed": c.seed, "bank": c.bank_id, "auprc": c.test_oracle_bound,
+                              "run_id": "oracle_" + c.run_id})
+            out["oracle_test_bound"] = (o, pd.DataFrame(columns=["run_id", "bank_id", "auprc"]))
     return out
 
 
@@ -108,7 +128,7 @@ def table() -> pd.DataFrame:
                                                           suffixes=("_fl", "_loc")).dropna())
                     go = own.own_fl - own.own_loc
                     block.append({"dataset": ds, "fl": fl, "comparator": comp, "alpha": al,
-                                  "main": fl == MAIN_FL[ds] and comp in ("mlp_ep100", "xgboost"),
+                                  "main": fl == MAIN_FL[ds] and comp in ("mlp_ep100", "xgboost", "local_best"),
                                   "n_seed": n, "fl_mean": fa.mean(), "local_mean": per_seed.mean(),
                                   "diff": d.mean(), "ci_low": d.mean() - half, "ci_high": d.mean() + half,
                                   "p": stats.ttest_1samp(d, 0).pvalue, "seeds_won": int((d > 0).sum()),
@@ -130,17 +150,25 @@ def by_bank() -> pd.DataFrame:
     for ds in DATASETS:
         e1 = DATASETS[ds][1]
         r, b = pd.read_csv(RES / e1), pd.read_csv(RES / e1.replace("_runs", "_per_bank"))
-        parts = {f"mlp_{v}": (lb.runs(ds, v), lb.per_bank(ds, v)) for v in lb.available(ds)}
+        parts = {("local_best" if v == "best" else f"mlp_{v}"): (lb.runs(ds, v), lb.per_bank(ds, v))
+                 for v in lb.available(ds) if v not in lb.DIAGNOSTIC}
         parts |= {m: (r[(r.setting == "local") & (r.model == m)], b) for m in ("xgboost", "logreg")}
         wide = None
         for name, (lr, lbk) in parts.items():
             m = lr[["run_id", "alpha", "variant", "seed", "bank", "n_fraud_train", "auprc"]].merge(
                 lbk[["run_id", "bank_id", "auprc", "n_fraud_test"]], on="run_id", suffixes=("", "_own"))
-            m = m[m.bank == m.bank_id].rename(columns={"auprc": f"{name}_global", "auprc_own": f"{name}_own"})
+            extra = ["model"] if name == "local_best" else []
+            m = lr[["run_id", "alpha", "variant", "seed", "bank", "n_fraud_train", "auprc"] + extra].merge(
+                lbk[["run_id", "bank_id", "auprc", "n_fraud_test"]], on="run_id", suffixes=("", "_own"))
+            m = m[m.bank == m.bank_id].rename(columns={"auprc": f"{name}_global", "auprc_own": f"{name}_own",
+                                                       "model": f"{name}_model"})
             m = m[["alpha", "variant", "seed", "bank_id", "n_fraud_train", "n_fraud_test",
-                   f"{name}_global", f"{name}_own"]]
+                   f"{name}_global", f"{name}_own"] + [f"{name}_{c}" for c in extra]]
             wide = m if wide is None else wide.merge(m, on=["alpha", "variant", "seed", "bank_id", "n_fraud_train",
                                                             "n_fraud_test"], how="outer")
+        if ds == "ulb" and (RES / "e5_coalitions.csv").exists():  # v({i}) của E5: chỉ test toàn cục
+            e5 = lb.e5_single(RES).rename(columns={"bank": "bank_id", "auprc": "e5_single_global"})
+            wide = wide.merge(e5, on=["alpha", "variant", "seed", "bank_id"], how="left")
         out.append(wide.assign(dataset=ds))
     t = pd.concat(out, ignore_index=True)
     t["bank_id"] = t.bank_id.astype(int)
