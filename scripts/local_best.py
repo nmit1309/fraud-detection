@@ -1,4 +1,6 @@
-"""Mốc "local tốt nhất": mỗi (dataset, alpha, seed, ngân hàng), min20, chọn MLP local bản chính (100 epoch)
+"""Mốc "local chọn theo validation" (tên cũ "local tốt nhất", đã bỏ vì ở ULB mốc này kém XGBoost local ở
+alpha 100 và 1; mã "local_best" trong tên file và run_id giữ nguyên): mỗi (dataset, alpha, seed, ngân hàng),
+min20, chọn MLP local bản chính (100 epoch)
 hoặc XGBoost local theo AUPRC trên VAL CỦA CHÍNH NGÂN HÀNG ĐÓ, rồi mới chấm test. Không dùng test để chọn.
 Hoà (kể cả val không có ca dương): giữ MLP 100 epoch (quy tắc định trước).
 
@@ -6,7 +8,7 @@ Lưu ý thiên lệch: XGBoost local đã dùng chính tập val này để DỪ
 early_stopping_rounds 50, tối đa 600 cây), nên điểm val của XGBoost lạc quan hơn của MLP 100 epoch (không
 dùng val). Siêu tham số XGBoost cố định trong configs/e1.yaml từ commit 9ee01aa, repo không có dấu vết tinh
 chỉnh. Vì vậy lựa chọn nghiêng về XGBoost. Lựa chọn lệch KHÔNG có nghĩa mốc local mạnh hơn: khi XGBoost được
-chọn mà MLP tốt hơn trên test, mốc "local tốt nhất" yếu hơn mô hình tốt hơn trong hai (nhất là ở alpha 0.1,
+chọn mà MLP tốt hơn trên test, mốc "local chọn theo validation" yếu hơn mô hình tốt hơn trong hai (nhất là ở alpha 0.1,
 val ít ca gian lận). Không suy ra chiều thiên lệch của FL − local từ đây; xem số lần chọn trúng trong
 results/local_best_summary.csv.
 

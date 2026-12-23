@@ -7,9 +7,11 @@ Bản chính (từ 23/12/2026) = "ep100": đủ 100 epoch, lấy epoch cuối, k
              Ở ULB, 5/50 ô min20 (alpha 1 và 0.1) dừng ở epoch 6 với epoch tốt nhất = 1, AUPRC 0.001–0.015.
   ep100_adamreset  chỉ ULB min20, CHẨN ĐOÁN: như ep100 nhưng Adam mới mỗi epoch (như FedAvg); không phải mốc.
   earlystop_cap30  chỉ Sparkov: dừng sớm, trần 30 (phụ lục cũ của DATASET2_REPORT).
-  best       "local tốt nhất", chỉ min20: mỗi (alpha, seed, ngân hàng) chọn MLP ep100 hoặc XGBoost local theo
-             AUPRC VAL của chính ngân hàng (scripts/local_best.py). Cột model = mô hình được chọn.
-             XGBoost đã dùng chính val đó để dừng sớm, nên lựa chọn nghiêng về XGBoost.
+  best       "local chọn theo validation", chỉ min20: mỗi (alpha, seed, ngân hàng) chọn MLP ep100 hoặc XGBoost
+             local theo AUPRC VAL của chính ngân hàng (scripts/local_best.py). Cột model = mô hình được chọn.
+             XGBoost đã dùng chính val đó để dừng sớm, nên lựa chọn nghiêng về XGBoost. Tên cũ "local tốt
+             nhất" đã bỏ: ở ULB mốc này KÉM XGBoost local ở alpha 100 và 1 (0,775 < 0,779; 0,743 < 0,754).
+             Mã "best"/"local_best" trong tên file, cột và run_id giữ nguyên để run_id không đổi.
 Xem LIMITATIONS.md về việc quy tắc ep100 được chọn sau khi đã thấy lỗi dừng sớm và số E5.
 
 e5_single (chỉ ULB min20) là v({i}) của E5: FedAvg 100 vòng chỉ với ngân hàng i (results/e5_coalitions.csv),
@@ -32,7 +34,7 @@ FILES = {
 LABEL = {"ep100": "MLP local 100 epoch (chính)", "ep300": "MLP local 300 epoch (độ nhạy)",
          "earlystop": "MLP local dừng sớm (phụ lục)", "earlystop_cap30": "MLP local dừng sớm, trần 30",
          "ep100_adamreset": "MLP local 100 epoch, reset Adam mỗi epoch (chẩn đoán)",
-         "best": "local tốt nhất theo val (MLP ep100 hoặc XGBoost)",
+         "best": "local chọn theo validation (MLP ep100 hoặc XGBoost)",
          "e5_single": "v({i}) của E5 (FedAvg 1 ngân hàng, 100 vòng)"}
 DIAGNOSTIC = {"ep100_adamreset", "earlystop_cap30"}  # không dùng làm mốc so sánh trong các bảng FL − local
 

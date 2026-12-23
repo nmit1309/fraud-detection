@@ -6,9 +6,11 @@ Ghi results/fl_vs_local.csv, mỗi dòng một (dataset, fl, comparator, alpha):
                        300 vòng, chỉ alpha 1 và 0.1)
               Sparkov: "fedavg_300" (E3 Sparkov off 300 vòng, mốc chính vì 100 vòng chưa hội tụ) và
                        "fedavg_100" (E1, phụ lục)
+              ULB thêm "fedprox_100": FedProx của E2 (mu = 0,01, 100 vòng; mu chọn trên val gộp của seed 0,
+                       alpha 0.1, nên seed 0 không hoàn toàn độc lập với việc chọn)
   comparator  mlp_ep100 (MLP local bản chính), mlp_ep300 (độ nhạy cho FL 300 vòng), mlp_earlystop
-              (phụ lục), xgboost (XGBoost local), local_best (MLP ep100 hoặc XGBoost, chọn theo val của
-              chính ngân hàng; scripts/local_best.py), logreg (hồi quy logistic local), e5_single (chỉ ULB:
+              (phụ lục), xgboost (XGBoost local), local_best ("local chọn theo validation": MLP ep100 hoặc
+              XGBoost, chọn theo val của chính ngân hàng; scripts/local_best.py), logreg (hồi quy logistic local), e5_single (chỉ ULB:
               v({i}) của E5, FedAvg một ngân hàng 100 vòng; không có test riêng), oracle_test_bound (CẬN
               TRÊN: mỗi ngân hàng lấy MLP ep100 hoặc XGBoost tốt hơn TRÊN TEST; dùng test để chọn nên chỉ là
               cận, KHÔNG phải mốc triển khai)
@@ -61,6 +63,12 @@ def fl_runs(ds) -> dict[str, tuple[pd.DataFrame, pd.DataFrame]]:
     r3, b3 = pd.read_csv(RES / f"{p}_runs.csv"), pd.read_csv(RES / f"{p}_per_bank.csv")
     off300 = r3[(r3.dp == False) & (r3.rounds == 300) & r3.max_grad_norm.isna() & (r3.variant == "min20")]  # noqa: E712
     out["fedavg_300"] = (off300, b3)
+    if ds == "ulb" and (RES / "e2_runs.csv").exists():  # FedProx của E2 (mu = 0,01), cùng 100 vòng với FedAvg E1
+        r2, b2 = pd.read_csv(RES / "e2_runs.csv"), pd.read_csv(RES / "e2_per_bank.csv")
+        fp = r2[(r2.setting == "fedprox") & np.isclose(r2.mu, 0.01) & (r2.variant == "min20")]
+        if fp.duplicated(["alpha", "seed"]).any():
+            raise SystemExit("e2_runs.csv: FedProx mu = 0,01 trùng (alpha, seed)")
+        out["fedprox_100"] = (fp, b2)
     return out
 
 
