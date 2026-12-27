@@ -1,20 +1,12 @@
-% Bảng 1, Hình 3 và Hình 4 trong bản Word. Bảng hiệu số (tab:e2_gain) và hình E1 ở floats/11-phu-luc.tex.
+% Bảng 1 và Hình 4 trong bản Word. Hình 3 (hội tụ), bảng hiệu số, bảng chọn mu và hình E1 ở floats/11-phu-luc.tex.
 \begin{table}[t]
   \caption{AUPRC trên test toàn cục (ULB), trung bình $\pm$ độ lệch chuẩn qua 5 hạt giống.}
   \label{tab:e1_auprc}
   \centering\small\setlength{\tabcolsep}{3pt}
   \input{tables/e1_auprc}
   \par\smallskip\footnotesize\raggedright
-  Mô hình tự train: lấy trung bình năm ngân hàng trong từng hạt giống trước. ``Chọn theo validation'': mỗi ngân hàng chọn giữa MLP và XGBoost theo AUPRC trên validation của mình. FedAvg 300 vòng là mốc không DP của E3, không chạy ở $\alpha=100$.
+  Mô hình tự train: lấy trung bình năm ngân hàng trong từng hạt giống trước. ``Chọn theo validation'': mỗi ngân hàng chọn giữa MLP và XGBoost theo AUPRC trên validation của mình. ``Trọng số đều'': $1/N$ thay cho $n_i/n$, 100 vòng, chỉ chạy ở $\alpha=0,1$. FedAvg 300 vòng là mốc không DP của E3, không chạy ở $\alpha=100$.
 \end{table}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/e2_convergence}
-  \caption{AUPRC trên test toàn cục của FedAvg (không DP) theo vòng. Dải mờ là một độ lệch chuẩn qua 5 hạt giống.}
-  \Description{Ba đường tăng nhanh trong khoảng 10 vòng đầu rồi đi ngang. Đường alpha bằng 0,1 thấp hơn và dao động nhiều hơn hai đường còn lại.}
-  \label{fig:e2_convergence}
-\end{figure}
 
 \begin{figure}[t]
   \centering

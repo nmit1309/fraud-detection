@@ -46,7 +46,7 @@ def e5_claims():
     assert lo[100] > 0 > max(lo[1], lo[0.1])                          # "Ở α <= 1, CI 95 % chứa 0"
     s = pd.read_csv(RES / "e5_summary.csv").set_index("alpha")
     yield f"(Gini {num(s.gini_size[1])} ở {A1} và {num(s.gini_size[0.1])} ở {A01})"
-    yield f"chia đều ({num(s.gini_shapley[1])} và {num(s.gini_shapley[0.1])})"
+    yield f"chia đều ({num(s.gini_shapley[1])} và {num(s.gini_shapley[0.1])};"
 
     sh = pd.read_csv(RES / "e5_shapley.csv").query("variant == 'min20'")
     neg = sh[sh.shapley < 0]
@@ -123,8 +123,9 @@ def free_rider_claims():
            f"nhưng đóng góp gần 0 ({num(fr.contribution[1], sign=True)} và {num(fr.contribution[0.1], sign=True)})")
     yield (f"đóng góp {num(ur.contribution[1], sign=True)} và {num(ur.contribution[0.1], sign=True)} "
            f"nhưng lợi ích chỉ {num(ur.gain_nodp[1], sign=True)} và {num(ur.gain_nodp[0.1], sign=True)}")
-    yield (f"AUPRC tự train là {num(fr.local_mlp_auprc[0.1])} so với {num(ur.local_mlp_auprc[0.1])}, còn trung vị số mẫu train là "
-           f"{big(fr.median_n_train[0.1])} so với {big(ur.median_n_train[0.1])}")
+    yield (f"AUPRC tự train là {num(fr.local_mlp_auprc[0.1])} so với {num(ur.local_mlp_auprc[0.1])}, còn trung vị số mẫu train gần bằng nhau "
+           f"({big(fr.median_n_train[0.1])} và {big(ur.median_n_train[0.1])})")
+    yield f"nhóm free-rider cũng nhỏ hơn ({big(fr.median_n_train[1])} so với {big(ur.median_n_train[1])} mẫu)"
     assert j.loc["under_rewarded"].n_join_best.eq(0).all()            # "không còn cặp nào"
     jf = j.loc["free_rider"]
     yield f"{jf.n_join_best[1]}/{jf.n_pairs[1]} và {jf.n_join_best[0.1]}/{jf.n_pairs[0.1]} free-rider còn tham gia"
@@ -140,6 +141,8 @@ def appendix_claims():
     s = pd.read_csv(RES / "e6_baseline_sensitivity.csv").set_index("baseline").k0_join_best
     mlp, other = s[["ep100", "ep300", "e5_single", "earlystop"]], s[["xgb_local", "local_best"]]
     yield f"{mlp.min()} đến {mlp.max()} với các mốc MLP, nhưng chỉ còn {other.min()} đến {other.max()} với XGBoost"
+    c = {k: et.raw(float(f(4.0, 1.0))) for k, f in et.cost_fn(16).items()}
+    yield f"ở $\\eps=4$, DP giảm chi phí xuống còn ${c['linear']}k$, so với ${c['log']}k$ (log) và ${c['saturating']}k$ (bão hòa)"
 
 
 @pytest.mark.parametrize("name, claims", [("06e-e5", e5_claims), ("06f-e6", e6_claims), ("06g-free-rider", free_rider_claims),
@@ -159,6 +162,13 @@ def test_references_tables_and_figures_exist():
     assert set(sum((x.split(",") for x in re.findall(r"\\cite\{([^}]+)\}", text)), [])) <= BIB_KEYS
     assert sorted(re.findall(r"\\input\{tables/([^}]+)\}", text)) == sorted(et.TABLES)
     assert sorted(re.findall(r"\\includegraphics\[[^]]*\]\{figures/([^}]+)\}", text)) == sorted(figs.FIGURES)
+
+
+def test_every_e5_e6_float_is_mentioned():
+    """Hình, bảng đặt trong sections/ phải được nhắc trong chữ (không tính chú thích của chính nó)."""
+    text = "\n".join(strip_comments(t) for k, t in TEX.items() if k.startswith("sections/"))
+    prose = re.sub(r"\\begin\{(figure\*?|table\*?)\}.*?\\end\{\1\}", "", text, flags=re.S)
+    assert set(re.findall(r"\\label\{((?:fig|tab):[^}]+)\}", text)) <= set(re.findall(r"\\ref\{([^}]+)\}", prose))
 
 
 @pytest.mark.parametrize("name", list(TEX))

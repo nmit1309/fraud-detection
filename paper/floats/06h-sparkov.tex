@@ -1,4 +1,4 @@
-% Bảng 7, Bảng 8 và Hình 9 trong bản Word. Bảng hiệu số và Hình 10 ở floats/11-phu-luc.tex.
+% Bảng 7 và Hình 9 trong bản Word. Bảng 8, bảng hiệu số và Hình 10 ở floats/11-phu-luc.tex.
 \begin{table}[t]
   \caption{AUPRC trên test toàn cục của Sparkov, trung bình $\pm$ độ lệch chuẩn qua 5 hạt giống. Cách đọc như Bảng~\ref{tab:e1_auprc}.}
   \label{tab:sparkov_auprc}
@@ -6,17 +6,10 @@
   \input{tables/sparkov_auprc}
 \end{table}
 
-\begin{table*}[t]
-  \caption{FedAvg với DP-SGD trên Sparkov, cấu hình DP lấy nguyên từ ULB. Cách đọc như Bảng~\ref{tab:e3_dp}.}
-  \label{tab:sparkov_dp}
-  \centering\small\setlength{\tabcolsep}{4pt}
-  \input{tables/sparkov_dp}
-\end{table*}
-
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/sparkov_eps_auprc}
-  \caption{AUPRC theo $\eps$ trên hai bộ dữ liệu. Chấm nhỏ là từng hạt giống, đường nối trung bình, nét chấm ngang là MLP tự train trên cùng bộ dữ liệu.}
+  \includegraphics[width=\columnwidth]{figures/sparkov_eps_auprc}
+  \caption{AUPRC theo $\eps$ trên hai bộ dữ liệu, cấu hình DP của Sparkov lấy nguyên từ ULB. ``Cắt'': chỉ cắt gradient, không thêm nhiễu. Chấm nhỏ là từng hạt giống, đường nối trung bình, nét chấm ngang là MLP tự train trên cùng bộ dữ liệu.}
   \Description{Hai biểu đồ, một cho alpha bằng 1 và một cho alpha bằng 0,1. Trên cả hai bộ dữ liệu, mô hình có DP không vượt rõ mức tự train ở epsilon hữu hạn. Sparkov thấp hơn ULB ở mọi epsilon, và chỉ vượt mức tự train của chính nó khi không thêm nhiễu.}
   \label{fig:sparkov_eps_auprc}
-\end{figure*}
+\end{figure}

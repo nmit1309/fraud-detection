@@ -46,24 +46,26 @@ def partition_stats(variant):
 def partition_class_share(variant):
     """Mỗi ngân hàng giữ bao nhiêu phần trăm giao dịch hợp lệ và ca gian lận."""
     d = partition_stats(variant)
-    fig, axes = plt.subplots(1, 3, figsize=(COL2, 1.45), sharey=True)
-    for ax, a, letter in zip(axes, ALPHAS, "abc"):
-        for y, col in enumerate(["share_of_normal_pct", "share_of_fraud_pct"]):
-            left = 0.0
+    fig, ax = plt.subplots(figsize=(COL1, 1.95))
+    ticks = []
+    for i, a in enumerate(ALPHAS):
+        for j, (lab, col) in enumerate([("Hợp lệ", "share_of_normal_pct"), ("Gian lận", "share_of_fraud_pct")]):
+            y, left = 2.55 * i + j, 0.0
             for b, w in d.loc[a][col].items():
-                ax.barh(y, w, left=left, height=0.66, color=BANK_COLORS[b], edgecolor="white", lw=0.8)
+                ax.barh(y, w, left=left, height=0.8, color=BANK_COLORS[b], edgecolor="white", lw=0.8)
                 if w > 11:
                     ax.text(left + w / 2, y, f"{w:.0f} %", ha="center", va="center", fontsize=7, color="white" if b < 2 else INK)
                 left += w
-        ax.set_yticks([0, 1], ["Hợp lệ", "Gian lận"])
-        ax.set_xlim(0, 100)
-        ax.set_xticks([0, 50, 100], ["0 %", "50 %", "100 %"])
-        ax.tick_params(axis="y", length=0)
-        ax.spines["left"].set_visible(False)
-        panel(ax, letter, alpha_label(a))
-    axes[0].invert_yaxis()
-    key = [plt.Rectangle((0, 0), 1, 1, color=c) for c in BANK_COLORS]
-    fig.legend(key, [f"Ngân hàng {b}" for b in range(5)], loc="outside upper center", ncols=5)
+            ticks.append((y, lab))
+        ax.text(102, 2.55 * i + 0.5, alpha_label(a), va="center", fontsize=8)
+    ax.set_yticks(*zip(*ticks))
+    ax.invert_yaxis()
+    ax.set_xlim(0, 100)
+    ax.set_xticks([0, 50, 100], ["0 %", "50 %", "100 %"])
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    key = [plt.Rectangle((0, 0), 1, 1, alpha=0)] + [plt.Rectangle((0, 0), 1, 1, color=c) for c in BANK_COLORS]
+    fig.legend(key, ["Ngân hàng", *map(str, range(5))], loc="outside upper center", ncols=6, handlelength=1.2, columnspacing=1.2)
     return fig
 
 
@@ -165,7 +167,7 @@ def e2_bank_gain():
     """Lợi ích của FedAvg cho từng ngân hàng theo số ca gian lận ngân hàng đó có."""
     d = pd.read_csv(RES / "e2_bank_gain.csv")
     d = d[d.variant == "min20"]
-    fig, ax = plt.subplots(figsize=(COL1, 2.4))
+    fig, ax = plt.subplots(figsize=(COL1, 2.1))
     ax.axhline(0, color=MUTED, lw=0.8)
     for a in ALPHAS:
         g = d[d.alpha == a]
@@ -174,7 +176,7 @@ def e2_bank_gain():
     ax.set_xticks([15, 30, 60, 120, 240])
     ax.minorticks_off()
     ax.set_xlabel("Số ca gian lận trong train (thang log)")
-    ax.set_ylabel("AUPRC FedAvg − AUPRC tự train")
+    ax.set_ylabel("AUPRC: FedAvg − tự train")
     clean(ax)
     ax.legend(loc="upper right")
     return fig
@@ -329,36 +331,41 @@ def e4_roc_fraud():
 # ---------------------------------------------------------------- E5
 @figure
 def e5_shapley():
-    """(a) giá trị liên minh theo số ngân hàng; (b) tỉ trọng Shapley so với tỉ trọng dữ liệu."""
-    size = pd.read_csv(RES / "e5_value_by_size.csv")
+    """Tỉ trọng Shapley so với tỉ trọng dữ liệu của từng ngân hàng; hai đường là hai quy tắc chia kia."""
     r = pd.read_csv(RES / "e5_rules.csv")
     r = r[r.variant == "min20"]
     tot = r.v_all - r.v_empty
     r = r.assign(share=r.shapley / tot, data=r.by_size / tot)
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(COL2, 2.5))
-    for i, a in enumerate(ALPHAS):
-        g = size[size.alpha == a]
-        ax.errorbar(g["size"] + dodge(i, 3, 0.1), g["mean"], yerr=g["std"], elinewidth=1, label=alpha_label(a), **ALPHA[a])
+    fig, ax = plt.subplots(figsize=(COL1, 2.4))
+    xs = np.geomspace(r.data.min(), 1, 80)
+    ax.plot(xs, xs, color=MUTED, lw=1.1, ls=(0, (6, 4)), label="chia theo số mẫu")
+    ax.axhline(0.2, color=MUTED, lw=1.1, label="chia đều (1/5)")
+    for a in ALPHAS:
         g = r[r.alpha == a]
-        bx.plot(g.data, g.share, ls="none", label=alpha_label(a), **ALPHA[a])
+        ax.plot(g.data, g.share, ls="none", label=alpha_label(a), **ALPHA[a])
+    ax.set_xscale("log")
+    ax.set_xticks([0.01, 0.1, 1])
+    ax.minorticks_off()
+    ax.set_xlabel("Tỉ trọng dữ liệu train của ngân hàng (thang log)")
+    ax.set_ylabel("Tỉ trọng Shapley")
+    clean(ax)
+    ax.legend(loc="upper left")
+    return fig
+
+
+@figure
+def e5_value_by_size():
+    """Giá trị liên minh theo số ngân hàng (mean ± std qua mọi liên minh cùng kích thước và 5 seed)."""
+    d = pd.read_csv(RES / "e5_value_by_size.csv")
+    fig, ax = plt.subplots(figsize=(COL1, 2.3))
+    for i, a in enumerate(ALPHAS):
+        g = d[d.alpha == a]
+        ax.errorbar(g["size"] + dodge(i, 3, 0.1), g["mean"], yerr=g["std"], elinewidth=1, label=alpha_label(a), **ALPHA[a])
     ax.set_xticks(range(1, 6))
     ax.set_xlabel("Số ngân hàng trong liên minh |S|")
-    ax.set_ylabel("v(S) = AUPRC test toàn cục")
+    ax.set_ylabel("Giá trị v(S) (AUPRC)")
     clean(ax)
-    panel(ax, "a", "Giá trị liên minh theo kích thước")
-    ax.legend(loc="lower right")
-    xs = np.geomspace(r.data.min(), 1, 80)
-    bx.plot(xs, xs, color=MUTED, lw=1.1, ls=(0, (6, 4)), label="chia theo kích thước", marker="none")
-    bx.axhline(0.2, color=MUTED, lw=1.1, label="chia đều (1/5)")
-    bx.set_xscale("log")
-    bx.set_xticks([0.01, 0.1, 1])
-    bx.minorticks_off()
-    bx.set_xlabel("Tỉ trọng dữ liệu train của ngân hàng (thang log)")
-    bx.set_ylabel("Tỉ trọng Shapley")
-    clean(bx)
-    panel(bx, "b", "Shapley so với kích thước dữ liệu")
-    h, lab = bx.get_legend_handles_labels()
-    bx.legend(h[3:], lab[3:], loc="upper left")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=3)
     return fig
 
 
@@ -369,20 +376,20 @@ def e6_participation():
     d = pd.read_csv(RES / "e6_participation.csv")
     d = d[d.cost_form == "linear"]
     ks, eps = sorted(d.k.unique()), sorted(d.eps.unique())
-    fig, axes = plt.subplots(1, 2, figsize=(COL2, 2.5), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(COL1, 2.45), sharey=True)
     for ax, a, letter in zip(axes, DP_ALPHAS, "ab"):
         for i, k in enumerate(ks):
             g = d[(d.alpha == a) & (d.k == k)].set_index("eps").loc[eps]
             c = K_RAMP(0.98 - 0.56 * i / (len(ks) - 1))
-            ax.plot(range(len(eps)), g.n_join, color=c, marker="osD^vp"[i], label=f"k = {vn(k)}")
-        ax.set_xticks(range(len(eps)), ["∞\n(không DP)" if np.isinf(e) else vn(e) for e in eps])
+            ax.plot(range(len(eps)), g.n_join, color=c, marker="osD^vp"[i], ms=3.6, lw=1.2, label=f"k = {vn(k)}")
+        ax.set_xticks(range(len(eps)), ["∞" if np.isinf(e) else vn(e) for e in eps])
         ax.set_ylim(-0.7, 25)
         ax.set_yticks(range(0, 26, 5))
-        ax.set_xlabel("ε chung của liên minh")
+        ax.set_xlabel("ε chung (∞: không DP)")
         clean(ax, comma="y")
         panel(ax, letter, alpha_label(a))
-    axes[0].set_ylabel("Số cặp muốn tham gia (trên 25)")
-    axes[0].legend(loc="upper left", ncols=2, title="chi phí tối đa", title_fontsize=7, alignment="left")
+    axes[0].set_ylabel("Số cặp muốn tham gia")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=3)
     return fig
 
 
@@ -443,25 +450,27 @@ def sparkov_eps_auprc():
     """AUPRC theo epsilon trên hai dataset: chấm nhỏ là từng seed, đường là trung bình; nét chấm ngang là MLP tự train."""
     loc = pd.read_csv(RES / "dataset2_eps_auprc.csv").groupby(["dataset", "alpha"]).local_mlp_mean.first()
     modes = MODES[1:]                                            # Sparkov không chạy epsilon = 0,5
-    fig, axes = plt.subplots(1, 2, figsize=(COL2, 2.4), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(COL1, 2.5), sharey=True)
     for ax, a, letter in zip(axes, DP_ALPHAS, "ab"):
         for i, (ds, prefix) in enumerate(E3_PREFIX.items()):
             d, st = pd.read_csv(RES / f"{prefix}_collapse.csv", dtype={"mode": str}), DATASET[ds]
             g = d[d.alpha == a].pivot(index="mode", columns="seed", values="auprc").loc[modes]
-            x = np.array([MODE_X[m] for m in modes]) + dodge(i, 2, 0.16)
-            ax.plot(x, g, ls="none", color=st["color"], marker=st["marker"], ms=2.6, mew=0, alpha=0.45)
+            x = np.array([MODE_X[m] for m in modes]) + dodge(i, 2, 0.2)
+            ax.plot(x, g, ls="none", color=st["color"], marker=st["marker"], ms=2, mew=0, alpha=0.45)
+            st = {**st, "ms": 3.6}
             m = g.mean(axis=1).to_numpy()
             ax.plot(x[:4], m[:4], label=f"{ds}: FedAvg + DP", **st)
             ax.plot(x[4:], m[4:], ls="none", **st)
             ax.axhline(loc[ds, a], color=st["color"], lw=1.1, ls=(0, (1, 1.5)), label=f"{ds}: MLP tự train")
         eps_axis(ax)
-        ax.set_xticks([MODE_X[m] for m in modes], [MODE_TICK.get(m) or vn(float(m)) for m in modes])
+        ax.set_xticks([MODE_X[m] for m in modes], [{"clip_only": "cắt", "off_same_cfg": "∞"}.get(m) or vn(float(m)) for m in modes])
         ax.set_xlim(-0.4, 5.7)
+        ax.set_xlabel("ε (∞: không DP)")
         ax.set_ylim(-0.03, 0.86)
         clean(ax, comma="y")
         panel(ax, letter, alpha_label(a))
     axes[0].set_ylabel("AUPRC trên test toàn cục")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=4)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2)
     return fig
 
 

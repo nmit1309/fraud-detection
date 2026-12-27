@@ -1,7 +1,7 @@
 % Phần Method cho E5 và E6. Công thức khớp src/privacy_cost.py, src/shapley.py, src/run_e6.py, src/run_e6_loop.py.
 \section{Method: Động lực tham gia}\label{sec:incentive}
 
-Hai mục trên coi như cả năm ngân hàng đều tham gia, trong khi đây là quyết định tự nguyện của từng ngân hàng. Chúng tôi gọi \emph{động lực tham gia} (incentive) của một ngân hàng là lý do để ngân hàng đó vào liên minh thay vì tự train một mình: mô hình toàn cục phải tốt hơn mô hình tự train, và phần hơn đó phải lớn hơn chi phí riêng tư mà ngân hàng phải chịu. Mục này định nghĩa lợi ích ròng, quy tắc tham gia, điều xảy ra khi có ngân hàng rời đi, và cách đo đóng góp. E5 và E6 (Mục~\ref{sec:e5} và~\ref{sec:e6}) dùng các định nghĩa này.
+Hai mục trên coi như cả năm ngân hàng đều tham gia, trong khi đây là quyết định tự nguyện của từng ngân hàng. Chúng tôi gọi \emph{động lực tham gia} (incentive) của một ngân hàng là lý do để ngân hàng đó vào liên minh thay vì tự train một mình: mô hình toàn cục phải tốt hơn mô hình tự train, và phần hơn đó phải lớn hơn chi phí riêng tư mà ngân hàng phải chịu.
 
 \paragraph{Ký hiệu.} Gọi $\mathcal{N}$ là tập $N=5$ ngân hàng và $S\subseteq\mathcal{N}$ là một liên minh. $v(S;\eps)$ là AUPRC trên test toàn cục của mô hình ở vòng cuối, khi chỉ các ngân hàng trong $S$ cùng huấn luyện với mức riêng tư $\eps$. Không dùng DP ứng với $\eps=\infty$, khi đó viết gọn là $v(S)$. Liên minh rỗng cho mọi giao dịch cùng một điểm số, nên $v(\varnothing)$ bằng tỉ lệ gian lận của test ($0,0017$). $b_i$ là AUPRC trên cùng test của mô hình mà ngân hàng $i$ tự train: MLP cùng kiến trúc, 100 epoch, không dừng sớm.
 
@@ -12,36 +12,24 @@ U_i(S;\eps)=\underbrace{v(S;\eps)-b_i}_{\text{lợi ích}}-\underbrace{c(\eps;k)
 \end{equation}
 Mọi thành viên nhận cùng một mô hình, nên trong một liên minh lợi ích chỉ khác nhau ở $b_i$: ngân hàng tự train càng tốt thì càng ít được lợi.
 
-\paragraph{Chi phí riêng tư.} $\eps$ càng lớn thì nhiễu càng ít và bảo đảm riêng tư càng yếu, nên $c$ tăng theo $\eps$. Đặt $\tilde{\eps}=\min(\eps,16)$. Chúng tôi xét ba dạng:
+\paragraph{Chi phí riêng tư.} $\eps$ càng lớn thì bảo đảm riêng tư càng yếu, nên $c$ tăng theo $\eps$. Đặt $\tilde{\eps}=\min(\eps,16)$. Chúng tôi xét ba dạng:
 \begin{align}
 c_{\mathrm{lin}}(\eps;k)&=k\,\tilde{\eps}/16, \label{eq:cost_lin}\\
 c_{\mathrm{log}}(\eps;k)&=k\,\ln(1+\tilde{\eps})/\ln 17, \label{eq:cost_log}\\
 c_{\mathrm{sat}}(\eps;k)&=k\,\bigl(1-e^{-\tilde{\eps}/2}\bigr)/\bigl(1-e^{-8}\bigr). \label{eq:cost_sat}
 \end{align}
-Cả ba dạng bằng 0 tại $\eps=0$ và bằng $k$ khi không DP (Bảng~\ref{tab:e6_cost}). Vì vậy $k$ là chi phí riêng tư tối đa, cùng đơn vị với AUPRC; chúng tôi xét $k\in\{0;\,0,02;\,0,05;\,0,1;\,0,2;\,0,4\}$. Mốc 16 lớn hơn mức $\eps$ lớn nhất trong thí nghiệm (8), nếu không thì $\eps=8$ và không DP sẽ có cùng chi phí. Dạng tuyến tính là dạng chính; QI-DPFL cũng dùng chi phí tuyến tính theo ngân sách riêng tư, đo bằng $\rho$-zCDP~\cite{yuan2024}. Dạng hàm, $k$ và mốc 16 đều là giả định của mô hình, không đo từ dữ liệu, nên chúng tôi báo cáo cả ba dạng.
+Cả ba dạng bằng 0 tại $\eps=0$ và bằng $k$ khi không DP (Bảng~\ref{tab:e6_cost} ở phụ lục). Vì vậy $k$ là chi phí riêng tư tối đa, cùng đơn vị với AUPRC; chúng tôi xét $k\in\{0;\,0,02;\,0,05;\,0,1;\,0,2;\,0,4\}$. Mốc 16 lớn hơn mức $\eps$ lớn nhất trong thí nghiệm (8), nếu không thì $\eps=8$ và không DP sẽ có cùng chi phí. Dạng tuyến tính là dạng chính; QI-DPFL cũng dùng chi phí tuyến tính theo ngân sách riêng tư, đo bằng $\rho$-zCDP~\cite{yuan2024}. Dạng hàm, $k$ và mốc 16 đều là giả định, không đo từ dữ liệu, nên chúng tôi báo cáo cả ba dạng.
 
-\begin{table}[t]
-  \caption{Chi phí riêng tư $c(\eps;k)$, tính bằng phần của $k$.}
-  \label{tab:e6_cost}
-  \centering\small
-  \input{tables/e6_cost}
-\end{table}
+\paragraph{Quyết định tham gia.} Mỗi ngân hàng chọn mức $\eps$ có lợi nhất cho mình, $\eps_i^{*}=\arg\max_{\eps}U_i(\mathcal{N};\eps)$ với $\eps\in\{0,5;\,1;\,2;\,4;\,8;\,\infty\}$, và tham gia khi $U_i(\mathcal{N};\eps_i^{*})>0$. Đây là quyết định \emph{tĩnh}: mỗi ngân hàng được hỏi một lần, với giả định cả năm cùng ở lại và dùng chung mức $\eps$ đó.
 
-\paragraph{Quyết định tham gia.} Mỗi ngân hàng chọn mức $\eps$ có lợi nhất cho mình, $\eps_i^{*}=\arg\max_{\eps}U_i(\mathcal{N};\eps)$ với $\eps\in\{0,5;\,1;\,2;\,4;\,8;\,\infty\}$, và tham gia khi $U_i(\mathcal{N};\eps_i^{*})>0$. Đây là quyết định \emph{tĩnh}: mỗi ngân hàng được hỏi một lần, với giả định cả năm ngân hàng cùng ở lại và dùng chung mức $\eps$ đó.
-
-\paragraph{Vòng lặp tham gia.} Khi có ngân hàng rời đi, mô hình toàn cục phải huấn luyện lại trên liên minh nhỏ hơn, nên lợi ích của những ngân hàng còn lại cũng thay đổi. Chúng tôi mô phỏng quá trình này với một mức $\eps$ chung cho cả liên minh. Bắt đầu từ $S_1=\mathcal{N}$, ở lượt $r$ liên minh $S_r$ huấn luyện một mô hình, rồi những ngân hàng không còn lợi rời đi cùng lúc:
+\paragraph{Vòng lặp tham gia.} Khi có ngân hàng rời đi, mô hình toàn cục phải huấn luyện lại trên liên minh nhỏ hơn, nên lợi ích của những ngân hàng còn lại cũng thay đổi. Chúng tôi mô phỏng quá trình này với một mức $\eps$ chung. Bắt đầu từ $S_1=\mathcal{N}$, ở lượt $r$ liên minh $S_r$ huấn luyện một mô hình, rồi những ngân hàng không còn lợi rời đi cùng lúc và không quay lại:
 \begin{equation}
 S_{r+1}=\{\,i\in S_r : U_i(S_r;\eps)>0\,\}.
 \label{eq:loop}
 \end{equation}
-Ngân hàng đã rời thì không quay lại. Quá trình dừng khi không còn ai rời ($S_{r+1}=S_r$). Nếu còn ít hơn hai ngân hàng thì liên minh \emph{tan rã}.
+Quá trình dừng khi không còn ai rời ($S_{r+1}=S_r$). Nếu còn ít hơn hai ngân hàng thì liên minh \emph{tan rã}.
 
-\paragraph{Đóng góp.} Chúng tôi đo đóng góp của ngân hàng $i$ khi không DP, theo hai cách. Đóng góp leave-one-out là phần AUPRC mất đi khi bỏ ngân hàng $i$ ra khỏi liên minh đầy đủ:
-\begin{equation}
-d_i=v(\mathcal{N})-v(\mathcal{N}\setminus\{i\}).
-\label{eq:loo}
-\end{equation}
-Giá trị Shapley, vốn đã được dùng để định giá dữ liệu huấn luyện~\cite{ghorbani2019}, là trung bình có trọng số của phần tăng AUPRC khi ngân hàng $i$ vào từng liên minh có thể:
+\paragraph{Đóng góp.} Chúng tôi đo đóng góp của ngân hàng $i$ khi không DP, theo hai cách. Đóng góp leave-one-out $d_i=v(\mathcal{N})-v(\mathcal{N}\setminus\{i\})$ là phần AUPRC mất đi khi bỏ ngân hàng $i$ ra khỏi liên minh đầy đủ. Giá trị Shapley, vốn đã được dùng để định giá dữ liệu huấn luyện~\cite{ghorbani2019}, là trung bình có trọng số của phần tăng AUPRC khi ngân hàng $i$ vào từng liên minh có thể:
 \begin{equation}
 \phi_i=\sum_{S\subseteq\mathcal{N}\setminus\{i\}}\tfrac{|S|!\,(N-|S|-1)!}{N!}\,\bigl[v(S\cup\{i\})-v(S)\bigr].
 \label{eq:shapley}

@@ -19,7 +19,8 @@
 | 7.4 (E6): định nghĩa U, c(ε; k), ba dạng chi phí | `paper/sections/05b-dong-luc.tex` | Mục Method mới, "Động lực tham gia" |
 | 7.4 (E6): kết quả | `paper/sections/06f-e6.tex` | Có thêm vòng lặp tham gia |
 | 7.4.1 (free-rider) | `paper/sections/06g-free-rider.tex` | |
-| Bảng 1 đến 8, Hình 1 đến 12 | `paper/tables/`, `paper/figures/` | Bảng 2 và 3 gộp làm một |
+| Mọi bảng số trong mục 6 và 7 | `paper/tables/` | Bảng 2 và 3 gộp làm một. Chỉ cần gọi `\ref`, xem phần 5 |
+| Mọi hình | `paper/figures/` | Hình 12 (free-rider) đã chuẩn hóa style |
 
 ## 2. Sửa từng chỗ
 
@@ -103,6 +104,13 @@ Nếu vẫn giữ bản Word thì thay bảng tham gia bằng bảng này (số 
 | chỉ còn 1–10 trong 25 cặp tham gia | chỉ còn 0–4 trong 25 cặp tham gia. Bỏ câu về ngân hàng có MLP local sụp, vì không còn ô sụp nào | `e6_best_choice.csv` |
 | số ca gian lận khoảng −0,5 | số ca gian lận là −0,60 (α = 1) và −0,35 (α = 0,1) | `e2_bank_gain.csv` |
 
+### Mục 7.1 và 7.2: hai bảng danh sách
+
+| Cũ | Mới | Nguồn |
+|---|---|---|
+| U = gain_global(ε) − c(ε; k), không train | U = gain_global(ε) − c(ε; k). Quyết định tĩnh không train thêm; vòng lặp tham gia train lại các liên minh nhỏ hơn | `docs/E6_LOOP_REPORT.md` |
+| Chờ Hùng chuẩn hóa style | Xong | `paper/figures/e6_free_rider.pdf` |
+
 ### Mục 7.4.1: free-rider
 
 | Cũ | Mới | Nguồn |
@@ -130,6 +138,7 @@ Nếu vẫn giữ bản Word thì thay bảng tham gia bằng bảng này (số 
 | chỉ 3–6/25 cặp (α = 1) và 5–12/25 cặp (α = 0,1) | chỉ 0–5/25 cặp (α = 1) và 0–5/25 cặp (α = 0,1) | `e3_sparkov_vs_local.csv` |
 | các hiệu +0,280, +0,248, +0,100 của Sparkov | các hiệu +0,230; +0,201 và +0,043 của Sparkov | `fl_vs_local.csv` |
 | hơn MLP local +0,092 và +0,194 | hơn MLP tự train +0,049 và +0,056 | `e3_v2_vs_local.csv` |
+| Report Sparkov cũng có bảng phụ lục với FedAvg 100 vòng và MLP trần 30; kết luận định tính không đổi. | Bỏ, vì bảng đó dùng mốc cũ |  |
 | *(nên thêm)* | XGBoost tự train mạnh hơn hẳn MLP trên Sparkov: FedAvg 300 vòng chỉ ngang nó ở α = 100 (+0,015) và thấp hơn ở α = 1 và 0,1 (−0,058 và −0,235, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm) | `fl_vs_local.csv` |
 
 ### Mục 8: Discussion
@@ -161,9 +170,35 @@ Nếu vẫn giữ bản Word thì thay bảng tham gia bằng bảng này (số 
 | E3, α = 1, chỉ cắt | 0,757 ± 0,022 | 0,756 ± 0,022 |
 | E3, α = 1, không DP 300 vòng | 0,766 ± 0,013 | 0,766 ± 0,012 |
 | E3, α = 0,1, không DP 300 vòng | 0,742 ± 0,036 | 0,741 ± 0,036 |
+| E2, chọn μ, μ = 0,001 | test 0,697 | 0,696 |
 
-Các ô này lặp lại ở mục 7.6 (Bảng 8 và đoạn "Hai mốc FL"). Bảng trong `paper/tables/` đã dùng số đúng.
+Ba ô E3 lặp lại ở mục 7.6 (Bảng 8 và đoạn "Hai mốc FL"). Bảng trong `paper/tables/` đã dùng số đúng.
 
 ## 4. Không phải sửa
 
 Mục 1, 5, 7.5 (E4), 8.1, 8.4 và 8.5: đã đối chiếu, không có số nào phụ thuộc mốc tự train. Ở mục 6.2, 6.3 và 6.4, các số AUPRC, FedProx − FedAvg, độ lệch client, σ và số lần sụp giữ nguyên.
+
+## 5. Chỗ cần nhắc tới hình và bảng
+
+Để thân bài còn dưới 12 trang, thân bài chỉ giữ hình và bảng chính, phần còn lại nằm ở phụ lục. Mỗi hình, bảng cần ít nhất một câu nhắc tới. Hình và bảng của E5, E6 đã có sẵn trong phần chữ.
+
+| Mục | Sau cụm chữ này trong bản Word | Viết thêm | Ghi chú |
+|---|---|---|---|
+| 3.1 | α = 1 và α = 0,1 cho độ lệch nhãn tăng dần | `(Hình~\ref{fig:partition_share})` |  |
+| 3.1 | Phép chia thay đổi nhiều theo hạt giống | `(Hình~\ref{fig:partition_label_min20} ở phụ lục là hạt giống 0)` |  |
+| 3.1 | với pure có hạt giống mà tới 3 ngân hàng không có ca gian lận nào | `(Hình~\ref{fig:partition_share_pure} và~\ref{fig:partition_label_pure} ở phụ lục)` |  |
+| 6.1 | FedAvg và mô hình tập trung không phân biệt được | `(Bảng~\ref{tab:e1_auprc}; Hình~\ref{fig:e1_auprc} ở phụ lục)` |  |
+| 6.2 | FedProx với μ = 0,01 chọn trên AUPRC validation gộp | `(Bảng~\ref{tab:e2_mu} ở phụ lục)` |  |
+| 6.2 | (1) FL có ích ở mọi mức non-IID | `(Bảng~\ref{tab:e2_gain} ở phụ lục)` | Đặt vào câu mới ở phần 2 |
+| 6.2 | Khi α giảm, chất lượng FedAvg giảm | `(Hình~\ref{fig:e2_convergence} ở phụ lục)` |  |
+| 6.3 | ngân hàng ít gian lận được lợi nhiều nhất | `(Hình~\ref{fig:e2_bank_gain})` |  |
+| 6.4 | Ở α = 1, ε = 8, 4, 2 giữ được 0,72, 0,70, 0,68 | `(Bảng~\ref{tab:e3_dp}, Hình~\ref{fig:e3_eps_auprc})` |  |
+| 6.4 | Với cùng ε, ngân hàng nhỏ cần σ lớn gấp khoảng 5–11 lần ngân hàng lớn | `(Hình~\ref{fig:e3_sigma} ở phụ lục)` |  |
+| 7.5 | AUC từ 0,498 đến 0,501 ở mọi mức | `(Bảng~\ref{tab:e4_mia} ở phụ lục)` |  |
+| 7.5 | AUC trên mẫu gian lận là 0,54 (α = 1) và 0,57 (α = 0,1) | `(Hình~\ref{fig:e4_mia})` |  |
+| 7.5 | Không có dòng nào trong 1 200 dòng DP vi phạm cận | `(Hình~\ref{fig:e4_roc_fraud} ở phụ lục)` |  |
+| 7.5 | đi từ không DP sang ε = 8 mất 0,05 AUPRC | `(Hình~\ref{fig:e4_tradeoff} ở phụ lục)` |  |
+| 7.6 | Bảng 7 cho AUPRC trên test toàn cục | `Bảng~\ref{tab:sparkov_auprc}` | Thay cho chữ "Bảng 7" |
+| 7.6 | Hiệu FedAvg − MLP local (trung bình 5 ngân hàng | `(Bảng~\ref{tab:sparkov_gain} ở phụ lục)` |  |
+| 7.6 | hiệu trung bình âm với CI dưới 0 ở mọi ε của cả hai α | `(Hình~\ref{fig:sparkov_eps_auprc}; Bảng~\ref{tab:sparkov_dp} ở phụ lục)` |  |
+| 7.6 | không phát hiện được khác biệt có ý nghĩa thống kê; chi phí nhiễu | `(Hình~\ref{fig:sparkov_clip} ở phụ lục)` | Đặt ngay sau chữ "thống kê" |

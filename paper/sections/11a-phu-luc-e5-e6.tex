@@ -1,20 +1,35 @@
 % Phụ lục của E5 và E6: gọi từ sections/11-phu-luc.tex bằng \input{sections/11a-phu-luc-e5-e6}.
 \subsection{E5: giá trị theo kích thước liên minh và kiểm tra cài đặt}\label{app:e5}
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e5_value_by_size}
+  \caption{E5: giá trị liên minh $v(S)$ theo số ngân hàng. Thanh sai số là độ lệch chuẩn qua mọi liên minh cùng kích thước và 5 hạt giống.}
+  \Description{AUPRC trung bình tăng dần theo số ngân hàng ở alpha bằng 100 và 1, còn ở alpha bằng 0,1 gần như đi ngang từ hai đến bốn ngân hàng. Độ lệch chuẩn ở alpha bằng 0,1 lớn hơn hẳn.}
+  \label{fig:e5_value_by_size}
+\end{figure}
+
 \begin{table}[t]
-  \caption{E5: giá trị liên minh $v(S)$ theo số ngân hàng, trung bình $\pm$ độ lệch chuẩn qua mọi liên minh cùng kích thước và 5 hạt giống.}
+  \caption{E5: số liệu của Hình~\ref{fig:e5_value_by_size}, trung bình $\pm$ độ lệch chuẩn.}
   \label{tab:e5_value_by_size}
   \centering\small
   \input{tables/e5_value_by_size}
 \end{table}
 
-Bảng~\ref{tab:e5_value_by_size} cho số liệu của Hình~\ref{fig:e5_shapley}(a). Chúng tôi kiểm tra phần tính Shapley bằng hai phép thử không cần huấn luyện thêm.
+$v(S)$ trung bình tăng theo số ngân hàng ở $\alpha=100$ và $1$, nhưng gần như đi ngang từ hai đến bốn ngân hàng ở $\alpha=0,1$ (Hình~\ref{fig:e5_value_by_size}, Bảng~\ref{tab:e5_value_by_size}). Chúng tôi kiểm tra phần tính Shapley bằng hai phép thử không cần huấn luyện thêm.
 
 \paragraph{Người chơi vô dụng.} Thêm một ngân hàng thứ sáu không góp gì, tức $v(S\cup\{j\})=v(S)$ với mọi $S$. Giá trị Shapley của ngân hàng này bằng đúng 0 ở mọi hạt giống và mọi $\alpha$, còn phần của năm ngân hàng gốc không đổi. Chia đều vẫn cấp cho nó $1/6$ phần thưởng. Đây là phép thử một tiên đề của Shapley, không phải kịch bản free-rider thực tế.
 
 \paragraph{Shapley Monte Carlo.} Lấy mẫu hoán vị (200 lần lặp mỗi mức) có sai số tuyệt đối trung bình khoảng $0,09$, $0,03$ và $0,01$ với 5, 50 và 500 hoán vị, tức khoảng $61\,\%$, $20\,\%$ và $6\,\%$ giá trị Shapley trung bình. Với năm ngân hàng chỉ có 32 liên minh, nên chúng tôi dùng bản chính xác. Khi có nhiều ngân hàng hơn, sai số này cho thấy cần phương pháp giảm phương sai thay vì lấy mẫu đơn giản.
 
-\subsection{E6: độ nhạy theo mốc tự train và các mức chi phí khác}\label{app:e6}
+\subsection{E6: dạng chi phí, độ nhạy theo mốc tự train và các mức chi phí khác}\label{app:e6}
+
+\begin{table}[t]
+  \caption{Chi phí riêng tư $c(\eps;k)$ theo $\eps$, tính bằng phần của $k$ (công thức~\ref{eq:cost_lin} đến~\ref{eq:cost_sat}).}
+  \label{tab:e6_cost}
+  \centering\small
+  \input{tables/e6_cost}
+\end{table}
 
 \begin{table}[t]
   \caption{E6: số cặp tham gia trên 25 theo mốc tự train, với chi phí tuyến tính và $\eps$ có lợi nhất.}
@@ -23,7 +38,15 @@ Bảng~\ref{tab:e5_value_by_size} cho số liệu của Hình~\ref{fig:e5_shaple
   \input{tables/e6_baseline}
 \end{table}
 
-Bảng~\ref{tab:e6_baseline} đổi mốc tự train $b_i$ và giữ nguyên mọi thứ khác. Khi chưa tính chi phí riêng tư, số cặp muốn tham gia là 20 đến 23 với các mốc MLP, nhưng chỉ còn 10 đến 15 với XGBoost và với cách chọn mô hình theo validation. Một số lần chạy của MLP dừng sớm bị sụp nên lợi ích so với mốc này bị phóng đại; chúng tôi chỉ nêu nó ở đây để đối chiếu. Hình~\ref{fig:e6_free_rider} mở rộng Bảng~\ref{tab:e6_free_rider} cho mọi mức $k$ và cả ba dạng chi phí.
+Bảng~\ref{tab:e6_cost} giải thích vì sao DP chủ yếu được chọn khi chi phí tuyến tính: ở $\eps=4$, DP giảm chi phí xuống còn $0,250k$, so với $0,568k$ (log) và $0,865k$ (bão hòa). Bảng~\ref{tab:e6_baseline} đổi mốc tự train $b_i$ và giữ nguyên mọi thứ khác. Khi chưa tính chi phí riêng tư, số cặp muốn tham gia là 20 đến 23 với các mốc MLP, nhưng chỉ còn 10 đến 15 với XGBoost và với cách chọn mô hình theo validation. Một số lần chạy của MLP dừng sớm bị sụp nên lợi ích so với mốc này bị phóng đại; chúng tôi chỉ nêu nó ở đây để đối chiếu. Hình~\ref{fig:e6_loop} vẽ phần không DP của Bảng~\ref{tab:e6_loop}. Hình~\ref{fig:e6_free_rider} mở rộng Bảng~\ref{tab:e6_free_rider} cho mọi mức $k$ và cả ba dạng chi phí.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/e6_loop}
+  \caption{E6: số ngân hàng còn lại khi không DP, cộng qua 5 hạt giống. Nét đứt: mỗi ngân hàng được hỏi một lần. Nét liền: sau vòng lặp tham gia, khi liên minh đã ổn định hoặc tan rã.}
+  \Description{Ba biểu đồ cho alpha bằng 100, 1 và 0,1. Đường sau vòng lặp luôn nằm dưới hoặc trùng đường hỏi một lần, và về 0 từ k bằng 0,1 ở cả ba biểu đồ.}
+  \label{fig:e6_loop}
+\end{figure*}
 
 \begin{figure*}[t]
   \centering

@@ -20,6 +20,29 @@ import export_tables as et  # noqa: E402
 RES, OUT = ROOT / "results", ROOT / "docs" / "MANUSCRIPT_FIXES.md"
 A = [100.0, 1.0, 0.1]
 
+# Hình, bảng trong paper/floats: (mục, cụm chữ trong bản Word, viết thêm sau cụm đó, ghi chú). Hình, bảng của E5, E6 đã được nhắc trong phần chữ.
+MENTIONS = [
+    ("3.1", "α = 1 và α = 0,1 cho độ lệch nhãn tăng dần", r"(Hình~\ref{fig:partition_share})"),
+    ("3.1", "Phép chia thay đổi nhiều theo hạt giống", r"(Hình~\ref{fig:partition_label_min20} ở phụ lục là hạt giống 0)"),
+    ("3.1", "với pure có hạt giống mà tới 3 ngân hàng không có ca gian lận nào",
+     r"(Hình~\ref{fig:partition_share_pure} và~\ref{fig:partition_label_pure} ở phụ lục)"),
+    ("6.1", "FedAvg và mô hình tập trung không phân biệt được", r"(Bảng~\ref{tab:e1_auprc}; Hình~\ref{fig:e1_auprc} ở phụ lục)"),
+    ("6.2", "FedProx với μ = 0,01 chọn trên AUPRC validation gộp", r"(Bảng~\ref{tab:e2_mu} ở phụ lục)"),
+    ("6.2", "(1) FL có ích ở mọi mức non-IID", r"(Bảng~\ref{tab:e2_gain} ở phụ lục)", "Đặt vào câu mới ở phần 2"),
+    ("6.2", "Khi α giảm, chất lượng FedAvg giảm", r"(Hình~\ref{fig:e2_convergence} ở phụ lục)"),
+    ("6.3", "ngân hàng ít gian lận được lợi nhiều nhất", r"(Hình~\ref{fig:e2_bank_gain})"),
+    ("6.4", "Ở α = 1, ε = 8, 4, 2 giữ được 0,72, 0,70, 0,68", r"(Bảng~\ref{tab:e3_dp}, Hình~\ref{fig:e3_eps_auprc})"),
+    ("6.4", "Với cùng ε, ngân hàng nhỏ cần σ lớn gấp khoảng 5–11 lần ngân hàng lớn", r"(Hình~\ref{fig:e3_sigma} ở phụ lục)"),
+    ("7.5", "AUC từ 0,498 đến 0,501 ở mọi mức", r"(Bảng~\ref{tab:e4_mia} ở phụ lục)"),
+    ("7.5", "AUC trên mẫu gian lận là 0,54 (α = 1) và 0,57 (α = 0,1)", r"(Hình~\ref{fig:e4_mia})"),
+    ("7.5", "Không có dòng nào trong 1 200 dòng DP vi phạm cận", r"(Hình~\ref{fig:e4_roc_fraud} ở phụ lục)"),
+    ("7.5", "đi từ không DP sang ε = 8 mất 0,05 AUPRC", r"(Hình~\ref{fig:e4_tradeoff} ở phụ lục)"),
+    ("7.6", "Bảng 7 cho AUPRC trên test toàn cục", r"Bảng~\ref{tab:sparkov_auprc}", 'Thay cho chữ "Bảng 7"'),
+    ("7.6", "Hiệu FedAvg − MLP local (trung bình 5 ngân hàng", r"(Bảng~\ref{tab:sparkov_gain} ở phụ lục)"),
+    ("7.6", "hiệu trung bình âm với CI dưới 0 ở mọi ε của cả hai α", r"(Hình~\ref{fig:sparkov_eps_auprc}; Bảng~\ref{tab:sparkov_dp} ở phụ lục)"),
+    ("7.6", "không phát hiện được khác biệt có ý nghĩa thống kê; chi phí nhiễu", r"(Hình~\ref{fig:sparkov_clip} ở phụ lục)", 'Đặt ngay sau chữ "thống kê"'),
+]
+
 
 def n(x, d=3, sign=False):
     return et.raw(x, d, sign).replace("-", "−")
@@ -133,7 +156,8 @@ def build() -> str:
 | 7.4 (E6): định nghĩa U, c(ε; k), ba dạng chi phí | `paper/sections/05b-dong-luc.tex` | Mục Method mới, "Động lực tham gia" |
 | 7.4 (E6): kết quả | `paper/sections/06f-e6.tex` | Có thêm vòng lặp tham gia |
 | 7.4.1 (free-rider) | `paper/sections/06g-free-rider.tex` | |
-| Bảng 1 đến 8, Hình 1 đến 12 | `paper/tables/`, `paper/figures/` | Bảng 2 và 3 gộp làm một |
+| Mọi bảng số trong mục 6 và 7 | `paper/tables/` | Bảng 2 và 3 gộp làm một. Chỉ cần gọi `\\ref`, xem phần 5 |
+| Mọi hình | `paper/figures/` | Hình 12 (free-rider) đã chuẩn hóa style |
 
 ## 2. Sửa từng chỗ
 """]
@@ -196,6 +220,10 @@ def build() -> str:
         ("CI rộng khoảng ±0,09 (α = 1) và ±0,15–0,25 (α = 0,1), nên cần nhiều hạt giống hơn để phân biệt mức chênh 0,03–0,05",
          f"CI rộng khoảng ±{n(max(h1), 2)} ở α = 1 (ε ≥ 2) nhưng ±{n(min(h01), 2)} đến ±{n(max(h01), 2)} ở α = 0,1 (ε ≥ 1), nên ở α = 0,1 cần nhiều hạt giống hơn", E3V),
     ])
+    table("Mục 7.1 và 7.2: hai bảng danh sách", [
+        ("U = gain_global(ε) − c(ε; k), không train", "U = gain_global(ε) − c(ε; k). Quyết định tĩnh không train thêm; vòng lặp tham gia train lại các liên minh nhỏ hơn", "`docs/E6_LOOP_REPORT.md`"),
+        ("Chờ Hùng chuẩn hóa style", "Xong", "`paper/figures/e6_free_rider.pdf`"),
+    ])
     out.append("### Mục 7.4: E6\n\nNếu vẫn giữ bản Word thì thay bảng tham gia bằng bảng này (số cặp trên 25: tuyến tính / log / bão hòa). Nguồn: `e6_best_choice.csv`.\n\n| α | " +
                " | ".join(f"k = {et.short(k).strip('$')}" for k in (0, 0.02, 0.05, 0.1, 0.2, 0.4)) + " |\n|" + "---|" * 7)
     for a in (1.0, 0.1):
@@ -239,6 +267,7 @@ def build() -> str:
         ("chỉ 3–6/25 cặp (α = 1) và 5–12/25 cặp (α = 0,1)", f"chỉ {min(count[1.0])}–{max(count[1.0])}/25 cặp (α = 1) và {min(count[0.1])}–{max(count[0.1])}/25 cặp (α = 0,1)", SPV),
         ("các hiệu +0,280, +0,248, +0,100 của Sparkov", f"các hiệu {three(s300, True)} của Sparkov", FVL),
         ("hơn MLP local +0,092 và +0,194", f"hơn MLP tự train {dp(1.0, 'off_same_cfg')} và {dp(0.1, 'off_same_cfg')}", E3V),
+        ("Report Sparkov cũng có bảng phụ lục với FedAvg 100 vòng và MLP trần 30; kết luận định tính không đổi.", "Bỏ, vì bảng đó dùng mốc cũ", ""),
         ("*(nên thêm)*", f"XGBoost tự train mạnh hơn hẳn MLP trên Sparkov: FedAvg 300 vòng chỉ ngang nó ở α = 100 ({n(sx[100.0]['diff'], sign=True)}) và thấp hơn ở α = 1 và 0,1 ({n(sx[1.0]['diff'], sign=True)} và {n(sx[0.1]['diff'], sign=True)}, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm)", FVL),
     ])
     table("Mục 8: Discussion", [
@@ -264,6 +293,7 @@ def build() -> str:
         ("mỗi nhóm chỉ có 3–5 cặp", f"mỗi nhóm chỉ có {size[0]}–{size[-1]} cặp", "`e6_free_rider_groups.csv`"),
     ])
     c = lambda a, m: n(e3.loc[(a, m)].auprc_mean)  # noqa: E731
+    mu = pd.read_csv(RES / "e2_fedprox_mu_sweep.csv").set_index("mu")
     out.append(f"""## 3. Lệch ở chữ số cuối do làm tròn hai lần
 
 | Chỗ | Bản Word | Đúng (làm tròn từ số gốc) |
@@ -271,13 +301,22 @@ def build() -> str:
 | E3, α = 1, chỉ cắt | 0,757 ± 0,022 | {c(1.0, 'clip_only')} ± {n(e3.loc[(1.0, 'clip_only')].auprc_std)} |
 | E3, α = 1, không DP 300 vòng | 0,766 ± 0,013 | {c(1.0, 'off_same_cfg')} ± {n(e3.loc[(1.0, 'off_same_cfg')].auprc_std)} |
 | E3, α = 0,1, không DP 300 vòng | 0,742 ± 0,036 | {c(0.1, 'off_same_cfg')} ± {n(e3.loc[(0.1, 'off_same_cfg')].auprc_std)} |
+| E2, chọn μ, μ = 0,001 | test 0,697 | {n(mu.final_test_auprc[0.001])} |
 
-Các ô này lặp lại ở mục 7.6 (Bảng 8 và đoạn "Hai mốc FL"). Bảng trong `paper/tables/` đã dùng số đúng.
+Ba ô E3 lặp lại ở mục 7.6 (Bảng 8 và đoạn "Hai mốc FL"). Bảng trong `paper/tables/` đã dùng số đúng.
 
 ## 4. Không phải sửa
 
 Mục 1, 5, 7.5 (E4), 8.1, 8.4 và 8.5: đã đối chiếu, không có số nào phụ thuộc mốc tự train. Ở mục 6.2, 6.3 và 6.4, các số AUPRC, FedProx − FedAvg, độ lệch client, σ và số lần sụp giữ nguyên.
-""")
+
+## 5. Chỗ cần nhắc tới hình và bảng
+
+Để thân bài còn dưới 12 trang, thân bài chỉ giữ hình và bảng chính, phần còn lại nằm ở phụ lục. Mỗi hình, bảng cần ít nhất một câu nhắc tới. Hình và bảng của E5, E6 đã có sẵn trong phần chữ.
+
+| Mục | Sau cụm chữ này trong bản Word | Viết thêm | Ghi chú |
+|---|---|---|---|""")
+    out.extend(f"| {s} | {a} | `{b}` | {''.join(note)} |" for s, a, b, *note in MENTIONS)
+    out.append("")
     return "\n".join(out)
 
 

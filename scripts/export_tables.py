@@ -125,6 +125,12 @@ def seed_mean(runs) -> pd.Series:
     return runs.groupby(["alpha", "seed"]).auprc.mean()
 
 
+def uniform_runs() -> pd.DataFrame:
+    """FedAvg với trọng số 1/N thay cho n_i/n, 100 vòng; chỉ chạy ở alpha = 0,1."""
+    r = pd.read_csv(RES / "e2_runs.csv", encoding="utf-8-sig")
+    return r[(r.setting == "fedavg_uniform") & (r.variant == "min20")]
+
+
 def auprc_rows(ds) -> list:
     r = e1_runs()[ds]
     r = r[r.variant == "min20"]
@@ -134,7 +140,7 @@ def auprc_rows(ds) -> list:
         ("Tập trung (gộp dữ liệu 5 ngân hàng)", [("XGBoost", pick("central", "xgboost")), ("MLP", pick("central", "mlp")),
                                                 ("Hồi quy logistic", pick("central", "logreg"))]),
         ("Học liên kết, không DP", [("FedAvg, 100 vòng", pick("fedavg", "mlp"))]
-         + ([("FedProx, 100 vòng", fl["fedprox_100"][0])] if "fedprox_100" in fl else [])
+         + ([("FedProx, 100 vòng", fl["fedprox_100"][0]), ("FedAvg trọng số đều", uniform_runs())] if ds == "ulb" else [])
          + [("FedAvg, 300 vòng", fl["fedavg_300"][0])]),
         ("Tự train (trung bình 5 ngân hàng)", [("XGBoost", pick("local", "xgboost")), ("MLP (mốc chính)", pick("local", "mlp")),
                                               ("Hồi quy logistic", pick("local", "logreg")),
@@ -177,9 +183,21 @@ def e2_gain():
                 body=gain_rows("ulb", [("fedavg_100", "FedAvg, 100 vòng"), ("fedprox_100", r"FedProx ($\mu=0,01$), 100 vòng")]))
 
 
+@table
+def e2_mu():
+    """Chọn mu của FedProx trên validation (alpha = 0,1, seed 0); mu = 0 là FedAvg, lấy ở vòng cuối của E1."""
+    m = pd.read_csv(RES / "e2_fedprox_mu_sweep.csv").sort_values("mu")
+    r = e1_runs()["ulb"].query("variant == 'min20' and setting == 'fedavg' and alpha == 0.1 and seed == 0").run_id.iloc[0]
+    h = pd.read_csv(RES / "e1_history.csv").query("run_id == @r").sort_values("round").iloc[-1]
+    body = [["$0$ (FedAvg)", num(h.val_auprc), num(h.test_auprc)]]
+    body += [[short(x.mu) + (" (được chọn)" if x.selected else ""), num(x.final_val_auprc), num(x.final_test_auprc)] for x in m.itertuples()]
+    return dict(align="lcc", header=[[r"$\mu$", "Validation gộp", "Test toàn cục"]], body=body,
+                source="results/e2_fedprox_mu_sweep.csv, e1_history.csv")
+
+
 # ---------------------------------------------------------------- E3, E4
 def dp_table(prefix) -> dict:
-    """Mỗi alpha một khối 5 cột, đặt cạnh nhau; hàng là mức riêng tư."""
+    """Mỗi alpha một khối 6 cột, đặt cạnh nhau; hàng là mức riêng tư."""
     d = pd.read_csv(RES / f"{prefix}_summary.csv", encoding="utf-8-sig")
     v = pd.read_csv(RES / f"{prefix}_vs_local.csv")
     d, v = (x.assign(mode=x["mode"].astype(str)).set_index(["alpha", "mode"]) for x in (d, v))
@@ -187,14 +205,14 @@ def dp_table(prefix) -> dict:
 
     def cells(a, m):
         x, y = d.loc[(a, m)], v.loc[(a, m)]
-        return [mean_std(x.auprc_mean, x.auprc_std), f"{int(x.n_collapsed)}/{int(x.n_runs)}", num(y.diff_mean, sign=True),
+        return [mean_std(x.auprc_mean, x.auprc_std), num(x.worst_mean), f"{int(x.n_collapsed)}/{int(x.n_runs)}", num(y.diff_mean, sign=True),
                 ci(y.ci_low, y.ci_high), f"{int(y.n_gain_global_pos)}/{int(y.n_pairs)}"]
 
     body = [[mode_name(m)] + sum((cells(a, m) for a in alphas), []) for m in MODES if (alphas[0], m) in d.index]
-    head = ["".join(f" & \\multicolumn{{5}}{{c}}{{{alpha(a)} (MLP tự train: {num(v.loc[a].local_mean.iloc[0])})}}" for a in alphas) + r" \\",
-            "".join(f"\\cmidrule(lr){{{5 * i + 2}-{5 * i + 6}}}" for i in range(len(alphas))),
-            ["Mức riêng tư"] + ["AUPRC", "Sụp", "Hiệu", r"CI 95\,\%", "Có lợi"] * len(alphas)]
-    return dict(align="l" + "ccccc" * len(alphas), header=head, body=body,
+    head = ["".join(f" & \\multicolumn{{6}}{{c}}{{{alpha(a)} (MLP tự train: {num(v.loc[a].local_mean.iloc[0])})}}" for a in alphas) + r" \\",
+            "".join(f"\\cmidrule(lr){{{6 * i + 2}-{6 * i + 7}}}" for i in range(len(alphas))),
+            ["Mức riêng tư"] + ["AUPRC", "Tệ nhất", "Sụp", "Hiệu", r"CI 95\,\%", "Có lợi"] * len(alphas)]
+    return dict(align="l" + "cccccc" * len(alphas), header=head, body=body,
                 source=f"results/{prefix}_summary.csv, {prefix}_vs_local.csv")
 
 
@@ -206,17 +224,18 @@ def e3_dp():
 @table
 def e4_mia():
     d = pd.read_csv(RES / "e4_mia_summary.csv")
-    d = d[(d.scope == "pooled") & (d.attack == "loss")]
-    d = d.assign(mode=d["mode"].astype(str).replace("off300", "off_same_cfg")).set_index(["group", "alpha", "mode"])
+    d = d[d.scope == "pooled"].assign(mode=lambda x: x["mode"].astype(str).replace("off300", "off_same_cfg"))
+    lb = d.groupby(["alpha", "mode"]).eps_lb_max.max()                      # qua mọi nhóm mẫu và mọi cách tấn công
+    d = d[d.attack == "loss"].set_index(["group", "alpha", "mode"])
 
     def cell(g, a, m):
         x = d.loc[(g, a, m)]
         return f"{num(x.auc_mean)} {ci(x.auc_ci_low, x.auc_ci_high)}"
 
-    body = [[mode_name(m)] + [cell(g, a, m) for g in ("fraud", "legit") for a in DP_ALPHAS] for m in MODES]
-    head = [r" & \multicolumn{2}{c}{Mẫu gian lận} & \multicolumn{2}{c}{Mẫu hợp lệ} \\",
-            r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}", ["Mức riêng tư"] + [alpha(a) for a in DP_ALPHAS] * 2]
-    return dict(align="lcccc", header=head, body=body, source="results/e4_mia_summary.csv")
+    body = [[mode_name(m)] + [cell(g, a, m) for g in ("fraud", "legit") for a in DP_ALPHAS] + [num(lb[a, m], 2) for a in DP_ALPHAS] for m in MODES]
+    head = [r" & \multicolumn{2}{c}{Mẫu gian lận} & \multicolumn{2}{c}{Mẫu hợp lệ} & \multicolumn{2}{c}{$\varepsilon$ thực nghiệm} \\",
+            r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}", ["Mức riêng tư"] + [alpha(a) for a in DP_ALPHAS] * 3]
+    return dict(align="lcccccc", header=head, body=body, source="results/e4_mia_summary.csv")
 
 
 # ---------------------------------------------------------------- E5
@@ -297,16 +316,34 @@ def e6_free_rider():
     lab = {"free_rider": "Free-rider", "under_rewarded": "Góp nhiều, lợi ít", "other": "Còn lại"}
     body = []
     for i, a in enumerate(DP_ALPHAS):
-        body += ([r"\midrule"] if i else [])
-        for n, (k, name) in enumerate(lab.items()):
+        body += ([r"\midrule"] if i else []) + [group(alpha(a), 7)]
+        for k, name in lab.items():
             x = g.loc[(a, k)]
-            body.append([short(a) if n == 0 else "", name, str(int(x.n_pairs)), num(x.gain_nodp, sign=True), num(x.contribution, sign=True),
-                         num(x.local_mlp_auprc), big(x.median_n_train), big(x.median_n_fraud_train)]
+            body.append([name, num(x.gain_nodp, sign=True), num(x.contribution, sign=True), num(x.local_mlp_auprc)]
                         + [f"{j[a, k, c]}/{int(x.n_pairs)}" for c in (0.05, 0.1, 0.2)])
-    head = [r" & & & & & & \multicolumn{2}{c}{Trung vị trong train} & \multicolumn{3}{c}{Còn tham gia} \\",
-            r"\cmidrule(lr){7-8}\cmidrule(lr){9-11}",
-            [r"$\alpha$", "Nhóm", "Số cặp", "Lợi ích", "Đóng góp", "MLP tự train", "Số mẫu", "Ca gian lận", "$k=0,05$", "$0,1$", "$0,2$"]]
-    return dict(align="llccccccccc", header=head, body=body, source="results/e6_free_rider_groups.csv, e6_free_rider.csv")
+    head = [r" & & & & \multicolumn{3}{c}{Còn tham gia} \\", r"\cmidrule(lr){5-7}",
+            ["Nhóm", "Lợi ích", "Đóng góp", "Tự train", "$k=0,05$", "$0,1$", "$0,2$"]]
+    return dict(align="lcccccc", header=head, body=body, source="results/e6_free_rider_groups.csv, e6_free_rider.csv")
+
+
+@table
+def e6_loop():
+    """Số ngân hàng còn lại: hỏi một lần -> sau vòng lặp tham gia. Mốc chính, rời cùng lúc khi U <= 0, chi phí tuyến tính."""
+    d = pd.read_csv(RES / "e6_loop_summary.csv").query("baseline == 'ep100' and order == 'simultaneous' and theta == 0")
+    d = d[d.cost_form.isin(["any", "linear"])].set_index(["part", "alpha", "eps", "k"]).sort_index()
+    ks = sorted(d.index.get_level_values("k").unique())
+
+    def row(lab, *key):
+        return [lab] + [f"${int(d.n_static[(*key, k)])}{{\\to}}{int(d.n_final[(*key, k)])}$" for k in ks]
+
+    body = [group("Không DP, 100 vòng (mô hình của E5)", 1 + len(ks))] + [row(alpha(a), "nodp", a, np.inf) for a in ALPHAS]
+    for a in DP_ALPHAS:
+        eps = sorted({e for p, x, e, _ in d.index if p == "dp" and x == a and e >= 2}, reverse=True)   # eps <= 1: xem chú thích
+        if eps:
+            body += [r"\midrule", group(f"{alpha(a)}, 300 vòng (mô hình của E3)", 1 + len(ks))]
+            body += [row("không DP" if np.isinf(e) else mode_name(f"{e:g}"), "dp", a, e) for e in eps]
+    return dict(align="l" + "c" * len(ks), header=[["", f"$k={ks[0]:g}$"] + [short(k) for k in ks[1:]]], body=body,
+                source="results/e6_loop_summary.csv")
 
 
 # ---------------------------------------------------------------- dataset thứ hai
