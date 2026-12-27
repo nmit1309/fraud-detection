@@ -48,11 +48,11 @@ Cần có trong khung: lệnh `\eps` (`lenh.tex`), gói `icomma` (`tiengviet.tex
 | `e1_auprc` | `e1_auprc`, `e2_convergence` | AUPRC: tập trung, FedAvg, tự train | `e1_runs`, `e1_local_ep100_runs`, `e1_local_best_runs`, `e2_runs`, `e3_v2_runs`; hình: `e1_summary`, `e2_convergence_table` |
 | `e2_gain` | `e2_bank_gain` | Lợi ích của FL không DP so với tự train | `fl_vs_local`; hình: `e2_bank_gain` |
 | `e2_mu` | | Chọn μ của FedProx | `e2_fedprox_mu_sweep`, `e1_history` |
-| `e3_dp` | `e3_eps_auprc`, `e3_sigma` | FedAvg với DP-SGD theo ε | `e3_v2_summary`, `e3_v2_vs_local`; hình: `e3_v2_bank_gain`, `e3_v2_per_bank` |
+| `e3_dp`, `e3_xgb` | `e3_eps_auprc`, `e3_sigma` | FedAvg với DP-SGD theo ε, so với MLP và XGBoost tự train | `e3_v2_summary`, `e3_v2_vs_local`, `e3_v2_vs_local_xgb_local`; hình: `e3_v2_bank_gain`, `e3_v2_per_bank` |
 | `e4_mia` | `e4_mia`, `e4_tradeoff`, `e4_roc_fraud` | Tấn công suy đoán thành viên | `e4_mia_summary`; hình: `e4_tradeoff`, `e4_mia`, `e4_mia_roc` |
 | `e5_shapley`, `e5_value_by_size` | `e5_shapley`, `e5_value_by_size` | Giá trị liên minh, ba quy tắc chia, Gini | `e5_surplus`, `e5_summary`, `e5_decomposition`, `e5_value_by_size`; hình: `e5_rules`, `e5_value_by_size` |
 | `e6_cost` | | Ba dạng chi phí riêng tư | công thức trong `src/privacy_cost.py` |
 | `e6_participation`, `e6_baseline` | `e6_participation` | Số cặp muốn tham gia | `e6_best_choice`, `e6_baseline_sensitivity`; hình: `e6_participation` |
 | `e6_loop` | `e6_loop` | Vòng lặp tham gia | `e6_loop_summary` |
 | `e6_free_rider` | `e6_free_rider` | Ba nhóm ngân hàng | `e6_free_rider_groups`, `e6_free_rider` |
-| `sparkov_auprc`, `sparkov_gain`, `sparkov_dp` | `sparkov_eps_auprc`, `sparkov_clip` | Bộ dữ liệu thứ hai | `e1_sparkov_*`, `fl_vs_local`, `e3_sparkov_summary`, `e3_sparkov_vs_local`; hình: `*_collapse`, `*_history`, `dataset2_eps_auprc` |
+| `sparkov_auprc`, `sparkov_gain`, `sparkov_dp` | `sparkov_eps_auprc`, `sparkov_clip` | Bộ dữ liệu thứ hai | `e1_sparkov_*`, `fl_vs_local`, `e3_sparkov_summary`, `e3_sparkov_vs_local`, `e3_sparkov_vs_local_xgb_local`; hình: `*_collapse`, `*_history`, `dataset2_eps_auprc` |

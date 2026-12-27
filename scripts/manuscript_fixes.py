@@ -32,6 +32,7 @@ MENTIONS = [
     ("6.2", "Khi α giảm, chất lượng FedAvg giảm", r"(Hình~\ref{fig:e2_convergence} ở phụ lục)"),
     ("6.3", "ngân hàng ít gian lận được lợi nhiều nhất", r"(Hình~\ref{fig:e2_bank_gain})"),
     ("6.4", "Ở α = 1, ε = 8, 4, 2 giữ được 0,72, 0,70, 0,68", r"(Bảng~\ref{tab:e3_dp}, Hình~\ref{fig:e3_eps_auprc})"),
+    ("6.4", "chưa chứng minh được FL có DP tốt hơn mỗi ngân hàng tự train", r"(Bảng~\ref{tab:e3_xgb} ở phụ lục cho mốc XGBoost)"),
     ("6.4", "Với cùng ε, ngân hàng nhỏ cần σ lớn gấp khoảng 5–11 lần ngân hàng lớn", r"(Hình~\ref{fig:e3_sigma} ở phụ lục)"),
     ("7.5", "AUC từ 0,498 đến 0,501 ở mọi mức", r"(Bảng~\ref{tab:e4_mia} ở phụ lục)"),
     ("7.5", "AUC trên mẫu gian lận là 0,54 (α = 1) và 0,57 (α = 0,1)", r"(Hình~\ref{fig:e4_mia})"),
@@ -82,6 +83,7 @@ def load():
     d["local"] = {ds: et.seed_mean(et.fvl.comparators(ds)["mlp_ep100"][0]) for ds in ("ulb", "sparkov")}
     r = et.e1_runs()["ulb"]
     d["central"] = et.seed_mean(r[(r.variant == "min20") & (r.setting == "central") & (r.model == "mlp")])
+    d["e3x"] = et.vs_local("e3_v2", "_xgb_local")
     for p in ("e3_v2", "e3_sparkov"):
         v = pd.read_csv(RES / f"{p}_vs_local.csv")
         d[p] = v.assign(mode=v["mode"].astype(str), half=(v.ci_high - v.ci_low) / 2).set_index(["alpha", "mode"]).sort_index()
@@ -139,6 +141,10 @@ def build() -> str:
     assert all(sp.loc[(a, m)].ci_high < 0 for a in (1.0, 0.1) for m in ("8", "4", "2", "1"))
     assert [m for m in ("8", "4", "2", "1", "0.5") for a in (1.0, 0.1) if vs.loc[(a, m)].diff_mean > 0] == ["8"]
     assert s300[100.0].ci_low > 0 and s300[1.0].ci_low > 0 > s300[0.1].ci_low
+    ex = d["e3x"]
+    eps = ("8", "4", "2", "1", "0.5")
+    assert all(ex.loc[(a, m)].diff_mean < 0 for a in (1.0, 0.1) for m in eps)
+    assert all((ex.loc[(a, m)].p_holm < 0.05) == (m in ("2", "1", "0.5")) for a in (1.0, 0.1) for m in ("off_same_cfg", "clip_only") + eps)
     assert k0["0.5"].eq(0).all() and all(joined("under_rewarded", a).startswith("0/") for a in (1.0, 0.1))
 
     half = lambda a, ms: [vs.loc[(a, m)].half for m in ms]  # noqa: E731
@@ -209,7 +215,7 @@ def build() -> str:
         ("(1) FL có ích ở mọi mức non-IID: FedAvg hơn mô hình cục bộ từ 0,10 đến 0,19 AUPRC",
          f"(1) FedAvg hơn mô hình tự train {mean3} AUPRC ở α = 100, 1 và 0,1; ở α = 0,1 không phát hiện được lợi ích có ý nghĩa thống kê (CI 95 % {ci(f100[0.1].ci_low, f100[0.1].ci_high)}). FedProx hơn tự train {three(prox)}, CI trên 0 ở cả ba mức", FVL),
         ("25/25, 24/25 và 21/25 cặp", f"{pairs(f100[100.0])}, {pairs(f100[1.0])} và {pairs(f100[0.1])} cặp", FVL),
-        ("*(nên thêm)*", f"So với XGBoost tự train, FedAvg hơn {three(xgb)}, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm. Người phản biện dễ hỏi câu này", FVL),
+        ("*(nên thêm)*", f"So với XGBoost tự train, FedAvg hơn {three(xgb)}, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm (CI, p và p Holm ở bảng phụ lục `e2_gain`). Người phản biện dễ hỏi câu này", FVL),
     ])
     lost = {a: listing(neg[a].n_fraud_train) for a in neg}
     table("Mục 6.3: ngân hàng nào không được lợi", [
@@ -233,6 +239,9 @@ def build() -> str:
          f"nhiều nhất chỉ {pairs(x8[1.0])} cặp (α = 1, ε = 8) và {pairs(x8[0.1])} cặp (α = 0,1, ε = 8) được lợi, so với {pairs(vs.loc[(1.0, 'off_same_cfg')])} ở mỗi mức khi không DP (300 vòng)", E3V),
         ("CI rộng khoảng ±0,09 (α = 1) và ±0,15–0,25 (α = 0,1), nên cần nhiều hạt giống hơn để phân biệt mức chênh 0,03–0,05",
          f"CI rộng khoảng ±{n(max(h1), 2)} ở α = 1 (ε ≥ 2) nhưng ±{n(min(h01), 2)} đến ±{n(max(h01), 2)} ở α = 0,1 (ε ≥ 1), nên ở α = 0,1 cần nhiều hạt giống hơn", E3V),
+        ("*(nên thêm)*", "So với XGBoost tự train, FedAvg có DP thấp hơn ở mọi ε hữu hạn: "
+         + "; ".join(f"α = {n(a, 0 if a == 1 else 1)}: {listing([n(ex.loc[(a, m)].diff_mean, sign=True) for m in ('8', '4', '2')])}" for a in (1.0, 0.1))
+         + " ở ε = 8, 4 và 2. Sau hiệu chỉnh Holm, khác biệt có ý nghĩa thống kê từ ε ≤ 2. CI và p ở bảng phụ lục `e3_xgb`", "`e3_v2_vs_local_xgb_local.csv`"),
     ])
     table("Mục 7.1 và 7.2: hai bảng danh sách", [
         ("U = gain_global(ε) − c(ε; k), không train", "U = gain_global(ε) − c(ε; k). Quyết định tĩnh không train thêm; vòng lặp tham gia train lại các liên minh nhỏ hơn", "`docs/E6_LOOP_REPORT.md`"),
@@ -282,7 +291,7 @@ def build() -> str:
         ("các hiệu +0,280, +0,248, +0,100 của Sparkov", f"các hiệu {three(s300, True)} của Sparkov", FVL),
         ("hơn MLP local +0,092 và +0,194", f"hơn MLP tự train {dp(1.0, 'off_same_cfg')} và {dp(0.1, 'off_same_cfg')}", E3V),
         ("Report Sparkov cũng có bảng phụ lục với FedAvg 100 vòng và MLP trần 30; kết luận định tính không đổi.", "Bỏ, vì bảng đó dùng mốc cũ", ""),
-        ("*(nên thêm)*", f"XGBoost tự train mạnh hơn hẳn MLP trên Sparkov: FedAvg 300 vòng chỉ ngang nó ở α = 100 ({n(sx[100.0]['diff'], sign=True)}) và thấp hơn ở α = 1 và 0,1 ({n(sx[1.0]['diff'], sign=True)} và {n(sx[0.1]['diff'], sign=True)}, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm)", FVL),
+        ("*(nên thêm)*", f"XGBoost tự train mạnh hơn hẳn MLP trên Sparkov: FedAvg 300 vòng chỉ ngang nó ở α = 100 ({n(sx[100.0]['diff'], sign=True)}) và thấp hơn ở α = 1 và 0,1 ({n(sx[1.0]['diff'], sign=True)} và {n(sx[0.1]['diff'], sign=True)}, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm; CI, p và p Holm ở bảng phụ lục `sparkov_gain`)", FVL),
     ])
     table("Mục 8: Discussion", [
         ("(ε = 8 còn 14–15/25 cặp, ε ≤ 1 còn 1/25 khi không tính chi phí)",

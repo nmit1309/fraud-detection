@@ -55,7 +55,7 @@
 | FedAvg hơn mô hình cục bộ khoảng 0,105 AUPRC | FedAvg hơn mô hình tự train 0,062 AUPRC, CI 95 % [0,039; 0,085] | `fl_vs_local.csv` |
 | (1) FL có ích ở mọi mức non-IID: FedAvg hơn mô hình cục bộ từ 0,10 đến 0,19 AUPRC | (1) FedAvg hơn mô hình tự train 0,062; 0,066 và 0,056 AUPRC ở α = 100, 1 và 0,1; ở α = 0,1 không phát hiện được lợi ích có ý nghĩa thống kê (CI 95 % [−0,011; 0,122]). FedProx hơn tự train 0,061; 0,090 và 0,086, CI trên 0 ở cả ba mức | `fl_vs_local.csv` |
 | 25/25, 24/25 và 21/25 cặp | 25/25, 21/25 và 20/25 cặp | `fl_vs_local.csv` |
-| *(nên thêm)* | So với XGBoost tự train, FedAvg hơn 0,027; 0,028 và 0,074, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm. Người phản biện dễ hỏi câu này | `fl_vs_local.csv` |
+| *(nên thêm)* | So với XGBoost tự train, FedAvg hơn 0,027; 0,028 và 0,074, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm (CI, p và p Holm ở bảng phụ lục `e2_gain`). Người phản biện dễ hỏi câu này | `fl_vs_local.csv` |
 
 ### Mục 6.3: ngân hàng nào không được lợi
 
@@ -84,6 +84,7 @@ Cột AUPRC, ngân hàng tệ nhất và số lần sụp giữ nguyên. Nguồn
 | Ở α = 1 với ε ≥ 2 và ở α = 0,1 với ε = 8, trung bình FedAvg + DP cao hơn MLP local | Chỉ ở α = 1 với ε = 8, trung bình FedAvg có DP còn cao hơn MLP tự train (+0,002). Ở ε ≤ 2, CI 95 % nằm hẳn dưới 0 ở cả hai mức α (riêng α = 1, ε = 2 thì CI chứa 0 nếu lấy mốc 300 epoch) | `e3_v2_vs_local.csv`, `e3_v2_vs_local_ep300.csv` |
 | nhiều nhất chỉ 15/25 cặp (ngân hàng, hạt giống) được lợi, so với 20–24/25 khi không DP | nhiều nhất chỉ 12/25 cặp (α = 1, ε = 8) và 7/25 cặp (α = 0,1, ε = 8) được lợi, so với 20/25 ở mỗi mức khi không DP (300 vòng) | `e3_v2_vs_local.csv` |
 | CI rộng khoảng ±0,09 (α = 1) và ±0,15–0,25 (α = 0,1), nên cần nhiều hạt giống hơn để phân biệt mức chênh 0,03–0,05 | CI rộng khoảng ±0,02 ở α = 1 (ε ≥ 2) nhưng ±0,25 đến ±0,40 ở α = 0,1 (ε ≥ 1), nên ở α = 0,1 cần nhiều hạt giống hơn | `e3_v2_vs_local.csv` |
+| *(nên thêm)* | So với XGBoost tự train, FedAvg có DP thấp hơn ở mọi ε hữu hạn: α = 1: −0,035; −0,052 và −0,071; α = 0,1: −0,073; −0,152 và −0,450 ở ε = 8, 4 và 2. Sau hiệu chỉnh Holm, khác biệt có ý nghĩa thống kê từ ε ≤ 2. CI và p ở bảng phụ lục `e3_xgb` | `e3_v2_vs_local_xgb_local.csv` |
 
 ### Mục 7.1 và 7.2: hai bảng danh sách
 
@@ -141,7 +142,7 @@ Nếu vẫn giữ bản Word thì thay bảng tham gia bằng bảng này (số 
 | các hiệu +0,280, +0,248, +0,100 của Sparkov | các hiệu +0,230; +0,201 và +0,043 của Sparkov | `fl_vs_local.csv` |
 | hơn MLP local +0,092 và +0,194 | hơn MLP tự train +0,049 và +0,056 | `e3_v2_vs_local.csv` |
 | Report Sparkov cũng có bảng phụ lục với FedAvg 100 vòng và MLP trần 30; kết luận định tính không đổi. | Bỏ, vì bảng đó dùng mốc cũ |  |
-| *(nên thêm)* | XGBoost tự train mạnh hơn hẳn MLP trên Sparkov: FedAvg 300 vòng chỉ ngang nó ở α = 100 (+0,015) và thấp hơn ở α = 1 và 0,1 (−0,058 và −0,235, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm) | `fl_vs_local.csv` |
+| *(nên thêm)* | XGBoost tự train mạnh hơn hẳn MLP trên Sparkov: FedAvg 300 vòng chỉ ngang nó ở α = 100 (+0,015) và thấp hơn ở α = 1 và 0,1 (−0,058 và −0,235, chưa có ý nghĩa thống kê sau hiệu chỉnh Holm; CI, p và p Holm ở bảng phụ lục `sparkov_gain`) | `fl_vs_local.csv` |
 
 ### Mục 8: Discussion
 
@@ -195,6 +196,7 @@ Mục 1, 5, 7.5 (E4), 8.1, 8.4 và 8.5: đã đối chiếu, không có số nà
 | 6.2 | Khi α giảm, chất lượng FedAvg giảm | `(Hình~\ref{fig:e2_convergence} ở phụ lục)` |  |
 | 6.3 | ngân hàng ít gian lận được lợi nhiều nhất | `(Hình~\ref{fig:e2_bank_gain})` |  |
 | 6.4 | Ở α = 1, ε = 8, 4, 2 giữ được 0,72, 0,70, 0,68 | `(Bảng~\ref{tab:e3_dp}, Hình~\ref{fig:e3_eps_auprc})` |  |
+| 6.4 | chưa chứng minh được FL có DP tốt hơn mỗi ngân hàng tự train | `(Bảng~\ref{tab:e3_xgb} ở phụ lục cho mốc XGBoost)` |  |
 | 6.4 | Với cùng ε, ngân hàng nhỏ cần σ lớn gấp khoảng 5–11 lần ngân hàng lớn | `(Hình~\ref{fig:e3_sigma} ở phụ lục)` |  |
 | 7.5 | AUC từ 0,498 đến 0,501 ở mọi mức | `(Bảng~\ref{tab:e4_mia} ở phụ lục)` |  |
 | 7.5 | AUC trên mẫu gian lận là 0,54 (α = 1) và 0,57 (α = 0,1) | `(Hình~\ref{fig:e4_mia})` |  |

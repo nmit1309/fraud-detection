@@ -170,21 +170,21 @@ def gain_rows(ds, fls) -> list:
     f = f[f.dataset == ds].set_index(["fl", "comparator", "alpha"])
     rows = []
     for i, (fl, lab) in enumerate(fls):
-        rows += ([r"\midrule"] if i else []) + [group(lab, 7)]
+        rows += ([r"\midrule"] if i else []) + [group(lab, 8)]
         for comp, cl in [("mlp_ep100", "MLP"), ("xgboost", "XGBoost")]:
             for j, a in enumerate(a for a in ALPHAS if (fl, comp, a) in f.index):
                 x = f.loc[(fl, comp, a)]
-                rows.append(["" if j else cl, short(a), num(x["diff"], sign=True), ci(x.ci_low, x.ci_high), pval(x.p_holm),
+                rows.append(["" if j else cl, short(a), num(x["diff"], sign=True), ci(x.ci_low, x.ci_high), pval(x.p), pval(x.p_holm),
                              f"{int(x.seeds_won)}/{int(x.n_seed)}", f"{int(x.n_gain_global_pos)}/{int(x.n_pairs)}"])
     return rows
 
 
-GAIN_HEAD = [["Mốc tự train", r"$\alpha$", "Hiệu AUPRC", r"CI 95\,\%", r"$p$ (Holm)", "Seed thắng", "Cặp có lợi"]]
+GAIN_HEAD = [["Mốc tự train", r"$\alpha$", "Hiệu AUPRC", r"CI 95\,\%", "$p$", "$p$ (Holm)", "Seed thắng", "Cặp có lợi"]]
 
 
 @table
 def e2_gain():
-    return dict(align="lcccccc", header=GAIN_HEAD, source="results/fl_vs_local.csv",
+    return dict(align="lccccccc", header=GAIN_HEAD, source="results/fl_vs_local.csv",
                 body=gain_rows("ulb", [("fedavg_100", "FedAvg, 100 vòng"), ("fedprox_100", r"FedProx ($\mu=0,01$), 100 vòng")]))
 
 
@@ -201,32 +201,54 @@ def e2_mu():
 
 
 # ---------------------------------------------------------------- E3, E4
+def vs_local(prefix, suffix=""):
+    v = pd.read_csv(RES / f"{prefix}_vs_local{suffix}.csv")
+    return v.assign(mode=v["mode"].astype(str)).set_index(["alpha", "mode"]).sort_index()
+
+
+def side_by_side(titles, names) -> tuple:
+    """(khai báo cột, các dòng tiêu đề) cho các khối cột đặt cạnh nhau; hai khối cách nhau 14 pt, kẻ ngang không lấn vào khoảng trống đó."""
+    n, gap, last = len(names), r"@{\hspace{14pt}}", len(titles) - 1
+    top = "".join(f" & \\multicolumn{{{n}}}{{c{gap if i < last else ''}}}{{{t}}}" for i, t in enumerate(titles)) + r" \\"
+    rule = "".join(f"\\cmidrule(l{{{3 if i == 0 else 0}pt}}r{{{14 if i < last else 3}pt}}){{{n * i + 2}-{n * i + n + 1}}}" for i in range(len(titles)))
+    return "l" + gap.join(["c" * n] * len(titles)), [top, rule, ["Mức riêng tư"] + names * len(titles)]
+
+
 def dp_table(prefix) -> dict:
     """Mỗi alpha một khối 6 cột, đặt cạnh nhau; hàng là mức riêng tư."""
     d = pd.read_csv(RES / f"{prefix}_summary.csv", encoding="utf-8-sig")
-    v = pd.read_csv(RES / f"{prefix}_vs_local.csv")
-    d, v = (x.assign(mode=x["mode"].astype(str)).set_index(["alpha", "mode"]) for x in (d, v))
+    d, v, x = d.assign(mode=d["mode"].astype(str)).set_index(["alpha", "mode"]), vs_local(prefix), vs_local(prefix, "_xgb_local")
     alphas = [a for a in ALPHAS if (a, "8") in d.index]
 
     def cells(a, m):
-        x, y = d.loc[(a, m)], v.loc[(a, m)]
-        return [mean_std(x.auprc_mean, x.auprc_std), num(x.worst_mean), f"{int(x.n_collapsed)}/{int(x.n_runs)}", num(y.diff_mean, sign=True),
+        r, y = d.loc[(a, m)], v.loc[(a, m)]
+        return [mean_std(r.auprc_mean, r.auprc_std), num(r.worst_mean), f"{int(r.n_collapsed)}/{int(r.n_runs)}", num(y.diff_mean, sign=True),
                 ci(y.ci_low, y.ci_high), f"{int(y.n_gain_global_pos)}/{int(y.n_pairs)}"]
 
-    body = [[mode_name(m)] + sum((cells(a, m) for a in alphas), []) for m in MODES if (alphas[0], m) in d.index]
-    # khoảng trống giữa hai khối, và kẻ ngang của khối trước không lấn vào đó
-    gap, last = r"@{\hspace{14pt}}", len(alphas) - 1
-    head = ["".join(f" & \\multicolumn{{6}}{{c{gap if i < last else ''}}}{{{alpha(a)} (MLP tự train: {num(v.loc[a].local_mean.iloc[0])})}}"
-                    for i, a in enumerate(alphas)) + r" \\",
-            "".join(f"\\cmidrule(l{{{3 if i == 0 else 0}pt}}r{{{14 if i < last else 3}pt}}){{{6 * i + 2}-{6 * i + 7}}}" for i in range(len(alphas))),
-            ["Mức riêng tư"] + ["AUPRC", "Tệ nhất", "Sụp", "Hiệu", r"CI 95\,\%", "Có lợi"] * len(alphas)]
-    return dict(align="l" + gap.join(["cccccc"] * len(alphas)), header=head, body=body,
-                source=f"results/{prefix}_summary.csv, {prefix}_vs_local.csv")
+    align, head = side_by_side([f"{alpha(a)} (tự train: MLP {num(v.loc[(a, '8')].local_mean)}, XGBoost {num(x.loc[(a, '8')].local_mean)})" for a in alphas],
+                               ["AUPRC", "Tệ nhất", "Sụp", "Hiệu", r"CI 95\,\%", "Có lợi"])
+    return dict(align=align, header=head, body=[[mode_name(m)] + sum((cells(a, m) for a in alphas), []) for m in MODES if (alphas[0], m) in d.index],
+                source=f"results/{prefix}_summary.csv, {prefix}_vs_local.csv, {prefix}_vs_local_xgb_local.csv")
 
 
 @table
 def e3_dp():
     return dp_table("e3_v2")
+
+
+@table
+def e3_xgb():
+    """Như cột Hiệu của e3_dp nhưng so với XGBoost tự train. Quy ước của nhóm: so với XGBoost thì luôn báo hiệu, CI, p gốc và p Holm."""
+    v = vs_local("e3_v2", "_xgb_local")
+
+    def cells(a, m):
+        y = v.loc[(a, m)]
+        return [num(y.diff_mean, sign=True), ci(y.ci_low, y.ci_high), pval(y.p), pval(y.p_holm), f"{int(y.n_gain_global_pos)}/{int(y.n_pairs)}"]
+
+    align, head = side_by_side([f"{alpha(a)} (XGBoost tự train: {num(v.loc[(a, '8')].local_mean)})" for a in DP_ALPHAS],
+                               ["Hiệu AUPRC", r"CI 95\,\%", "$p$", "$p$ (Holm)", "Có lợi"])
+    return dict(align=align, header=head, body=[[mode_name(m)] + cells(1.0, m) + cells(0.1, m) for m in MODES],
+                source="results/e3_v2_vs_local_xgb_local.csv")
 
 
 @table
@@ -364,7 +386,7 @@ def sparkov_auprc():
 
 @table
 def sparkov_gain():
-    return dict(align="lcccccc", header=GAIN_HEAD, body=gain_rows("sparkov", [("fedavg_300", "FedAvg, 300 vòng")]),
+    return dict(align="lccccccc", header=GAIN_HEAD, body=gain_rows("sparkov", [("fedavg_300", "FedAvg, 300 vòng")]),
                 source="results/fl_vs_local.csv")
 
 

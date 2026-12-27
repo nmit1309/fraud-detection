@@ -46,7 +46,7 @@
   \centering\small
   \input{tables/e2_gain}
   \par\smallskip\footnotesize\raggedright
-  CI 95\,\% theo phân phối $t$; $p$ hiệu chỉnh Holm qua các mức $\alpha$. ``Cặp có lợi'': số cặp (ngân hàng, hạt giống) mà mô hình chung hơn mô hình tự train.
+  CI 95\,\% theo phân phối $t$; ``$p$ (Holm)'' đã hiệu chỉnh Holm qua các mức $\alpha$. ``Cặp có lợi'': số cặp (ngân hàng, hạt giống) mà mô hình chung hơn mô hình tự train.
 \end{table*}
 
 \begin{table}[t]
@@ -55,6 +55,13 @@
   \centering\small
   \input{tables/e2_mu}
 \end{table}
+
+\begin{table*}[t]
+  \caption{Hiệu AUPRC giữa FedAvg với DP-SGD (300 vòng) và XGBoost tự train (ULB). Cách đọc như Bảng~\ref{tab:e2_gain}.}
+  \label{tab:e3_xgb}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/e3_xgb}
+\end{table*}
 
 \begin{figure}[t]
   \centering
