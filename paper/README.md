@@ -27,12 +27,14 @@ python -m pytest -q tests/test_paper_export.py tests/test_paper_text.py
 | File của khung | Thêm dòng | Trong bản Word |
 |---|---|---|
 | `sections/03-problem-setup.tex` | `\input{floats/03-phan-chia}` | Hình 11a |
-| `sections/06b-e1-e2.tex` | `\input{floats/06b-e1-e2}` | Bảng 1, Hình 3, Hình 4 |
-| `sections/06c-e3.tex` | `\input{floats/06c-e3}` | Bảng 2 và 3 (gộp), Hình 1, Hình 2 |
-| `sections/06d-e4.tex` | `\input{floats/06d-e4}` | Bảng 6, Hình 7 (phần đầu) |
-| `sections/06h-sparkov.tex` | `\input{floats/06h-sparkov}` | Bảng 7, Bảng 8, Hình 9 |
+| `sections/06b-e1-e2.tex` | `\input{floats/06b-e1-e2}` | Bảng 1, Hình 4 |
+| `sections/06c-e3.tex` | `\input{floats/06c-e3}` | Bảng 2 và 3 (gộp), Hình 1 |
+| `sections/06d-e4.tex` | `\input{floats/06d-e4}` | Hình 7 (phần đầu) |
+| `sections/06h-sparkov.tex` | `\input{floats/06h-sparkov}` | Bảng 7, Hình 9 |
 
-Hình 5 và Bảng 4 nằm trong `06e-e5.tex`, Hình 6 và Bảng 5 trong `06f-e6.tex`. Hình 7 (phần sau), 8, 10, 11b–d và 12 để ở phụ lục, vì thân bài tối đa 12 trang. Muốn đưa hình nào lên thân bài thì chuyển nguyên khối `figure` của nó sang file mục tương ứng; số hình tự cập nhật.
+Hình 5 (phần Shapley) nằm trong `06e-e5.tex`; Hình 6, Bảng 5 và bảng vòng lặp tham gia nằm trong `06f-e6.tex`.
+
+**Thân bài và phụ lục.** Thân bài tối đa 12 trang, nên chỉ giữ hình và bảng chính. Ở phụ lục: Hình 2, 3, 5 (phần kích thước liên minh), 7 (phần sau), 8, 10, 11b–d, 12 và Bảng 4, 6, 8. Muốn đưa hình hay bảng nào lên thân bài thì chuyển nguyên khối `figure` hoặc `table` của nó sang file mục tương ứng; số hình tự cập nhật. Câu nhắc tới từng hình, bảng: phần 5 của `docs/MANUSCRIPT_FIXES.md`.
 
 Cần có trong khung: lệnh `\eps` (`lenh.tex`), gói `icomma` (`tiengviet.tex`), các khoá `jia2019`, `ghorbani2019`, `liu2022`, `yuan2024` (`references.bib`).
 
@@ -45,9 +47,10 @@ Cần có trong khung: lệnh `\eps` (`lenh.tex`), gói `icomma` (`tiengviet.tex
 | | `partition_*` | Phân chia dữ liệu, hạt giống 0 | `partition_bank_stats` |
 | `e1_auprc` | `e1_auprc`, `e2_convergence` | AUPRC: tập trung, FedAvg, tự train | `e1_runs`, `e1_local_ep100_runs`, `e1_local_best_runs`, `e2_runs`, `e3_v2_runs`; hình: `e1_summary`, `e2_convergence_table` |
 | `e2_gain` | `e2_bank_gain` | Lợi ích của FL không DP so với tự train | `fl_vs_local`; hình: `e2_bank_gain` |
+| `e2_mu` | | Chọn μ của FedProx | `e2_fedprox_mu_sweep`, `e1_history` |
 | `e3_dp` | `e3_eps_auprc`, `e3_sigma` | FedAvg với DP-SGD theo ε | `e3_v2_summary`, `e3_v2_vs_local`; hình: `e3_v2_bank_gain`, `e3_v2_per_bank` |
 | `e4_mia` | `e4_mia`, `e4_tradeoff`, `e4_roc_fraud` | Tấn công suy đoán thành viên | `e4_mia_summary`; hình: `e4_tradeoff`, `e4_mia`, `e4_mia_roc` |
-| `e5_shapley`, `e5_value_by_size` | `e5_shapley` | Giá trị liên minh, ba quy tắc chia, Gini | `e5_surplus`, `e5_summary`, `e5_decomposition`, `e5_value_by_size`; hình: `e5_rules` |
+| `e5_shapley`, `e5_value_by_size` | `e5_shapley`, `e5_value_by_size` | Giá trị liên minh, ba quy tắc chia, Gini | `e5_surplus`, `e5_summary`, `e5_decomposition`, `e5_value_by_size`; hình: `e5_rules`, `e5_value_by_size` |
 | `e6_cost` | | Ba dạng chi phí riêng tư | công thức trong `src/privacy_cost.py` |
 | `e6_participation`, `e6_baseline` | `e6_participation` | Số cặp muốn tham gia | `e6_best_choice`, `e6_baseline_sensitivity`; hình: `e6_participation` |
 | `e6_loop` | `e6_loop` | Vòng lặp tham gia | `e6_loop_summary` |

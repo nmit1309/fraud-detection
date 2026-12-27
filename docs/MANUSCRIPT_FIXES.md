@@ -83,6 +83,13 @@ Cột AUPRC, ngân hàng tệ nhất và số lần sụp giữ nguyên. Nguồn
 | nhiều nhất chỉ 15/25 cặp (ngân hàng, hạt giống) được lợi, so với 20–24/25 khi không DP | nhiều nhất chỉ 12/25 cặp (α = 1, ε = 8) và 7/25 cặp (α = 0,1, ε = 8) được lợi, so với 20/25 ở mỗi mức khi không DP (300 vòng) | `e3_v2_vs_local.csv` |
 | CI rộng khoảng ±0,09 (α = 1) và ±0,15–0,25 (α = 0,1), nên cần nhiều hạt giống hơn để phân biệt mức chênh 0,03–0,05 | CI rộng khoảng ±0,02 ở α = 1 (ε ≥ 2) nhưng ±0,25 đến ±0,40 ở α = 0,1 (ε ≥ 1), nên ở α = 0,1 cần nhiều hạt giống hơn | `e3_v2_vs_local.csv` |
 
+### Mục 7.1 và 7.2: hai bảng danh sách
+
+| Cũ | Mới | Nguồn |
+|---|---|---|
+| U = gain_global(ε) − c(ε; k), không train | U = gain_global(ε) − c(ε; k). Quyết định tĩnh không train thêm; vòng lặp tham gia train lại các liên minh nhỏ hơn | `docs/E6_LOOP_REPORT.md` |
+| Chờ Hùng chuẩn hóa style | Xong | `paper/figures/e6_free_rider.pdf` |
+
 ### Mục 7.4: E6
 
 Nếu vẫn giữ bản Word thì thay bảng tham gia bằng bảng này (số cặp trên 25: tuyến tính / log / bão hòa). Nguồn: `e6_best_choice.csv`.
@@ -103,13 +110,6 @@ Nếu vẫn giữ bản Word thì thay bảng tham gia bằng bảng này (số 
 | Ngân hàng chỉ tự chọn DP khi chi phí tuyến tính và k ≥ 0,1 | Ngân hàng chỉ chọn DP khi k ≥ 0,1, chủ yếu với chi phí tuyến tính (18/22 lựa chọn, so với 7/26 ở hai dạng kia) | `e6_choice_pairs.csv` |
 | chỉ còn 1–10 trong 25 cặp tham gia | chỉ còn 0–4 trong 25 cặp tham gia. Bỏ câu về ngân hàng có MLP local sụp, vì không còn ô sụp nào | `e6_best_choice.csv` |
 | số ca gian lận khoảng −0,5 | số ca gian lận là −0,60 (α = 1) và −0,35 (α = 0,1) | `e2_bank_gain.csv` |
-
-### Mục 7.1 và 7.2: hai bảng danh sách
-
-| Cũ | Mới | Nguồn |
-|---|---|---|
-| U = gain_global(ε) − c(ε; k), không train | U = gain_global(ε) − c(ε; k). Quyết định tĩnh không train thêm; vòng lặp tham gia train lại các liên minh nhỏ hơn | `docs/E6_LOOP_REPORT.md` |
-| Chờ Hùng chuẩn hóa style | Xong | `paper/figures/e6_free_rider.pdf` |
 
 ### Mục 7.4.1: free-rider
 
