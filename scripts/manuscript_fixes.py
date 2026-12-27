@@ -43,6 +43,18 @@ MENTIONS = [
     ("7.6", "không phát hiện được khác biệt có ý nghĩa thống kê; chi phí nhiễu", r"(Hình~\ref{fig:sparkov_clip} ở phụ lục)", 'Đặt ngay sau chữ "thống kê"'),
 ]
 
+# Ghi chú nội bộ trong bản Word: (mục, cụm chữ, cách xử lý)
+NOTES = [
+    ("4", "Cấu hình được chọn trong lần chạy thử ngày 13/12", 'Viết "trong một lần chạy thử trước đó", giữ phần còn lại'),
+    ("6", "Quy ước chính thức (đã chốt với Vóc, 18/12)", "Đưa nội dung vào mục Thiết lập, bỏ tên, ngày và câu về bản 13/12"),
+    ("6.1", "Cảnh báo khi viết bài.", "Bỏ, ý này đã có ở mục Hạn chế (tinh chỉnh không đối xứng)"),
+    ("6.4", "Số hiệu so với local lấy từ report E3", "Bỏ cả đoạn, bảng đã có hiệu và CI"),
+    ("7.2", "Ghi chú cho 28/12", "Bỏ cùng cả mục 7.2 (danh sách bảng và hình)"),
+    ("7.4.1", "Còn chờ Hùng: hình e6_free_rider", "Bỏ, hình đã xong"),
+    ("7.5", "Cách viết trong bài (theo khuyến nghị của Vóc)", "Bỏ phần mở đầu, giữ kết luận và câu giải thích vì sao AUC ≈ 0,5 khi mô hình hỏng"),
+    ("9", "Còn thiếu so với kế hoạch", "Bỏ, đã có ở dòng \"Hai bộ dữ liệu\""),
+]
+
 
 def n(x, d=3, sign=False):
     return et.raw(x, d, sign).replace("-", "−")
@@ -147,6 +159,8 @@ def build() -> str:
 2. FL có DP: chỉ ô α = 1, ε = 8 còn ngang tự train. Không mức ε nào cho thấy lợi ích có ý nghĩa thống kê, và ở ε ≤ 2 thì thấp hơn tự train.
 3. Mục 7.4 và 7.4.1 đổi gần hết số, nên thay cả mục. Có thêm kết quả mới: ngân hàng rời đi thì liên minh train lại, và liên minh tan rã từ k = 0,1.
 4. Hai bộ dữ liệu giờ dùng chung một mốc tự train, nên bỏ các đoạn nói hai bên khác số epoch.
+
+**Độ dài.** Ghép thử chữ của bản 23/12 với hình và bảng mới thì thân bài dài khoảng 11 trang, chưa có tóm tắt và kết luận. Thêm hai phần đó thì khoảng 11,5–11,8 trang, giới hạn là 12. Vì vậy phần chữ không nên dài hơn bản 23/12.
 
 ## 1. Thay cả mục
 
@@ -316,6 +330,14 @@ Mục 1, 5, 7.5 (E4), 8.1, 8.4 và 8.5: đã đối chiếu, không có số nà
 | Mục | Sau cụm chữ này trong bản Word | Viết thêm | Ghi chú |
 |---|---|---|---|""")
     out.extend(f"| {s} | {a} | `{b}` | {''.join(note)} |" for s, a, b, *note in MENTIONS)
+    out.append("""
+## 6. Ghi chú nội bộ, không đưa vào bài
+
+Bỏ cả mục 0 và mục 11. Trong phần chữ, không để tên thành viên, tên file, chữ "report" hay ngày chạy.
+
+| Mục | Cụm chữ | Xử lý |
+|---|---|---|""")
+    out.extend(f"| {s} | {a} | {b} |" for s, a, b in NOTES)
     out.append("")
     return "\n".join(out)
 

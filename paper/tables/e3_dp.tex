@@ -1,9 +1,9 @@
 % Sinh tự động bằng scripts/export_tables.py, không sửa tay.
 % Nguồn: results/e3_v2_summary.csv, e3_v2_vs_local.csv
-\begin{tabular}{lcccccccccccc}
+\begin{tabular}{lcccccc@{\hspace{14pt}}cccccc}
 \toprule
- & \multicolumn{6}{c}{$\alpha=1$ (MLP tự train: $0,716$)} & \multicolumn{6}{c}{$\alpha=0,1$ (MLP tự train: $0,685$)} \\
-\cmidrule(lr){2-7}\cmidrule(lr){8-13}
+ & \multicolumn{6}{c@{\hspace{14pt}}}{$\alpha=1$ (MLP tự train: $0,716$)} & \multicolumn{6}{c}{$\alpha=0,1$ (MLP tự train: $0,685$)} \\
+\cmidrule(l{3pt}r{14pt}){2-7}\cmidrule(l{0pt}r{3pt}){8-13}
 Mức riêng tư & AUPRC & Tệ nhất & Sụp & Hiệu & CI 95\,\% & Có lợi & AUPRC & Tệ nhất & Sụp & Hiệu & CI 95\,\% & Có lợi \\
 \midrule
 không DP & $0,766 \pm 0,012$ & $0,609$ & 0/5 & $+0,049$ & $[0,029; 0,069]$ & 20/25 & $0,741 \pm 0,036$ & $0,383$ & 0/5 & $+0,056$ & $[-0,011; 0,123]$ & 20/25 \\

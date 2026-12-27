@@ -103,9 +103,14 @@ def group(text, ncol) -> str:
     return f"\\multicolumn{{{ncol}}}{{l}}{{\\textit{{{text}}}}} \\\\"
 
 
+def columns(align) -> int:
+    """Số cột của một khai báo tabular; phần @{...} chỉ là khoảng cách giữa hai cột."""
+    return len(re.findall("[lcr]", re.sub(r"@\{\\hspace\{[^}]*\}\}", "", align)))
+
+
 def render(name, align, header, body, source) -> str:
     """header/body: mỗi phần tử là list ô, hoặc một dòng LaTeX viết sẵn (chuỗi)."""
-    ncol = len(re.findall("[lcr]", align))
+    ncol = columns(align)
 
     def line(r):
         if isinstance(r, str):
@@ -209,10 +214,13 @@ def dp_table(prefix) -> dict:
                 ci(y.ci_low, y.ci_high), f"{int(y.n_gain_global_pos)}/{int(y.n_pairs)}"]
 
     body = [[mode_name(m)] + sum((cells(a, m) for a in alphas), []) for m in MODES if (alphas[0], m) in d.index]
-    head = ["".join(f" & \\multicolumn{{6}}{{c}}{{{alpha(a)} (MLP tự train: {num(v.loc[a].local_mean.iloc[0])})}}" for a in alphas) + r" \\",
-            "".join(f"\\cmidrule(lr){{{6 * i + 2}-{6 * i + 7}}}" for i in range(len(alphas))),
+    # khoảng trống giữa hai khối, và kẻ ngang của khối trước không lấn vào đó
+    gap, last = r"@{\hspace{14pt}}", len(alphas) - 1
+    head = ["".join(f" & \\multicolumn{{6}}{{c{gap if i < last else ''}}}{{{alpha(a)} (MLP tự train: {num(v.loc[a].local_mean.iloc[0])})}}"
+                    for i, a in enumerate(alphas)) + r" \\",
+            "".join(f"\\cmidrule(l{{{3 if i == 0 else 0}pt}}r{{{14 if i < last else 3}pt}}){{{6 * i + 2}-{6 * i + 7}}}" for i in range(len(alphas))),
             ["Mức riêng tư"] + ["AUPRC", "Tệ nhất", "Sụp", "Hiệu", r"CI 95\,\%", "Có lợi"] * len(alphas)]
-    return dict(align="l" + "cccccc" * len(alphas), header=head, body=body,
+    return dict(align="l" + gap.join(["cccccc"] * len(alphas)), header=head, body=body,
                 source=f"results/{prefix}_summary.csv, {prefix}_vs_local.csv")
 
 

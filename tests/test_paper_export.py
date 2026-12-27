@@ -24,6 +24,10 @@ def test_num():
     assert vn(-0.5) == "−0,5" and vn(100.0) == "100"
 
 
+def test_columns():
+    assert et.columns("lcc") == 3 and et.columns(r"lcc@{\hspace{14pt}}cc") == 5
+
+
 def test_render_rejects_wrong_width():
     with pytest.raises(ValueError):
         et.render("x", "lcc", [["a", "b", "c"]], [["1", "2"]], "nguồn")
@@ -43,14 +47,14 @@ def test_table(name):
 @pytest.mark.parametrize("name", list(et.TABLES))
 def test_table_rows_fill_every_column(name):
     """Kể cả dòng viết sẵn: tổng số cột (\\multicolumn tính theo độ rộng) phải bằng số cột của bảng."""
-    t = et.render(name, **et.TABLES[name]())
-    ncol = len(re.findall("[lcr]", re.search(r"\\begin\{tabular\}\{([lcr]+)\}", t).group(1)))
+    spec = et.TABLES[name]()
+    t, ncol = et.render(name, **spec), et.columns(spec["align"])
     rows = t[t.index(r"\toprule"):t.index(r"\bottomrule")].split("\n")
     for r in (r for r in rows if r.endswith(r"\\")):
         cells = re.split(r"(?<!\\)&", r.removesuffix(r"\\"))
         spans = [re.match(r"\s*\\multicolumn\{(\d+)\}", c) for c in cells]
         assert sum(int(m.group(1)) if m else 1 for m in spans) == ncol, r
-    for lo, hi in re.findall(r"\\cmidrule\(lr\)\{(\d+)-(\d+)\}", t):
+    for lo, hi in re.findall(r"\\cmidrule\([^)]*\)\{(\d+)-(\d+)\}", t):
         assert 1 <= int(lo) <= int(hi) <= ncol
 
 

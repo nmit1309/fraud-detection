@@ -15,6 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import export_tables as et  # noqa: E402
+import manuscript_fixes as fixes  # noqa: E402
 import paper_figures as figs  # noqa: E402
 from paper_style import COL1, COL2, pdf_width  # noqa: E402
 
@@ -186,6 +187,17 @@ def test_every_e5_e6_float_is_mentioned():
     text = "\n".join(strip_comments(t) for k, t in TEX.items() if k.startswith("sections/"))
     prose = re.sub(r"\\begin\{(figure\*?|table\*?)\}.*?\\end\{\1\}", "", text, flags=re.S)
     assert set(re.findall(r"\\label\{((?:fig|tab):[^}]+)\}", text)) <= set(re.findall(r"\\ref\{([^}]+)\}", prose))
+
+
+def test_fix_list_covers_the_other_floats():
+    """Hình, bảng đặt trong floats/ (chữ do Chóc viết): danh sách sửa phải chỉ chỗ nhắc tới từng cái, đúng một lần."""
+    text = "\n".join(strip_comments(t) for k, t in TEX.items() if k.startswith("floats/"))
+    told = re.findall(r"\\ref\{([^}]+)\}", " ".join(m[2] for m in fixes.MENTIONS))
+    assert sorted(told) == sorted(re.findall(r"\\label\{([^}]+)\}", text))
+
+
+def test_fix_list_is_up_to_date():
+    assert fixes.OUT.read_text(encoding="utf-8") == fixes.build()
 
 
 @pytest.mark.parametrize("name", list(TEX))
