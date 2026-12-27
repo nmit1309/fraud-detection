@@ -169,7 +169,7 @@ def build() -> str:
 3. Mục 7.4 và 7.4.1 đổi gần hết số, nên thay cả mục. Có thêm kết quả mới: ngân hàng rời đi thì liên minh train lại, và liên minh tan rã từ k = 0,1. Có DP thì ở α = 0,1 liên minh tan rã ngay cả khi k = 0.
 4. Hai bộ dữ liệu giờ dùng chung một mốc tự train, nên bỏ các đoạn nói hai bên khác số epoch.
 
-**Độ dài.** Ghép thử chữ của bản 23/12 với hình và bảng mới thì thân bài dài khoảng 11 trang, chưa có tóm tắt và kết luận. Thêm hai phần đó thì khoảng 11,5–11,8 trang, giới hạn là 12. Vì vậy phần chữ không nên dài hơn bản 23/12.
+**Độ dài.** Ghép thử chữ của bản 23/12 với hình và bảng mới thì thân bài dài khoảng 11,2 trang, chưa có tóm tắt và kết luận. Thêm hai phần đó thì khoảng 11,5 trang, giới hạn là 12. Vì vậy phần chữ không nên dài hơn bản 23/12.
 
 ## 1. Thay cả mục
 

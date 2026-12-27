@@ -234,6 +234,7 @@ def test_latex_is_well_formed(name):
     assert not stack
     assert not re.search("[αεδφμθτ±−∞≤≥∖∅→]", t)          # ký hiệu phải là lệnh toán
     assert "không có lợi ích" not in t                       # quy ước viết của nhóm
+    assert not re.search(r"\\paragraph\{[^}]*[A-Z]\.\}", t)     # mẫu PETS tự thêm dấu chấm sau chữ hoa, nên "DP." in thành "DP.."
 
 
 @pytest.mark.parametrize("name", list(TEX))
