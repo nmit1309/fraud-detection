@@ -78,8 +78,8 @@ def partition_label_dist(variant):
         g = d.loc[a]
         ax.bar(g.index - 0.2, g.n_normal, 0.38, color=BANK_COLORS[3], label="hợp lệ")
         ax.bar(g.index + 0.2, g.n_fraud.clip(lower=0.7), 0.38, color=INK, label="gian lận")
-        for b, n in g.n_fraud.items():
-            ax.text(b + 0.2, max(n, 0.7) * 1.25, n, ha="center", fontsize=7)
+        for b, n in g.n_fraud.items():                           # số ba chữ số rộng hơn cột: canh trái để không đè cột bên cạnh
+            ax.text(*((b + 0.03, n * 1.25) if n >= 100 else (b + 0.2, max(n, 0.7) * 1.25)), n, ha="left" if n >= 100 else "center", fontsize=7)
         ax.set_yscale("log")
         ax.set_ylim(0.7, 6e5)
         ax.grid(axis="y")
