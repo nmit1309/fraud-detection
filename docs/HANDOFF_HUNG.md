@@ -124,7 +124,7 @@ Mọi số AUPRC lấy từ kết quả E1 (FedAvg) và từ MLP local 100 epoch
 ## Chưa có
 
 - **DP trong Shapley:** chưa dùng. Cấu hình DP đã chốt theo E3 v2 (xem mục dưới).
-- **`src/utility.py`:** vẫn dùng số giả, chưa nối với kết quả thật.
+- **`src/utility.py`:** đã xoá (27/12/2026). Đó là bản nháp dùng số giả, không file nào gọi tới; U_i thật nằm trong `src/run_e6.py`.
 
 ## Kết quả E3 cần cho E5–E6
 
