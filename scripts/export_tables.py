@@ -179,7 +179,7 @@ def gain_rows(ds, fls) -> list:
     return rows
 
 
-GAIN_HEAD = [["Mốc tự train", r"$\alpha$", "Hiệu AUPRC", r"CI 95\,\%", "$p$", "$p$ (Holm)", "Seed thắng", "Cặp có lợi"]]
+GAIN_HEAD = [["Mốc tự train", r"$\alpha$", "Hiệu AUPRC", r"CI 95\,\%", "$p$", "$p$ (Holm)", "Hạt giống thắng", "Cặp có lợi"]]
 
 
 @table
