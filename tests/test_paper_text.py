@@ -114,6 +114,23 @@ def e6_claims():
     yield f"mốc MLP là {own[1.0]} và {own[0.1]}"                       # CSV ghi sẵn dạng "14/25"
 
 
+def loop_summary(part):
+    d = pd.read_csv(RES / "e6_loop_summary.csv").query("part == @part and baseline == 'ep100' and order == 'simultaneous' and theta == 0")
+    return d[d.cost_form.isin(["any", "linear"])].set_index(["alpha", "eps", "k"])
+
+
+def loop_claims():
+    x = pd.read_csv(RES / "e6_loop_exits.csv").query("part == 'nodp'")
+    yield f"trong {len(x)} lần rời khác nhau của vòng lặp~\\eqref{{eq:loop}} khi không DP, AUPRC giảm ở {(x.dv < 0).sum()} lần (thay đổi trung bình {num(x.dv.mean())})"
+    s = loop_summary("nodp")
+    a, b = ([int(s.loc[(al, np.inf, 0.05), c]) for al in et.ALPHAS] for c in ("n_static", "n_final"))
+    yield f"giảm từ {a[0]}, {a[1]} và {a[2]} xuống {b[0]}, {b[1]} và {b[2]} trên 25 ($\\alpha=100$, $1$ và $0,1$)"
+    hi = s[s.index.get_level_values("k") >= 0.1]
+    assert hi.n_final.eq(0).all() and hi.n_dissolved.eq(5).all() and len(hi) == 9    # "Từ k = 0,1, liên minh tan rã ở cả 5 hạt giống"
+    st = pd.read_csv(RES / "e6_loop_stable.csv")
+    assert st[st.k >= 0.1].n_inner_stable.eq(0).all()                 # "không liên minh nào mà mọi thành viên đều có lợi ích ròng dương"
+
+
 def free_rider_claims():
     sens = pd.read_csv(RES / "e6_baseline_sensitivity.csv").set_index(["baseline", "alpha"])
     g = pd.read_csv(RES / "e6_free_rider_groups.csv").set_index(["group", "alpha"])
@@ -145,7 +162,7 @@ def appendix_claims():
     yield f"ở $\\eps=4$, DP giảm chi phí xuống còn ${c['linear']}k$, so với ${c['log']}k$ (log) và ${c['saturating']}k$ (bão hòa)"
 
 
-@pytest.mark.parametrize("name, claims", [("06e-e5", e5_claims), ("06f-e6", e6_claims), ("06g-free-rider", free_rider_claims),
+@pytest.mark.parametrize("name, claims", [("06e-e5", e5_claims), ("06f-e6", e6_claims), ("06f-e6", loop_claims), ("06g-free-rider", free_rider_claims),
                                           ("11a-phu-luc-e5-e6", appendix_claims)])
 def test_numbers(name, claims):
     text = " ".join(TEX[f"sections/{name}"].split())
