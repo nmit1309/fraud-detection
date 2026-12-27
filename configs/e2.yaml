@@ -10,9 +10,11 @@ grid:
   seeds: [0, 1, 2, 3, 4]
 
 parts:
-  # A2 + A3: chạy lại đúng FedAvg và MLP local của E1 (phải trùng E1) để có dự đoán trên test
-  # riêng của từng ngân hàng (CI bootstrap cặp của gain_own) và log độ lệch client theo vòng.
-  gain: {}
+  # A2 + A3: chạy lại đúng FedAvg của E1 và MLP local (phải trùng file kết quả của chúng) để có dự đoán
+  # trên test riêng của từng ngân hàng (CI bootstrap cặp của gain_own) và log độ lệch client theo vòng.
+  # MLP local = bản chính 100 epoch (từ 23/12/2026). Bản dừng sớm cũ: results/e2_bank_gain_earlystop.csv
+  # (phụ lục; tái tạo bằng gain: {out: e2_bank_gain_earlystop}, không có local_config).
+  gain: {local_config: e1_local_ep100.yaml, out: e2_bank_gain}
   # B3: chọn mu trên VAL gộp (AUPRC val của mô hình VÒNG CUỐI), một ô, một seed
   sweep: {mus: [0.001, 0.01, 0.1, 1], alpha: 0.1, variant: min20, seed: 0}
   # B4: FedProx trên cả lưới; mu: null = lấy mu đã chọn trong e2_fedprox_mu_sweep.csv

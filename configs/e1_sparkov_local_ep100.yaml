@@ -1,0 +1,17 @@
+# Sparkov: MLP local-only, BẢN CHÍNH từ 23/12/2026: đủ 100 epoch, lấy epoch cuối, không dừng sớm
+# (cùng quy tắc với ULB, configs/e1_local_ep100.yaml). Bản dừng sớm trần 100 (e1_sparkov_ep100_runs.csv)
+# và trần 30 (e1_sparkov_runs.csv) ở phụ lục. MLP tập trung không đổi (e1_sparkov_ep100_runs.csv).
+# Chạy:  python src/run_e1.py --config configs/e1_sparkov_local_ep100.yaml [--smoke] --jobs 15
+inherit: e1_sparkov.yaml
+experiment: e1_sparkov_local_ep100
+
+grid:
+  settings: [local]
+
+baselines:
+  models: [mlp]
+  mlp: {epochs: 100, lr: 0.001, batch: 512, patience: null}
+
+smoke:
+  baselines:
+    mlp: {epochs: 2}

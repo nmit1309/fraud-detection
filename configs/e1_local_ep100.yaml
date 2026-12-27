@@ -1,0 +1,20 @@
+# MLP local-only, BẢN CHÍNH từ 23/12/2026: đủ 100 epoch, lấy epoch cuối, không dừng sớm, không dùng val
+# (giống FedAvg: 100 vòng x 1 epoch, lấy mô hình cuối; giống MLP tập trung bản phụ lục).
+# Lý do: bản dừng sớm của e1.yaml (patience 5, trần 30) dừng ở epoch 6 với epoch tốt nhất = 1 ở 5/50
+# ô min20 của alpha 1 và 0.1, AUPRC 0.001–0.015 (results/mlp_epochs.csv). Quy tắc này được chọn SAU khi
+# phát hiện lỗi đó và khi đã có số E5 (xem LIMITATIONS.md). Bản dừng sớm (e1_runs.csv) ở phụ lục.
+# epochs/patience nằm trong mã băm run_id của baseline: run_id khác e1_runs.csv, không cần khoá OPTIONAL.
+# Chạy:  python src/run_e1.py --config configs/e1_local_ep100.yaml [--smoke] --jobs 15
+inherit: e1.yaml
+experiment: e1_local_ep100
+
+grid:
+  settings: [local]
+
+baselines:
+  models: [mlp]
+  mlp: {epochs: 100, lr: 0.001, batch: 512, patience: null}
+
+smoke:
+  baselines:
+    mlp: {epochs: 2}

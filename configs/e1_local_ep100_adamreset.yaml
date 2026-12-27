@@ -1,0 +1,21 @@
+# CHẨN ĐOÁN (phụ lục, không bao giờ là mốc chính): MLP local 100 epoch như e1_local_ep100.yaml nhưng tạo
+# Adam MỚI đầu mỗi epoch, như FedAvg tạo optimizer mới mỗi vòng (fed.local_train). Mục đích: kiểm giả
+# thuyết "MLP local 100 epoch cao hơn v({i}) của E5 vì trạng thái Adam" (cổng E5 không đạt ở alpha = 1).
+# Tiêu chí chốt trước khi chạy (23/12/2026): |lệch trung bình| <= 0,02 so với v({i}) ở cả 3 alpha.
+# Khác biệt còn lại với E5 (đã kiểm tập train và khởi tạo trùng): thứ tự batch (RNG toàn cục sau
+# manual_seed(seed), so với generator riêng seed*100000 + vòng*10 + bank). Còn lại trùng: khởi tạo,
+# tập train, đặc trưng fixed không scaler, batch 512 giữ batch lẻ, BCE, lr, lấy mô hình cuối, test toàn cục.
+# Chạy:  python src/run_e1.py --config configs/e1_local_ep100_adamreset.yaml [--smoke] --jobs 15
+#        python scripts/check_local_vs_e5.py --version ep100_adamreset --e5 PATH/e5_coalitions.csv
+inherit: e1_local_ep100.yaml
+experiment: e1_local_ep100_adamreset
+
+grid:
+  variants: [min20]
+
+baselines:
+  mlp: {reset_optimizer: true}
+
+smoke:
+  baselines:
+    mlp: {epochs: 2}

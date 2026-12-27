@@ -113,13 +113,13 @@ Sinh bởi `python src/run_e2.py --parts gain`. Mỗi dòng là một (`alpha`, 
 | `n_train`, `n_fraud_train`, `n_fraud_test` | Cỡ train, số ca gian lận trong train và trong test riêng của ngân hàng |
 | **`gain_global`** | **Chỉ số chính.** Bằng `fedavg_auprc_global − local_auprc_global` |
 | `fedavg_auprc_global` | AUPRC của FedAvg (cả 5 ngân hàng, vòng cuối) trên test toàn cục. Giống nhau cho cả 5 ngân hàng của cùng một seed |
-| `local_auprc_global` | AUPRC của MLP local-only của ngân hàng đó trên test toàn cục |
+| `local_auprc_global` | AUPRC của MLP local-only của ngân hàng đó trên test toàn cục. **Từ 23/12/2026 là MLP local 100 epoch cố định** (`results/e1_local_ep100_runs.csv`); bản dừng sớm cũ ở `results/e2_bank_gain_earlystop.csv` |
 | `gain_own` | Như `gain_global` nhưng chấm trên test riêng của ngân hàng. NaN khi test đó không có gian lận |
 | `gain_own_ci_low`, `gain_own_ci_high` | CI 95% của `gain_own`, bootstrap cặp (cùng mẫu lấy lại cho cả hai mô hình), phân tầng theo nhãn, 1000 lần |
 | `fedavg_auprc_own`, `local_auprc_own` | Hai thành phần của `gain_own` |
-| `fedavg_run_id`, `local_run_id` | Nối với `results/e1_runs.csv` và `e1_per_bank.csv` |
+| `fedavg_run_id`, `local_run_id` | `fedavg_run_id` nối với `results/e1_runs.csv` / `e1_per_bank.csv`; `local_run_id` nối với `results/e1_local_ep100_runs.csv` / `e1_local_ep100_per_bank.csv` |
 
-Mọi số AUPRC lấy từ kết quả E1. `run_e2.py` chạy lại FedAvg và MLP local để có dự đoán cho phần CI, và dừng nếu số chạy lại lệch khỏi E1 quá 1e-9. Ngân hàng không có gian lận trong train có MLP local trả điểm hằng, nên `local_auprc_global` bằng tỉ lệ gian lận (khoảng 0,0017).
+Mọi số AUPRC lấy từ kết quả E1 (FedAvg) và từ MLP local 100 epoch. `run_e2.py` chạy lại FedAvg và MLP local để có dự đoán cho phần CI, và dừng nếu số chạy lại lệch khỏi file kết quả quá 1e-9. Ngân hàng không có gian lận trong train có MLP local trả điểm hằng, nên `local_auprc_global` bằng tỉ lệ gian lận (khoảng 0,0017).
 
 ## Chưa có
 
@@ -141,19 +141,19 @@ Số liệu dưới đây là của **E3 v2** (bản chính, 16/12/2026). Chi ti
 | 1 | 0,766 ± 0,013 | 0,757 ± 0,022 | 0,719 ± 0,012 | 0,701 ± 0,014 | 0,683 ± 0,012 | 0,535 ± 0,130 | 0,092 ± 0,183 (2/5 sụp) |
 | 0,1 | 0,742 ± 0,036 | 0,722 ± 0,043 | 0,594 ± 0,188 | 0,515 ± 0,266 | 0,217 ± 0,305 (1/5 sụp) | 0,118 ± 0,262 (4/5 sụp) | 0,001 (5/5 sụp) |
 
-**ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local trung bình** (`results/e3_v2_vs_local.csv`). Mốc là MLP local E1 đo trên test toàn cục, giống `gain_global` của E2. "Hiệu" là hiệu cặp theo seed so với trung bình 5 ngân hàng, kèm CI 95 % t (5 seed, 4 bậc tự do). Hiệu này bằng trung bình của 25 giá trị `gain_global`. Cột "`gain_global` > 0" đếm số cặp (ngân hàng, seed) được lợi, như E2; số từng cặp nằm trong `results/e3_v2_bank_gain.csv`.
+**ε nhỏ nhất mà FedAvg + DP vẫn hơn MLP local trung bình** (`results/e3_v2_vs_local.csv`). **Mốc đã đổi ngày 23/12/2026: MLP local 100 epoch cố định** (trước đó là MLP local dừng sớm của E1, có 5 ô sụp; số cũ ở `results/e3_v2_vs_local_earlystop.csv`). Mốc đo trên test toàn cục, giống `gain_global` của E2. "Hiệu" là hiệu cặp theo seed so với trung bình 5 ngân hàng, kèm CI 95 % t (5 seed, 4 bậc tự do). Hiệu này bằng trung bình của 25 giá trị `gain_global`. Cột "`gain_global` > 0" đếm số cặp (ngân hàng, seed) được lợi, như E2; số từng cặp nằm trong `results/e3_v2_bank_gain.csv`.
 
 | α | ε nhỏ nhất có hiệu trung bình > 0 | Hiệu tại đó | CI 95% | Số seed thắng | `gain_global` > 0 | ε nhỏ nhất có CI > 0 |
 |---|---|---|---|---|---|---|
-| 1 | 2 | +0,009 | [−0,080; +0,098] | 1/5 | 10/25 | không có |
-| 0,1 | 8 | +0,047 | [−0,101; +0,195] | 4/5 | 15/25 | không có |
+| 1 | 8 | +0,002 | [−0,016; +0,021] | 3/5 | 12/25 | không có |
+| 0,1 | không có | – | – | – | ≤ 7/25 | không có |
 
 Số ngân hàng được lợi (`gain_global` > 0 trên 25 cặp) theo mức riêng tư:
-- α = 1: off 300 vòng 23, clip-only 21, ε = 8 là 14, ε = 4 là 12, ε = 2 là 10, ε = 1 là 1, ε = 0,5 là 1.
-- α = 0,1: off 300 vòng 20, clip-only 19, ε = 8 là 15, ε = 4 là 11, ε = 2 là 6, ε = 1 là 1, ε = 0,5 là 1.
-- Đối chiếu E2 (FedAvg E1, không DP): 24/25 ở α = 1 và 21/25 ở α = 0,1.
+- α = 1: off 300 vòng 20, clip-only 18, ε = 8 là 12, ε = 4 là 10, ε = 2 là 6, ε = 1 là 1, ε = 0,5 là 0.
+- α = 0,1: off 300 vòng 20, clip-only 14, ε = 8 là 7, ε = 4 là 5, ε = 2 là 3, ε = 1 là 1, ε = 0,5 là 0.
+- Đối chiếu E2 (FedAvg E1, không DP): 21/25 ở α = 1 và 20/25 ở α = 0,1.
 
-Kết luận: **không có ε hữu hạn nào trong {8, 4, 2, 1, 0,5} mà FL + DP hơn MLP local một cách có ý nghĩa**. Ở α = 1, ε = 8 cho +0,045 [−0,041; +0,131] (4/5 seed) và ε = 4 cho +0,028 [−0,063; +0,118] (3/5 seed); hai mức này có xu hướng dương nhưng CI vẫn chứa 0. Không có DP thì FL hơn rõ: off 300 vòng cho +0,092 ở α = 1 và +0,194 ở α = 0,1, 5/5 seed. Clip-only ở α = 1 cho +0,083 [−0,012; +0,177], CI chạm 0. Nếu E6 cần một vùng ε mà tham gia còn có lợi, vùng đó nằm ở ε ≥ 4 (α = 1) hoặc ε ≥ 8 (α = 0,1), và chỉ là lợi ích kỳ vọng, chưa có ý nghĩa thống kê.
+Kết luận: **không có ε hữu hạn nào trong {8, 4, 2, 1, 0,5} mà FL + DP hơn MLP local một cách có ý nghĩa**. Ở α = 1, ε = 8 hoà (+0,002), ε = 4 là −0,015 [−0,032; +0,002], ε = 2 kém có ý nghĩa (−0,034 [−0,056; −0,012], p Holm 0,025; với MLP local 300 epoch thì chưa có ý nghĩa, p Holm 0,080). Ở α = 0,1 mọi ε hữu hạn có hiệu trung bình âm. Không có DP: off 300 vòng cho +0,049 [+0,029; +0,070] ở α = 1 và +0,056 [−0,011; +0,123] ở α = 0,1. So với XGBoost local, ngay cả off 300 vòng cũng chưa hơn có ý nghĩa (+0,012 ở α = 1, +0,074 ở α = 0,1, CI chứa 0). Nếu E6 cần một vùng ε mà tham gia còn có lợi kỳ vọng, chỉ còn ε = 8 ở α = 1, và lợi ích đó gần 0.
 
 **Ngân hàng nhỏ cần σ lớn hơn nhiều với cùng ε.** σ_i ≈ tỉ lệ với n_i^(−1/2) (hình `figures/e3_v2_sigma_vs_n.pdf`). Với 300 vòng, σ lớn hơn v1 ở cùng ε. Ví dụ ở ε = 4: σ = 1,47 với n = 147 873, nhưng σ = 16,4 với n = 976 (α = 0,1); ở α = 1, σ đi từ 1,81 (n = 89 212) đến 9,73 (n = 2 855). Cột `noise_multiplier` và `n_train` trong `results/e3_v2_per_bank.csv` cho σ_i của từng ngân hàng ở từng lần chạy. Ngân hàng tệ nhất có AUPRC trên test riêng giảm mạnh nhất: 0,61 → 0,46 ở α = 1 và 0,38 → 0,13 ở α = 0,1, từ off 300 vòng đến ε = 4. Nếu E6 cho mỗi ngân hàng chọn ε riêng, ε của ngân hàng nhỏ sẽ ảnh hưởng nhiều nhất đến chất lượng bản cập nhật của chính họ.
 

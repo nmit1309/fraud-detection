@@ -3,9 +3,11 @@
 Cùng cách tổng hợp với ULB:
   - local-only: trung bình 5 ngân hàng trong mỗi seed rồi mean ± std qua seed (report_e1.summary);
   - MLP tập trung bản chính là bản dừng sớm (ULB: results/legacy/...; Sparkov: e1_sparkov_ep100_runs.csv);
-  - Sparkov, MLP tập trung và MLP local: bản chính trần 100 epoch (e1_sparkov_ep100_runs.csv, cùng dừng
-    sớm patience 5), vì trần 30 bị chạm ở phần lớn lần chạy (scripts/mlp_epochs.py); bản trần 30
-    (e1_sparkov_runs.csv) ở phụ lục, bảng trước/sau: e1_sparkov_mlp_cap.csv;
+  - Sparkov, MLP tập trung: bản chính trần 100 epoch (e1_sparkov_ep100_runs.csv, dừng sớm patience 5), vì
+    trần 30 bị chạm ở phần lớn lần chạy (scripts/mlp_epochs.py); bản trần 30 (e1_sparkov_runs.csv) ở phụ lục;
+  - MLP local (cả hai dataset, từ 23/12/2026): bản chính 100 epoch CỐ ĐỊNH, lấy epoch cuối
+    (local_baseline.MAIN; Sparkov: e1_sparkov_local_ep100_runs.csv). Bản dừng sớm (trần 30 và trần 100) chỉ
+    còn ở bảng trước/sau e1_sparkov_mlp_cap.csv (phụ lục);
   - FedAvg so với MLP local: hiệu cặp theo seed (FedAvg − trung bình MLP local 5 ngân hàng), CI t
     95 % (4 bậc tự do), và gain_global theo từng (ngân hàng, seed) như E2: AUPRC FedAvg − AUPRC MLP
     local của chính ngân hàng đó, cả hai trên test toàn cục.
@@ -18,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+import local_baseline as lb
 from data import ROOT
 from report_e1 import fmt, main_runs, summary
 
@@ -33,8 +36,10 @@ def with_cap100(runs: pd.DataFrame) -> pd.DataFrame:
 
 
 def load() -> dict[str, pd.DataFrame]:
+    """ULB: report_e1.main_runs (MLP tập trung dừng sớm, MLP local 100 epoch). Sparkov: MLP tập trung trần 100
+    (dừng sớm), MLP local 100 epoch cố định (bản chính, local_baseline.MAIN)."""
     return {"ulb": main_runs(pd.read_csv(RES / "e1_runs.csv")),
-            "sparkov": with_cap100(pd.read_csv(RES / "e1_sparkov_runs.csv"))}
+            "sparkov": lb.replace_local_mlp(with_cap100(pd.read_csv(RES / "e1_sparkov_runs.csv")), "sparkov")}
 
 
 def cap_compare() -> pd.DataFrame:
@@ -103,7 +108,7 @@ def main():
     table = fmt(summary(sp, METRICS), METRICS).sort_index(level=["variant", "alpha"],
                                                          ascending=[True, False])
     table.to_csv(RES / "e1_sparkov_summary.csv", encoding="utf-8-sig")
-    print("Sparkov, E1 (MLP tập trung = dừng sớm; MLP trần 100 epoch)\n" + table.to_string())
+    print("Sparkov, E1 (MLP tập trung = dừng sớm, trần 100; MLP local = 100 epoch cố định)\n" + table.to_string())
 
     cc = cap_compare()
     cc.to_csv(RES / "e1_sparkov_mlp_cap.csv", index=False)
