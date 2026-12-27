@@ -106,7 +106,13 @@ foreach ($b in "ep100", "earlystop", "ep300", "xgb_local", "local_best", "e5_sin
 python scripts/report_e5_e6.py --baseline earlystop   # phải ra đúng số mốc cũ
 python scripts/report_e5_e6.py
 python scripts/e6_baseline_compare.py
+python src/run_e6_loop.py --smoke
+python src/run_e6_loop.py --parts nodp                 # vòng lặp tham gia khi không DP, không train
+python src/run_e6_loop.py --parts dp --jobs 3          # train các liên minh con mà vòng lặp đi tới
+python src/run_e6_loop.py --parts check --jobs 1       # chạy lại 4 ô của E3 v2 để đối chiếu máy
 ```
+
+Vòng lặp tham gia (ngân hàng hết lợi rời đi, liên minh còn lại train lại): `results/e6_loop*.csv`, báo cáo [docs/E6_LOOP_REPORT.md](docs/E6_LOOP_REPORT.md).
 
 Kết quả: `results/e6_*{hậu tố mốc}.csv` (mốc chính ep100 không có hậu tố), gồm `e6_choice_pairs*.csv` (lựa chọn ε của từng cặp ở mỗi k, dạng chi phí), `e6_free_rider*.csv`, `e6_baseline_sensitivity.csv`, `e6_free_rider_old_new.csv`. Báo cáo: [docs/E5_E6_REPORT.md](docs/E5_E6_REPORT.md), [docs/E6_FREE_RIDER_REPORT.md](docs/E6_FREE_RIDER_REPORT.md).
 
