@@ -368,7 +368,7 @@ def e6_loop():
 
     body = [group("Không DP, 100 vòng (mô hình của E5)", 1 + len(ks))] + [row(alpha(a), "nodp", a, np.inf) for a in ALPHAS]
     for a in DP_ALPHAS:
-        eps = sorted({e for p, x, e, _ in d.index if p == "dp" and x == a and e >= 2}, reverse=True)   # eps <= 1: xem chú thích
+        eps = sorted({e for p, x, e, _ in d.index if p == "dp" and x == a and e >= 4}, reverse=True)   # eps <= 2: xem chú thích
         if eps:
             body += [r"\midrule", group(f"{alpha(a)}, 300 vòng (mô hình của E3)", 1 + len(ks))]
             body += [row("không DP" if np.isinf(e) else mode_name(f"{e:g}"), "dp", a, e) for e in eps]

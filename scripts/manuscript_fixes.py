@@ -152,6 +152,9 @@ def build() -> str:
     loop = pd.read_csv(RES / "e6_loop_summary.csv").query("baseline == 'ep100' and order == 'simultaneous' and theta == 0")
     nodp = loop[loop.part == "nodp"].set_index(["alpha", "k"])
     assert all(nodp.loc[(a, 0.1)].n_final == 0 for a in A)
+    dpl = loop[(loop.part == "dp") & (loop.k == 0)]                      # vòng lặp có DP (300 vòng FL), chưa tính chi phí
+    assert dpl[(dpl.alpha == 0.1) & np.isfinite(dpl.eps)].n_dissolved.eq(5).all()
+    left = dpl[dpl.alpha == 1].groupby("eps").n_final.max()
 
     out = [f"""# Sửa số trong bản Word (bản 23/12/2026)
 
@@ -163,7 +166,7 @@ def build() -> str:
 
 1. FedAvg hơn tự train khoảng 0,06 AUPRC, không phải 0,10–0,19. Ở α = 0,1 chưa có ý nghĩa thống kê.
 2. FL có DP: chỉ ô α = 1, ε = 8 còn ngang tự train. Không mức ε nào cho thấy lợi ích có ý nghĩa thống kê, và ở ε ≤ 2 thì thấp hơn tự train.
-3. Mục 7.4 và 7.4.1 đổi gần hết số, nên thay cả mục. Có thêm kết quả mới: ngân hàng rời đi thì liên minh train lại, và liên minh tan rã từ k = 0,1.
+3. Mục 7.4 và 7.4.1 đổi gần hết số, nên thay cả mục. Có thêm kết quả mới: ngân hàng rời đi thì liên minh train lại, và liên minh tan rã từ k = 0,1. Có DP thì ở α = 0,1 liên minh tan rã ngay cả khi k = 0.
 4. Hai bộ dữ liệu giờ dùng chung một mốc tự train, nên bỏ các đoạn nói hai bên khác số epoch.
 
 **Độ dài.** Ghép thử chữ của bản 23/12 với hình và bảng mới thì thân bài dài khoảng 11 trang, chưa có tóm tắt và kết luận. Thêm hai phần đó thì khoảng 11,5–11,8 trang, giới hạn là 12. Vì vậy phần chữ không nên dài hơn bản 23/12.
@@ -199,7 +202,7 @@ def build() -> str:
         ("FedAvg hơn mô hình cục bộ 0,10–0,19 AUPRC ở cả ba mức", "FedAvg hơn mô hình tự train khoảng 0,06 AUPRC, có ý nghĩa thống kê ở α = 100 và 1", FVL),
         ("(FedAvg 300 vòng: +0,28 và +0,25 AUPRC)", f"(FedAvg 300 vòng: {short(s300[100.0])} và {short(s300[1.0])} AUPRC)", FVL),
         ("ngân hàng đóng góp nhiều nhưng được lợi ít là nhóm ít muốn ở lại nhất",
-         f"Vẫn đúng ({joined('under_rewarded', 1.0)} và {joined('under_rewarded', 0.1)} cặp ở lại khi k = 0,1), nhưng phần lớn do cách chia nhóm. Nên thay bằng kết quả vòng lặp: từ k = 0,1 liên minh tan rã ở cả ba mức α (không DP)",
+         f"Vẫn đúng ({joined('under_rewarded', 1.0)} và {joined('under_rewarded', 0.1)} cặp ở lại khi k = 0,1), nhưng phần lớn do cách chia nhóm. Nên thay bằng kết quả vòng lặp: từ k = 0,1 liên minh tan rã ở cả ba mức α (không DP); có DP thì ở α = 0,1 tan rã ngay cả khi k = 0",
          "`e6_free_rider.csv`, `e6_loop_summary.csv`"),
     ])
     table("Mục 3 và 4: ký hiệu", [
@@ -296,6 +299,9 @@ def build() -> str:
     table("Mục 8: Discussion", [
         ("(ε = 8 còn 14–15/25 cặp, ε ≤ 1 còn 1/25 khi không tính chi phí)",
          f"(ε = 8 còn {k0.loc[1.0, '8']}/25 cặp ở α = 1 và {k0.loc[0.1, '8']}/25 ở α = 0,1; ε = 1 còn {k0.loc[1.0, '1']}/25, khi không tính chi phí)", "`e6_k0_by_eps.csv`"),
+        ("nhưng kết luận phụ thuộc vào dạng c(ε) do nhóm giả định",
+         f"Thay bằng: Ở α = 0,1, kết luận này không phụ thuộc vào dạng c(ε) được giả định: với mọi ε hữu hạn, vòng lặp tham gia làm liên minh tan rã ngay cả khi k = 0 (trong ngân sách 300 vòng). "
+         f"Ở α = 1 thì vẫn phụ thuộc: khi k = 0 còn {left[8.0]}/25 ngân hàng (ε = 8) và {left[4.0]}/25 (ε = 4)", "`e6_loop_summary.csv`"),
         ("Ngân hàng nhỏ chịu nhiễu nặng nhất cũng chính là nhóm được lợi nhiều nhất từ FL (ít ca gian lận)",
          f"Bỏ. Được lợi nhiều hơn là ngân hàng ít *ca gian lận*, không phải ngân hàng ít *mẫu*: tương quan hạng giữa lợi ích và số mẫu là {n(d['rho'][1.0, 'n_train'], 2)} (α = 1) và {n(d['rho'][0.1, 'n_train'], 2, True)} (α = 0,1)", BG),
         ("ngân hàng lớn tự train đã tốt đóng góp nhiều nhưng lợi ích gần 0", "ngân hàng tự train đã tốt, đóng góp nhiều nhưng lợi ích gần 0", "`e6_free_rider_groups.csv`"),

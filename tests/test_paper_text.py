@@ -132,6 +132,27 @@ def loop_claims():
     assert st[st.k >= 0.1].n_inner_stable.eq(0).all()                 # "không liên minh nào mà mọi thành viên đều có lợi ích ròng dương"
 
 
+def loop_dp_claims():
+    s = pd.read_csv(RES / "e6_loop_summary.csv").query("part == 'dp'")
+    fin = s[np.isfinite(s.eps)]
+    a01, a1 = (fin[fin.alpha == a] for a in (0.1, 1.0))
+    assert len(a01) == len(a1) == 5 * 3 * 6                            # 5 mức epsilon, 3 dạng chi phí, 6 mức k
+    gone = lambda d: d.n_final.eq(0).all() and d.n_dissolved.eq(5).all()  # noqa: E731
+    assert gone(a01)                                                   # "với mọi eps hữu hạn, kể cả khi k = 0"
+    assert gone(a1[a1.eps <= 2]) and gone(a1[a1.k >= 0.05])            # "với eps <= 2 hoặc k >= 0,05 ... cả ba dạng chi phí"
+    n = s[(s.alpha == 1) & (s.k == 0)].groupby("eps").n_final.agg(["min", "max"])
+    assert n["min"].eq(n["max"]).all()                                 # k = 0: ba dạng chi phí là một
+    yield (f"còn {n['max'][8.0]}/25 ngân hàng khi $\\eps=8$ và {n['max'][4.0]}/25 khi $\\eps=4$, "
+           f"so với {n['max'][np.inf]}/25 khi không DP")
+    c = a1[(a1.eps == 8) & (a1.k == 0.02)].set_index("cost_form").n_final
+    assert c["saturating"] == 0                                         # "không còn ngân hàng nào nếu chi phí bão hòa"
+    yield f"Với $k=0,02$ và $\\eps=8$, còn {c['linear']}/25 nếu chi phí tuyến tính"
+    first = pd.read_csv(RES / "e6_loop.csv").query("part == 'dp' and alpha == 0.1 and k == 0")
+    first = first[np.isfinite(first.eps)].groupby("seed").n_static.max()
+    yield f"ở {int((first <= 1).sum())} hạt giống, ngay lần hỏi đầu đã chỉ còn tối đa một ngân hàng"
+    assert not gone(s[(s.alpha == 0.1) & np.isinf(s.eps) & (s.k == 0)])   # "là do DP": không DP thì chưa tan rã hết
+
+
 def free_rider_claims():
     sens = pd.read_csv(RES / "e6_baseline_sensitivity.csv").set_index(["baseline", "alpha"])
     g = pd.read_csv(RES / "e6_free_rider_groups.csv").set_index(["group", "alpha"])
@@ -163,7 +184,7 @@ def appendix_claims():
     yield f"ở $\\eps=4$, DP giảm chi phí xuống còn ${c['linear']}k$, so với ${c['log']}k$ (log) và ${c['saturating']}k$ (bão hòa)"
 
 
-@pytest.mark.parametrize("name, claims", [("06e-e5", e5_claims), ("06f-e6", e6_claims), ("06f-e6", loop_claims), ("06g-free-rider", free_rider_claims),
+@pytest.mark.parametrize("name, claims", [("06e-e5", e5_claims), ("06f-e6", e6_claims), ("06f-e6", loop_claims), ("06f-e6", loop_dp_claims), ("06g-free-rider", free_rider_claims),
                                           ("11a-phu-luc-e5-e6", appendix_claims)])
 def test_numbers(name, claims):
     text = " ".join(TEX[f"sections/{name}"].split())

@@ -8,7 +8,7 @@
 
 1. FedAvg hơn tự train khoảng 0,06 AUPRC, không phải 0,10–0,19. Ở α = 0,1 chưa có ý nghĩa thống kê.
 2. FL có DP: chỉ ô α = 1, ε = 8 còn ngang tự train. Không mức ε nào cho thấy lợi ích có ý nghĩa thống kê, và ở ε ≤ 2 thì thấp hơn tự train.
-3. Mục 7.4 và 7.4.1 đổi gần hết số, nên thay cả mục. Có thêm kết quả mới: ngân hàng rời đi thì liên minh train lại, và liên minh tan rã từ k = 0,1.
+3. Mục 7.4 và 7.4.1 đổi gần hết số, nên thay cả mục. Có thêm kết quả mới: ngân hàng rời đi thì liên minh train lại, và liên minh tan rã từ k = 0,1. Có DP thì ở α = 0,1 liên minh tan rã ngay cả khi k = 0.
 4. Hai bộ dữ liệu giờ dùng chung một mốc tự train, nên bỏ các đoạn nói hai bên khác số epoch.
 
 **Độ dài.** Ghép thử chữ của bản 23/12 với hình và bảng mới thì thân bài dài khoảng 11 trang, chưa có tóm tắt và kết luận. Thêm hai phần đó thì khoảng 11,5–11,8 trang, giới hạn là 12. Vì vậy phần chữ không nên dài hơn bản 23/12.
@@ -35,7 +35,7 @@
 | (+0,28 và +0,25 AUPRC với FedAvg 300 vòng | (+0,23 và +0,20 AUPRC với FedAvg 300 vòng | `fl_vs_local.csv` |
 | FedAvg hơn mô hình cục bộ 0,10–0,19 AUPRC ở cả ba mức | FedAvg hơn mô hình tự train khoảng 0,06 AUPRC, có ý nghĩa thống kê ở α = 100 và 1 | `fl_vs_local.csv` |
 | (FedAvg 300 vòng: +0,28 và +0,25 AUPRC) | (FedAvg 300 vòng: +0,23 và +0,20 AUPRC) | `fl_vs_local.csv` |
-| ngân hàng đóng góp nhiều nhưng được lợi ít là nhóm ít muốn ở lại nhất | Vẫn đúng (0/5 và 0/5 cặp ở lại khi k = 0,1), nhưng phần lớn do cách chia nhóm. Nên thay bằng kết quả vòng lặp: từ k = 0,1 liên minh tan rã ở cả ba mức α (không DP) | `e6_free_rider.csv`, `e6_loop_summary.csv` |
+| ngân hàng đóng góp nhiều nhưng được lợi ít là nhóm ít muốn ở lại nhất | Vẫn đúng (0/5 và 0/5 cặp ở lại khi k = 0,1), nhưng phần lớn do cách chia nhóm. Nên thay bằng kết quả vòng lặp: từ k = 0,1 liên minh tan rã ở cả ba mức α (không DP); có DP thì ở α = 0,1 tan rã ngay cả khi k = 0 | `e6_free_rider.csv`, `e6_loop_summary.csv` |
 
 ### Mục 3 và 4: ký hiệu
 
@@ -149,6 +149,7 @@ Nếu vẫn giữ bản Word thì thay bảng tham gia bằng bảng này (số 
 | Cũ | Mới | Nguồn |
 |---|---|---|
 | (ε = 8 còn 14–15/25 cặp, ε ≤ 1 còn 1/25 khi không tính chi phí) | (ε = 8 còn 12/25 cặp ở α = 1 và 7/25 ở α = 0,1; ε = 1 còn 1/25, khi không tính chi phí) | `e6_k0_by_eps.csv` |
+| nhưng kết luận phụ thuộc vào dạng c(ε) do nhóm giả định | Thay bằng: Ở α = 0,1, kết luận này không phụ thuộc vào dạng c(ε) được giả định: với mọi ε hữu hạn, vòng lặp tham gia làm liên minh tan rã ngay cả khi k = 0 (trong ngân sách 300 vòng). Ở α = 1 thì vẫn phụ thuộc: khi k = 0 còn 9/25 ngân hàng (ε = 8) và 4/25 (ε = 4) | `e6_loop_summary.csv` |
 | Ngân hàng nhỏ chịu nhiễu nặng nhất cũng chính là nhóm được lợi nhiều nhất từ FL (ít ca gian lận) | Bỏ. Được lợi nhiều hơn là ngân hàng ít *ca gian lận*, không phải ngân hàng ít *mẫu*: tương quan hạng giữa lợi ích và số mẫu là 0,00 (α = 1) và +0,36 (α = 0,1) | `e2_bank_gain.csv` |
 | ngân hàng lớn tự train đã tốt đóng góp nhiều nhưng lợi ích gần 0 | ngân hàng tự train đã tốt, đóng góp nhiều nhưng lợi ích gần 0 | `e6_free_rider_groups.csv` |
 | (0/3 ở α = 0,1 và 0/4 ở α = 1) | (0/5 ở α = 0,1 và 0/5 ở α = 1) | `e6_free_rider.csv` |
