@@ -156,7 +156,7 @@ python -m pytest -q
 | Local chọn theo validation | 0,775 | 0,743 | 0,715 |
 | FedAvg (100 vòng) | 0,806 | 0,782 | 0,741 |
 | FedAvg − MLP local 100 epoch [CI 95 %] | +0,062 [0,039; 0,085] | +0,066 [0,034; 0,098] | +0,056 [−0,011; 0,122] |
-| FedAvg − XGBoost local (p Holm) | +0,027 (0,20) | +0,029 (0,24) | +0,074 (0,13) |
+| FedAvg − XGBoost local (p Holm) | +0,027 (0,20) | +0,028 (0,24) | +0,074 (0,13) |
 
 FedAvg cải thiện so với MLP local cùng kiến trúc; ở phần lớn thiết lập chưa chứng minh được lợi thế so với mô hình local tốt nhất. Với ε hữu hạn (E3 v2), không phát hiện được lợi ích có ý nghĩa thống kê của FL + DP so với MLP local. Chi tiết và mọi số khác: [docs/MANUSCRIPT_NUMBERS.md](docs/MANUSCRIPT_NUMBERS.md).
 
