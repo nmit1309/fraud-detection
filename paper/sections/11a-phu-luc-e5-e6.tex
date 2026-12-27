@@ -1,0 +1,34 @@
+% Phụ lục của E5 và E6: gọi từ sections/11-phu-luc.tex bằng \input{sections/11a-phu-luc-e5-e6}.
+\subsection{E5: giá trị theo kích thước liên minh và kiểm tra cài đặt}\label{app:e5}
+
+\begin{table}[t]
+  \caption{E5: giá trị liên minh $v(S)$ theo số ngân hàng, trung bình $\pm$ độ lệch chuẩn qua mọi liên minh cùng kích thước và 5 hạt giống.}
+  \label{tab:e5_value_by_size}
+  \centering\small
+  \input{tables/e5_value_by_size}
+\end{table}
+
+Bảng~\ref{tab:e5_value_by_size} cho số liệu của Hình~\ref{fig:e5_shapley}(a). Chúng tôi kiểm tra phần tính Shapley bằng hai phép thử không cần huấn luyện thêm.
+
+\paragraph{Người chơi vô dụng.} Thêm một ngân hàng thứ sáu không góp gì, tức $v(S\cup\{j\})=v(S)$ với mọi $S$. Giá trị Shapley của ngân hàng này bằng đúng 0 ở mọi hạt giống và mọi $\alpha$, còn phần của năm ngân hàng gốc không đổi. Chia đều vẫn cấp cho nó $1/6$ phần thưởng. Đây là phép thử một tiên đề của Shapley, không phải kịch bản free-rider thực tế.
+
+\paragraph{Shapley Monte Carlo.} Lấy mẫu hoán vị (200 lần lặp mỗi mức) có sai số tuyệt đối trung bình khoảng $0,09$, $0,03$ và $0,01$ với 5, 50 và 500 hoán vị, tức khoảng $61\,\%$, $20\,\%$ và $6\,\%$ giá trị Shapley trung bình. Với năm ngân hàng chỉ có 32 liên minh, nên chúng tôi dùng bản chính xác. Khi có nhiều ngân hàng hơn, sai số này cho thấy cần phương pháp giảm phương sai thay vì lấy mẫu đơn giản.
+
+\subsection{E6: độ nhạy theo mốc tự train và các mức chi phí khác}\label{app:e6}
+
+\begin{table}[t]
+  \caption{E6: số cặp tham gia trên 25 theo mốc tự train, với chi phí tuyến tính và $\eps$ có lợi nhất.}
+  \label{tab:e6_baseline}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/e6_baseline}
+\end{table}
+
+Bảng~\ref{tab:e6_baseline} đổi mốc tự train $b_i$ và giữ nguyên mọi thứ khác. Khi chưa tính chi phí riêng tư, số cặp muốn tham gia là 20 đến 23 với các mốc MLP, nhưng chỉ còn 10 đến 15 với XGBoost và với cách chọn mô hình theo validation. Một số lần chạy của MLP dừng sớm bị sụp nên lợi ích so với mốc này bị phóng đại; chúng tôi chỉ nêu nó ở đây để đối chiếu. Hình~\ref{fig:e6_free_rider} mở rộng Bảng~\ref{tab:e6_free_rider} cho mọi mức $k$ và cả ba dạng chi phí.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/e6_free_rider}
+  \caption{E6: tỉ lệ cặp (ngân hàng, hạt giống) còn tham gia của từng nhóm khi chi phí riêng tư tăng. Đường là chi phí tuyến tính, dải mờ là khoảng giữa ba dạng chi phí, $n$ là số cặp của nhóm.}
+  \Description{Ở cả hai alpha, nhóm free-rider còn tham gia đủ đến k bằng 0,05 rồi giảm, nhóm góp nhiều lợi ít giảm sớm nhất và về 0 ở k bằng 0,1 hoặc sớm hơn, nhóm còn lại nằm giữa.}
+  \label{fig:e6_free_rider}
+\end{figure*}

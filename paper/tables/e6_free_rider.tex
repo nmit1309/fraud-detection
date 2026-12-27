@@ -1,0 +1,17 @@
+% Sinh tự động bằng scripts/export_tables.py, không sửa tay.
+% Nguồn: results/e6_free_rider_groups.csv, e6_free_rider.csv
+\begin{tabular}{llccccccccc}
+\toprule
+ & & & & & & \multicolumn{2}{c}{Trung vị trong train} & \multicolumn{3}{c}{Còn tham gia} \\
+\cmidrule(lr){7-8}\cmidrule(lr){9-11}
+$\alpha$ & Nhóm & Số cặp & Lợi ích & Đóng góp & MLP tự train & Số mẫu & Ca gian lận & $k=0,05$ & $0,1$ & $0,2$ \\
+\midrule
+$1$ & Free-rider & 5 & $+0,130$ & $+0,003$ & $0,658$ & $24\,047$ & $31$ & 5/5 & 3/5 & 1/5 \\
+ & Góp nhiều, lợi ít & 5 & $+0,024$ & $+0,034$ & $0,758$ & $36\,221$ & $49$ & 1/5 & 0/5 & 0/5 \\
+ & Còn lại & 15 & $+0,059$ & $+0,006$ & $0,722$ & $30\,387$ & $41$ & 6/15 & 3/15 & 2/15 \\
+\midrule
+$0,1$ & Free-rider & 6 & $+0,124$ & $-0,022$ & $0,620$ & $44\,246,5$ & $15$ & 6/6 & 2/6 & 2/6 \\
+ & Góp nhiều, lợi ít & 5 & $+0,003$ & $+0,092$ & $0,738$ & $43\,899$ & $15$ & 0/5 & 0/5 & 0/5 \\
+ & Còn lại & 14 & $+0,045$ & $+0,047$ & $0,695$ & $7\,076,5$ & $15,5$ & 5/14 & 2/14 & 2/14 \\
+\bottomrule
+\end{tabular}

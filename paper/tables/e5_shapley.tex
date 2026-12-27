@@ -1,0 +1,13 @@
+% Sinh tự động bằng scripts/export_tables.py, không sửa tay.
+% Nguồn: results/e5_surplus.csv, e5_summary.csv, e5_decomposition.csv
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{2}{c}{Hơn ngân hàng tốt nhất} & \multicolumn{2}{c}{Hệ số Gini} & Hạng tử \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+$\alpha$ & AUPRC & CI 95\,\% & Theo số mẫu & Shapley & đầu \\
+\midrule
+$100$ & $+0,044$ & $[0,029; 0,060]$ & $0,054$ & $0,035$ & $90,3\,\%$ \\
+$1$ & $+0,020$ & $[-0,003; 0,042]$ & $0,361$ & $0,071$ & $87,5\,\%$ \\
+$0,1$ & $-0,005$ & $[-0,060; 0,049]$ & $0,545$ & $0,173$ & $90,4\,\%$ \\
+\bottomrule
+\end{tabular}

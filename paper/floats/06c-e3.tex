@@ -1,0 +1,25 @@
+% Bảng 2 và Bảng 3 (gộp làm một), Hình 1 và Hình 2 trong bản Word.
+\begin{table*}[t]
+  \caption{E3: FedAvg với DP-SGD (ULB, 300 vòng, $C=3$, $\delta=10^{-6}$) so với MLP tự train.}
+  \label{tab:e3_dp}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/e3_dp}
+  \par\smallskip\footnotesize\raggedright
+  AUPRC trên test toàn cục, trung bình $\pm$ độ lệch chuẩn qua 5 hạt giống. ``Sụp'': số lần chạy có AUPRC không quá hai lần tỉ lệ gian lận của test. ``Hiệu'': AUPRC trừ MLP tự train cùng hạt giống. ``Có lợi'': số cặp (ngân hàng, hạt giống) mà mô hình chung hơn mô hình tự train.
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e3_eps_auprc}
+  \caption{AUPRC của FedAvg với DP-SGD theo $\eps$. Chấm nhỏ là từng hạt giống, đường nối trung bình, nét chấm ngang là MLP tự train.}
+  \Description{Ở alpha bằng 1, AUPRC gần mức tự train từ epsilon bằng 2 trở lên và giảm mạnh ở epsilon 1 và 0,5. Ở alpha bằng 0,1, AUPRC thấp hơn mức tự train ở mọi epsilon hữu hạn và phân tán rất rộng giữa các hạt giống. Hai chế độ không nhiễu cao hơn mức tự train ở cả hai alpha.}
+  \label{fig:e3_eps_auprc}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e3_sigma}
+  \caption{Hệ số nhiễu $\sigma_i$ cần để đạt cùng $\eps$ sau 300 vòng, theo số mẫu train của ngân hàng.}
+  \Description{Năm dãy điểm gần như song song trên thang log hai chiều, đi xuống khi số mẫu tăng. Với cùng epsilon, ngân hàng khoảng một nghìn mẫu cần hệ số nhiễu lớn gấp khoảng tám đến mười lần ngân hàng khoảng một trăm nghìn mẫu.}
+  \label{fig:e3_sigma}
+\end{figure}

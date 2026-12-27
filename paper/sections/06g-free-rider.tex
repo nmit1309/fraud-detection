@@ -1,0 +1,17 @@
+% Mục 7.4.1 trong bản Word. Mọi số được đối chiếu với results/ bằng tests/test_paper_text.py.
+\subsubsection{Tình huống free-rider}\label{sec:freerider}
+
+\paragraph{Thiết lập.} Chúng tôi chia các ngân hàng thành ba nhóm theo định nghĩa ở Mục~\ref{sec:incentive}, rồi xem mỗi nhóm còn muốn tham gia hay không khi phải trả chi phí riêng tư. Lợi ích và đóng góp dùng để chia nhóm được đo khi không DP, với FedAvg 100 vòng. Quyết định tham gia là quyết định tĩnh của E6.
+
+\begin{table*}[t]
+  \caption{E6: đặc điểm của ba nhóm ngân hàng khi không DP, và số cặp còn tham gia theo $k$ với chi phí tuyến tính.}
+  \label{tab:e6_free_rider}
+  \centering\small
+  \input{tables/e6_free_rider}
+  \par\smallskip\footnotesize\raggedright
+  Lợi ích là $v(\mathcal{N})-b_i$, đóng góp là $d_i=v(\mathcal{N})-v(\mathcal{N}\setminus\{i\})$, đều trung bình trong nhóm. Trung vị chẵn cặp nên có thể lẻ $0,5$.
+\end{table*}
+
+\paragraph{Kết quả.} Nhóm free-rider có lợi ích trung bình $+0,130$ ($\alpha=1$) và $+0,124$ ($\alpha=0,1$) nhưng đóng góp gần 0 ($+0,003$ và $-0,022$). Nhóm góp nhiều, lợi ít có đóng góp $+0,034$ và $+0,092$ nhưng lợi ích chỉ $+0,024$ và $+0,003$ (Bảng~\ref{tab:e6_free_rider}). Hai nhóm khác nhau ở khả năng tự train, không khác nhiều ở kích thước: ở $\alpha=0,1$, AUPRC tự train là $0,620$ so với $0,738$, còn trung vị số mẫu train là $44\,246,5$ so với $43\,899$. Ở $k=0,1$ với chi phí tuyến tính, 3/5 và 2/6 free-rider còn tham gia, trong khi nhóm góp nhiều, lợi ít không còn cặp nào (Hình~\ref{fig:e6_free_rider} ở phụ lục cho các mức $k$ khác).
+
+\paragraph{Cần đọc thận trọng.} Nhóm được chia theo lợi ích, nên việc nhóm có lợi ích thấp rời sớm hơn đã nằm sẵn trong định nghĩa. Mỗi nhóm này chỉ có 5 hoặc 6 cặp, và đóng góp được đo trên test chỉ có 95 ca gian lận. Tương quan hạng giữa lợi ích và đóng góp đổi dấu theo mốc tự train (từ $-0,66$ đến $+0,20$ qua sáu mốc), nên chúng tôi không kết luận về quan hệ giữa hai đại lượng này.

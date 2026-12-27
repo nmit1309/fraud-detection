@@ -1,0 +1,15 @@
+% Bảng 6 và Hình 7 (phần đầu) trong bản Word. e4_tradeoff và e4_roc_fraud ở floats/11-phu-luc.tex.
+\begin{table*}[t]
+  \caption{E4: AUC của tấn công ngưỡng loss (0,5 là đoán mò), trung bình 5 hạt giống và CI 95\,\%.}
+  \label{tab:e4_mia}
+  \centering\small
+  \input{tables/e4_mia}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e4_mia}
+  \caption{E4: AUC của tấn công ngưỡng loss trên mẫu gian lận theo $\eps$. Thanh dọc là CI 95\,\% qua 5 hạt giống.}
+  \Description{Mọi khoảng tin cậy đều chứa 0,5. Trung bình cao nhất, khoảng 0,54 đến 0,57, nằm ở hai chế độ không nhiễu và giảm dần về 0,5 khi epsilon nhỏ đi.}
+  \label{fig:e4_mia}
+\end{figure}

@@ -1,0 +1,36 @@
+% Mục 7.4 trong bản Word. Mọi số được đối chiếu với results/ bằng tests/test_paper_text.py.
+\subsection{E6: động lực tham gia theo $\eps$ và chi phí riêng tư}\label{sec:e6}
+
+\paragraph{Thiết lập.} Các định nghĩa ở Mục~\ref{sec:incentive}. $v(\mathcal{N};\eps)$ lấy từ các mô hình của E3 (Mục~\ref{sec:e3}; 300 vòng, $\alpha\in\{1;\,0,1\}$), nên quyết định tĩnh không cần huấn luyện thêm. Mỗi mức $\alpha$ có 25 cặp (ngân hàng, hạt giống). Năm ngân hàng trong một hạt giống dùng chung một mô hình nên các cặp không độc lập; các số đếm dưới đây chỉ để mô tả, không kèm kiểm định.
+
+\paragraph{DP làm giảm động lực kể cả khi chưa tính chi phí riêng tư.} Với $k=0$ và không dùng DP, 20/25 cặp muốn tham gia ở cả hai mức $\alpha$. Với $\eps=8$ chỉ còn 12/25 ($\alpha=1$) và 7/25 ($\alpha=0,1$). Với $\eps=1$ còn 1/25 ở mỗi mức $\alpha$, và với $\eps=0,5$ không còn cặp nào (Hình~\ref{fig:e6_participation}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/e6_participation}
+  \caption{E6: số cặp (ngân hàng, hạt giống) muốn tham gia khi cả liên minh dùng chung một mức $\eps$, với chi phí riêng tư tuyến tính.}
+  \Description{Hai biểu đồ đường, một cho alpha bằng 1 và một cho alpha bằng 0,1. Khi chi phí tối đa k nhỏ, số cặp muốn tham gia tăng theo epsilon và cao nhất khi không dùng DP. Khi k từ 0,1 trở lên, đường gần như đi ngang rồi giảm ở epsilon lớn.}
+  \label{fig:e6_participation}
+\end{figure*}
+
+\begin{table}[t]
+  \caption{E6: số cặp tham gia trên 25 khi mỗi ngân hàng chọn $\eps$ có lợi nhất cho mình. Trong ngoặc: số cặp chọn một mức $\eps$ hữu hạn, tức có dùng DP.}
+  \label{tab:e6_participation}
+  \centering\small
+  \input{tables/e6_participation}
+\end{table}
+
+\paragraph{Khi có chi phí riêng tư.} Bảng~\ref{tab:e6_participation} đếm số cặp tham gia khi mỗi ngân hàng chọn $\eps$ có lợi nhất cho mình. Ở $k\le 0,05$, mọi cặp tham gia đều chọn không DP, với cả ba dạng chi phí; tại $k=0,05$ còn 12/25 ($\alpha=1$) và 11/25 ($\alpha=0,1$) cặp. DP chỉ được chọn từ $k=0,1$ trở lên, và chủ yếu khi chi phí tuyến tính: 18 trong 22 lựa chọn là một mức $\eps$ hữu hạn, so với 7 trong 26 ở hai dạng còn lại. Từ $k=0,2$, mỗi ô chỉ còn từ 0 đến 4 cặp tham gia. Như vậy, ngân hàng có tự chọn DP hay không phụ thuộc vào dạng chi phí được giả định, và dữ liệu của chúng tôi không trả lời được câu hỏi đó.
+
+\paragraph{Ai muốn ở lại.} Trong một hạt giống, lợi ích chỉ khác nhau ở $b_i$, nên ngân hàng tự train yếu có động lực mạnh nhất, còn ngân hàng tự train tốt nhất là ngân hàng đầu tiên không còn lợi. Kết quả vì vậy phụ thuộc vào mốc tự train (Bảng~\ref{tab:e6_baseline} ở phụ lục). Nếu các ngân hàng tự train bằng XGBoost thay cho MLP, chỉ còn 10/25 ($\alpha=1$) và 15/25 ($\alpha=0,1$) cặp muốn tham gia, dù không dùng DP và chưa tính chi phí riêng tư. Trên test riêng của từng ngân hàng, các con số tương ứng với mốc MLP là 14/25 và 11/25, nhưng test riêng có rất ít ca gian lận nên số này nhiễu.
+
+\paragraph{Khi có ngân hàng rời đi.} Quyết định tĩnh đếm thừa số ngân hàng ở lại, vì khi liên minh nhỏ đi thì mô hình chung thường kém đi: trong 29 lần rời khác nhau của vòng lặp~\eqref{eq:loop} khi không DP, AUPRC giảm ở 25 lần (thay đổi trung bình $-0,042$). Hình~\ref{fig:e6_loop} so hai cách đếm. Giá trị của các liên minh con lấy từ E5 (100 vòng), nên có cả $\alpha=100$ và số ở $k=0$ khác Bảng~\ref{tab:e6_participation} một chút. Ở $k=0,05$, số ngân hàng còn lại giảm từ 13, 12 và 10 xuống 9, 7 và 3 trên 25 ($\alpha=100$, $1$ và $0,1$). Từ $k=0,1$, liên minh tan rã ở cả 5 hạt giống của cả ba mức $\alpha$. Kết quả này không phụ thuộc thứ tự rời đi: xét cả 26 liên minh có từ hai ngân hàng trở lên, không liên minh nào mà mọi thành viên đều có lợi ích ròng dương.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/e6_loop}
+  \caption{E6: số ngân hàng còn lại khi không DP, cộng qua 5 hạt giống. Nét đứt: mỗi ngân hàng được hỏi một lần. Nét liền: sau vòng lặp tham gia, khi liên minh đã ổn định hoặc tan rã.}
+  \Description{Ba biểu đồ cho alpha bằng 100, 1 và 0,1. Đường sau vòng lặp luôn nằm dưới hoặc trùng đường hỏi một lần, và về 0 từ k bằng 0,1 ở cả ba biểu đồ.}
+  \label{fig:e6_loop}
+\end{figure*}
+%LOOPDP%

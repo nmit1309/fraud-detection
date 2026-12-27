@@ -1,0 +1,72 @@
+% Hình và bảng phụ của E1 đến E4 và Sparkov, đặt ở phụ lục để thân bài còn trong 12 trang.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e1_auprc}
+  \caption{AUPRC trên test toàn cục (ULB) của các mô hình ở Bảng~\ref{tab:e1_auprc}. Thanh ngang là một độ lệch chuẩn qua 5 hạt giống. LR là hồi quy logistic.}
+  \Description{XGBoost tập trung cao nhất, khoảng 0,85 ở mọi alpha. FedAvg cao hơn cả ba mô hình tự train ở mọi alpha. Khoảng cách giữa các alpha lớn nhất ở nhóm tự train.}
+  \label{fig:e1_auprc}
+\end{figure}
+
+\begin{table*}[t]
+  \caption{Hiệu AUPRC giữa học liên kết không DP và mô hình tự train (ULB), ghép cặp theo hạt giống.}
+  \label{tab:e2_gain}
+  \centering\small
+  \input{tables/e2_gain}
+  \par\smallskip\footnotesize\raggedright
+  CI 95\,\% theo phân phối $t$; $p$ hiệu chỉnh Holm qua các mức $\alpha$. ``Cặp có lợi'': số cặp (ngân hàng, hạt giống) mà mô hình chung hơn mô hình tự train.
+\end{table*}
+
+\begin{table*}[t]
+  \caption{Hiệu AUPRC giữa FedAvg không DP và mô hình tự train trên Sparkov. Cách đọc như Bảng~\ref{tab:e2_gain}.}
+  \label{tab:sparkov_gain}
+  \centering\small
+  \input{tables/sparkov_gain}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/partition_label_dist_min20}
+  \caption{Số giao dịch và tỉ lệ gian lận của từng ngân hàng (thang log; ULB, min20, hạt giống 0, đã tách test toàn cục). Tỉ lệ $15,4\,\%$ của ngân hàng 4 ở $\alpha=0,1$ là mức cao nhất trong 5 hạt giống.}
+  \Description{Hàng trên là số giao dịch hợp lệ và gian lận của năm ngân hàng, hàng dưới là tỉ lệ gian lận so với mức gộp 0,17 phần trăm. Ở alpha bằng 100 mọi ngân hàng gần mức gộp. Ở alpha bằng 0,1 tỉ lệ trải từ 0,01 đến 15,4 phần trăm.}
+  \label{fig:partition_label_min20}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/partition_class_share_pure}
+  \caption{Như Hình~\ref{fig:partition_share}, với biến thể pure.}
+  \Description{Ở alpha bằng 0,1, ngân hàng 3 giữ 93 phần trăm giao dịch hợp lệ còn ngân hàng 4 giữ 84 phần trăm ca gian lận.}
+  \label{fig:partition_share_pure}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/partition_label_dist_pure}
+  \caption{Như Hình~\ref{fig:partition_label_min20}, với biến thể pure. Vòng rỗng: ngân hàng không có ca gian lận nào. Tỉ lệ $18,6\,\%$ của ngân hàng 4 là mức cao nhất trong 5 hạt giống.}
+  \Description{Ở alpha bằng 0,1, ngân hàng 2 và ngân hàng 3 không có ca gian lận nào, còn ngân hàng 4 có 317 ca, tỉ lệ 18,6 phần trăm.}
+  \label{fig:partition_label_pure}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e4_tradeoff}
+  \caption{E4: AUPRC so với AUC tấn công trên mẫu gian lận. Mỗi điểm là một mức riêng tư, từ $\eps=0,5$ (dưới) đến không DP (trên). Thanh ngang là CI 95\,\%.}
+  \Description{Khi epsilon giảm, các điểm đi xuống rõ rệt theo trục AUPRC nhưng chỉ dịch nhẹ sang trái về phía 0,5 theo trục AUC tấn công.}
+  \label{fig:e4_tradeoff}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/e4_roc_fraud}
+  \caption{E4: ROC của tấn công ngưỡng loss trên mẫu gian lận (thang log), mỗi đường màu là một hạt giống.}
+  \Description{Mười hai ô, hai hàng cho alpha bằng 1 và 0,1, sáu cột theo mức riêng tư. Các đường ROC bám quanh đường đoán mò. Đường cận DP hạ dần về đường đoán mò khi epsilon giảm.}
+  \label{fig:e4_roc_fraud}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/sparkov_clip}
+  \caption{FedAvg không DP và chỉ cắt gradient ($\alpha=1$) theo vòng trên hai bộ dữ liệu. Đường mảnh là từng hạt giống, đường đậm là trung bình.}
+  \Description{Trên ULB hai đường gần trùng nhau và đi ngang từ khoảng vòng 30. Trên Sparkov cả hai tăng chậm tới khoảng vòng 200, và đường chỉ cắt gradient gần trùng đường không DP ở vòng 300.}
+  \label{fig:sparkov_clip}
+\end{figure*}

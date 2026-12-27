@@ -1,0 +1,25 @@
+% Bảng 1, Hình 3 và Hình 4 trong bản Word. Bảng hiệu số (tab:e2_gain) và hình E1 ở floats/11-phu-luc.tex.
+\begin{table}[t]
+  \caption{AUPRC trên test toàn cục (ULB), trung bình $\pm$ độ lệch chuẩn qua 5 hạt giống.}
+  \label{tab:e1_auprc}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/e1_auprc}
+  \par\smallskip\footnotesize\raggedright
+  Mô hình tự train: lấy trung bình năm ngân hàng trong từng hạt giống trước. ``Chọn theo validation'': mỗi ngân hàng chọn giữa MLP và XGBoost theo AUPRC trên validation của mình. FedAvg 300 vòng là mốc không DP của E3, không chạy ở $\alpha=100$.
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e2_convergence}
+  \caption{AUPRC trên test toàn cục của FedAvg (không DP) theo vòng. Dải mờ là một độ lệch chuẩn qua 5 hạt giống.}
+  \Description{Ba đường tăng nhanh trong khoảng 10 vòng đầu rồi đi ngang. Đường alpha bằng 0,1 thấp hơn và dao động nhiều hơn hai đường còn lại.}
+  \label{fig:e2_convergence}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e2_bank_gain}
+  \caption{Lợi ích của FedAvg (100 vòng, không DP) so với MLP tự train, theo số ca gian lận của ngân hàng. Mỗi điểm là một cặp (ngân hàng, hạt giống).}
+  \Description{Biểu đồ phân tán. Các ngân hàng có ít ca gian lận thường được lợi nhiều nhất, tới khoảng 0,26 AUPRC. Tám trong chín điểm âm thuộc ngân hàng có từ 42 ca gian lận trở lên.}
+  \label{fig:e2_bank_gain}
+\end{figure}

@@ -1,0 +1,55 @@
+# Phần LaTeX của bài: hình, bảng, E5 và E6
+
+Các file ở đây ghép thẳng vào khung PETS 2027 của nhóm (`pets2027-khung.zip`), cùng tên thư mục. Hình và bảng sinh từ `results/`, không train lại, không sửa tay:
+
+```
+$env:PYTHONIOENCODING = "utf-8"
+python scripts/paper_figures.py     # vẽ lại mọi hình
+python scripts/export_tables.py     # xuất lại mọi bảng
+python -m pytest -q tests/test_paper_export.py tests/test_paper_text.py
+```
+
+## Có gì
+
+| Thư mục | Là gì |
+|---|---|
+| `sections/` | Chữ của phần E5–E6, kèm hình và bảng của nó |
+| `floats/` | Khối hình và bảng (chú thích, nhãn, mô tả) cho các mục khác; chữ của các mục đó do Chóc viết |
+| `tables/` | Mỗi file một `tabular`, không có khung và chú thích |
+| `figures/` | `.pdf` để đưa vào bài, `.png` để xem nhanh. Rộng đúng một cột (3,337 inch) hoặc hai cột (7,006 inch) |
+
+## Ghép vào khung
+
+1. Chép `sections/`, `floats/`, `tables/`, `figures/*.pdf` vào khung. `05b-dong-luc.tex`, `06e-e5.tex`, `06f-e6.tex`, `06g-free-rider.tex` thay file trống cùng tên.
+2. Cuối `sections/11-phu-luc.tex`, thêm `\input{floats/11-phu-luc}` và `\input{sections/11a-phu-luc-e5-e6}`.
+3. Ở mỗi mục dưới đây, thêm một dòng ngay sau tiêu đề mục:
+
+| File của khung | Thêm dòng | Trong bản Word |
+|---|---|---|
+| `sections/03-problem-setup.tex` | `\input{floats/03-phan-chia}` | Hình 11a |
+| `sections/06b-e1-e2.tex` | `\input{floats/06b-e1-e2}` | Bảng 1, Hình 3, Hình 4 |
+| `sections/06c-e3.tex` | `\input{floats/06c-e3}` | Bảng 2 và 3 (gộp), Hình 1, Hình 2 |
+| `sections/06d-e4.tex` | `\input{floats/06d-e4}` | Bảng 6, Hình 7 (phần đầu) |
+| `sections/06h-sparkov.tex` | `\input{floats/06h-sparkov}` | Bảng 7, Bảng 8, Hình 9 |
+
+Hình 5 và Bảng 4 nằm trong `06e-e5.tex`, Hình 6 và Bảng 5 trong `06f-e6.tex`. Hình 7 (phần sau), 8, 10, 11b–d và 12 để ở phụ lục, vì thân bài tối đa 12 trang. Muốn đưa hình nào lên thân bài thì chuyển nguyên khối `figure` của nó sang file mục tương ứng; số hình tự cập nhật.
+
+Cần có trong khung: lệnh `\eps` (`lenh.tex`), gói `icomma` (`tiengviet.tex`), các khoá `jia2019`, `ghorbani2019`, `liu2022`, `yuan2024` (`references.bib`).
+
+## Số trong bài
+
+`tests/test_paper_text.py` tính lại mọi con số trong `sections/` từ `results/` rồi tìm đúng cụm chữ trong bài. Sửa câu có số thì sửa cụm tương ứng trong file test. Số cũ và số mới của bản Word: `docs/MANUSCRIPT_FIXES.md`.
+
+| Bảng | Hình | Nội dung | File trong `results/` |
+|---|---|---|---|
+| | `partition_*` | Phân chia dữ liệu, hạt giống 0 | `partition_bank_stats` |
+| `e1_auprc` | `e1_auprc`, `e2_convergence` | AUPRC: tập trung, FedAvg, tự train | `e1_runs`, `e1_local_ep100_runs`, `e1_local_best_runs`, `e2_runs`, `e3_v2_runs`; hình: `e1_summary`, `e2_convergence_table` |
+| `e2_gain` | `e2_bank_gain` | Lợi ích của FL không DP so với tự train | `fl_vs_local`; hình: `e2_bank_gain` |
+| `e3_dp` | `e3_eps_auprc`, `e3_sigma` | FedAvg với DP-SGD theo ε | `e3_v2_summary`, `e3_v2_vs_local`; hình: `e3_v2_bank_gain`, `e3_v2_per_bank` |
+| `e4_mia` | `e4_mia`, `e4_tradeoff`, `e4_roc_fraud` | Tấn công suy đoán thành viên | `e4_mia_summary`; hình: `e4_tradeoff`, `e4_mia`, `e4_mia_roc` |
+| `e5_shapley`, `e5_value_by_size` | `e5_shapley` | Giá trị liên minh, ba quy tắc chia, Gini | `e5_surplus`, `e5_summary`, `e5_decomposition`, `e5_value_by_size`; hình: `e5_rules` |
+| `e6_cost` | | Ba dạng chi phí riêng tư | công thức trong `src/privacy_cost.py` |
+| `e6_participation`, `e6_baseline` | `e6_participation` | Số cặp muốn tham gia | `e6_best_choice`, `e6_baseline_sensitivity`; hình: `e6_participation` |
+| `e6_loop` | `e6_loop` | Vòng lặp tham gia | `e6_loop_summary` |
+| `e6_free_rider` | `e6_free_rider` | Ba nhóm ngân hàng | `e6_free_rider_groups`, `e6_free_rider` |
+| `sparkov_auprc`, `sparkov_gain`, `sparkov_dp` | `sparkov_eps_auprc`, `sparkov_clip` | Bộ dữ liệu thứ hai | `e1_sparkov_*`, `fl_vs_local`, `e3_sparkov_summary`, `e3_sparkov_vs_local`; hình: `*_collapse`, `*_history`, `dataset2_eps_auprc` |
