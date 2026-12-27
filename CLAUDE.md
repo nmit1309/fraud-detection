@@ -7,8 +7,10 @@
   - E3: XONG 16/12/2026 (v2)
   - E4: XONG 17/12/2026
   - E1 và E3 trên dataset thứ hai (Sparkov): XONG 18/12/2026
+  - E6, vòng lặp tham gia: XONG 28/12/2026
+  - Cả bài, gồm bản LaTeX (mẫu PETS 2027): 31/12/2026
   - Khoá mã (tag v1.0): 03/01/2027
-- Hạn gần nhất: buổi báo cáo khoảng 23/12/2026 (còn ~1 tuần tính từ 16/12/2026). Ưu tiên kết quả chắc chắn, đúng quy trình, hơn là làm thêm thí nghiệm mới.
+- Hạn gần nhất: 31/12/2026 cho cả bài. Ưu tiên kết quả chắc chắn, đúng quy trình, hơn là làm thêm thí nghiệm mới.
 
 ## Quy ước đã chốt
 - Test toàn cục cố định: `split_seed=2026`, lưu ở `data/global_test_idx.npy`. Không ghi đè file này; nếu tính lại ra khác thì code sẽ dừng.
@@ -36,8 +38,9 @@
 - Không push vào nhánh của người khác.
 - Commit kết quả trong `results/`. Không commit `checkpoints/`.
 
-## Trạng thái (24/12/2026)
-- **Đổi mốc local (23–24/12/2026), chưa merge:** nhánh `fix/local-baseline` (mốc ep100, ep300, local chọn theo validation, sửa báo cáo E2/E3/Sparkov và LIMITATIONS) và `fix/e6-local-baseline` (tách từ `origin/feat/paper-figures-tables` của Hùng, đưa `fix/local-baseline` vào; E5–E6 theo mốc mới, README, `docs/MANUSCRIPT_NUMBERS.md`). Mở PR để Hùng xem phần E6; không push vào nhánh của Hùng.
+## Trạng thái (28/12/2026)
+- **Đổi mốc local (23–24/12/2026), đã vào master 27/12/2026** (PR 12 và 13): mốc ep100, ep300, local chọn theo validation; báo cáo E2/E3/Sparkov/E5–E6 và LIMITATIONS theo mốc mới; mọi số cho bài: `docs/MANUSCRIPT_NUMBERS.md`.
+- **E6, vòng lặp tham gia (28/12/2026):** `src/run_e6_loop.py`, `configs/e6_loop.yaml`. Ngân hàng hết lợi (U ≤ 0) thì rời cùng lúc, liên minh còn lại train lại, lặp tới khi ổn định. Không DP: hỏi một lần đếm thừa, và từ k = 0,1 liên minh tan rã ở cả ba α. Có DP (300 vòng, cấu hình E3 v2): ở α = 0,1 tan rã ở cả 5 seed với mọi ε hữu hạn, kể cả khi k = 0 (nên không phụ thuộc dạng c(ε) được giả định); ở α = 1, k = 0 còn 9/25 (ε = 8) và 4/25 (ε = 4) so với 12/25 khi không DP, và tan rã khi ε ≤ 2 hoặc k ≥ 0,05. Chi tiết: [docs/E6_LOOP_REPORT.md](docs/E6_LOOP_REPORT.md).
 - Số chính theo mốc mới (ULB min20, α = 100 / 1 / 0,1): FedAvg − MLP local 100 epoch +0,062 / +0,066 / +0,056 (CI > 0 / > 0 / chứa 0; `gain_global` > 0: 25 / 21 / 20 trên 25); FedAvg − XGBoost local +0,027 / +0,029 / +0,074, p Holm 0,20 / 0,24 / 0,13. E3 v2: không ε hữu hạn nào hơn MLP local; α = 1: ε = 8 hoà (+0,002), ε = 2 kém có ý nghĩa với ep100 (p Holm 0,025) nhưng không với ep300. Sparkov FedAvg 300 vòng − XGBoost local: +0,015 / −0,058 / −0,235, p Holm 0,52 / 0,52 / 0,145.
 - **E1–E4 và dataset 2 (Sparkov: E1 + E3 rút gọn) đã xong**; nhánh `feat/dataset2` merge vào master bằng merge cục bộ (`git merge --no-ff`, cùng ngoại lệ vì không có gh).
 - **Việc còn lại theo lịch:** khoá mã (tag v1.0): 03/01/2027.

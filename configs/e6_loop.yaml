@@ -1,7 +1,7 @@
 # E6, vòng lặp tham gia: ngân hàng rời liên minh khi hết lợi, liên minh còn lại train lại, lặp tới khi ổn định.
 # Chạy:  python src/run_e6_loop.py --smoke
 #        python src/run_e6_loop.py --parts nodp           # không train, đọc results/e5_coalitions.csv
-#        python src/run_e6_loop.py --parts dp --jobs 5    # train các liên minh con mà vòng lặp đi tới
+#        python src/run_e6_loop.py --parts dp --jobs 3    # train các liên minh con mà vòng lặp đi tới
 # Cấu hình FL + DP (vòng FL, C, lr, batch, delta) lấy nguyên của E3 v2 qua inherit và results/e3_v2_tuning.csv.
 # Chi phí riêng tư (cost_forms, eps_cap, k_grid) và lưới ε lấy nguyên của E6 qua `static`, để không ghi hai nơi.
 inherit: e3.yaml
