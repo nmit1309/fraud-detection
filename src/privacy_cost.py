@@ -2,7 +2,9 @@
 Các dạng này là GIẢ ĐỊNH mô hình, nhóm cần chọn và biện minh."""
 import numpy as np
 
-EPS_MAX = 8.0   # mức eps lớn nhất trong lưới thí nghiệm (tạm, chờ nhóm chốt)
+# Mốc chuẩn hoá, bằng eps_cap trong configs/e6.yaml (run_e6.py đặt lại theo config). Phải LỚN HƠN eps lớn nhất
+# trong lưới (8), nếu không thì eps = 8 và không DP có cùng chi phí k.
+EPS_MAX = 16.0
 
 def cost_linear(eps, k=1.0):
     """Rủi ro tăng đều theo eps."""

@@ -1,0 +1,24 @@
+% Sinh tự động bằng scripts/export_tables.py, không sửa tay.
+% Nguồn: results/e1_runs.csv, e1_local_ep100_runs.csv, e1_local_best_runs.csv, e2_runs.csv, e3_v2_runs.csv
+\begin{tabular}{lccc}
+\toprule
+Mô hình & $\alpha=100$ & $\alpha=1$ & $\alpha=0,1$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Tập trung (gộp dữ liệu 5 ngân hàng)}} \\
+XGBoost & $0,846 \pm 0,007$ & $0,846 \pm 0,006$ & $0,849 \pm 0,006$ \\
+MLP & $0,773 \pm 0,036$ & $0,809 \pm 0,016$ & $0,803 \pm 0,019$ \\
+Hồi quy logistic & $0,756 \pm 0,012$ & $0,754 \pm 0,006$ & $0,760 \pm 0,009$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Học liên kết, không DP}} \\
+FedAvg, 100 vòng & $0,806 \pm 0,016$ & $0,782 \pm 0,020$ & $0,741 \pm 0,034$ \\
+FedProx, 100 vòng & $0,805 \pm 0,013$ & $0,807 \pm 0,020$ & $0,771 \pm 0,025$ \\
+FedAvg trọng số đều & -- & -- & $0,780 \pm 0,010$ \\
+FedAvg, 300 vòng & -- & $0,766 \pm 0,012$ & $0,741 \pm 0,036$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Tự train (trung bình 5 ngân hàng)}} \\
+XGBoost & $0,779 \pm 0,019$ & $0,754 \pm 0,035$ & $0,667 \pm 0,086$ \\
+MLP (mốc chính) & $0,744 \pm 0,006$ & $0,716 \pm 0,020$ & $0,685 \pm 0,029$ \\
+Hồi quy logistic & $0,727 \pm 0,012$ & $0,699 \pm 0,018$ & $0,583 \pm 0,061$ \\
+Chọn theo validation & $0,775 \pm 0,017$ & $0,743 \pm 0,030$ & $0,715 \pm 0,048$ \\
+\bottomrule
+\end{tabular}

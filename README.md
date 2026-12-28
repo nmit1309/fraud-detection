@@ -106,7 +106,13 @@ foreach ($b in "ep100", "earlystop", "ep300", "xgb_local", "local_best", "e5_sin
 python scripts/report_e5_e6.py --baseline earlystop   # phải ra đúng số mốc cũ
 python scripts/report_e5_e6.py
 python scripts/e6_baseline_compare.py
+python src/run_e6_loop.py --smoke
+python src/run_e6_loop.py --parts nodp                 # vòng lặp tham gia khi không DP, không train
+python src/run_e6_loop.py --parts dp --jobs 3          # train các liên minh con mà vòng lặp đi tới
+python src/run_e6_loop.py --parts check --jobs 1       # chạy lại 4 ô của E3 v2 để đối chiếu máy
 ```
+
+Vòng lặp tham gia (ngân hàng hết lợi rời đi, liên minh còn lại train lại): `results/e6_loop*.csv`, báo cáo [docs/E6_LOOP_REPORT.md](docs/E6_LOOP_REPORT.md).
 
 Kết quả: `results/e6_*{hậu tố mốc}.csv` (mốc chính ep100 không có hậu tố), gồm `e6_choice_pairs*.csv` (lựa chọn ε của từng cặp ở mỗi k, dạng chi phí), `e6_free_rider*.csv`, `e6_baseline_sensitivity.csv`, `e6_free_rider_old_new.csv`. Báo cáo: [docs/E5_E6_REPORT.md](docs/E5_E6_REPORT.md), [docs/E6_FREE_RIDER_REPORT.md](docs/E6_FREE_RIDER_REPORT.md).
 
@@ -150,7 +156,7 @@ python -m pytest -q
 | Local chọn theo validation | 0,775 | 0,743 | 0,715 |
 | FedAvg (100 vòng) | 0,806 | 0,782 | 0,741 |
 | FedAvg − MLP local 100 epoch [CI 95 %] | +0,062 [0,039; 0,085] | +0,066 [0,034; 0,098] | +0,056 [−0,011; 0,122] |
-| FedAvg − XGBoost local (p Holm) | +0,027 (0,20) | +0,029 (0,24) | +0,074 (0,13) |
+| FedAvg − XGBoost local (p Holm) | +0,027 (0,20) | +0,028 (0,24) | +0,074 (0,13) |
 
 FedAvg cải thiện so với MLP local cùng kiến trúc; ở phần lớn thiết lập chưa chứng minh được lợi thế so với mô hình local tốt nhất. Với ε hữu hạn (E3 v2), không phát hiện được lợi ích có ý nghĩa thống kê của FL + DP so với MLP local. Chi tiết và mọi số khác: [docs/MANUSCRIPT_NUMBERS.md](docs/MANUSCRIPT_NUMBERS.md).
 
