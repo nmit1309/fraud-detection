@@ -230,7 +230,7 @@ Trước/sau (Sparkov, min20; `results/e1_sparkov_mlp_cap.csv`, có cả pure):
 |---|---|---|---|---|---|---|---|
 | 100 | 30 | 0,790 | 0,404 | 0,644 | +0,240 | [+0,195; +0,286] | 25/25 |
 | 100 | **100** | **0,821** | **0,505** | 0,644 | **+0,139** | [+0,108; +0,169] | **25/25** |
-| 1 | 30 | 0,786 | 0,288 | 0,556 | +0,269 | [+0,201; +0,337] | 24/25 |
+| 1 | 30 | 0,786 | 0,288 | 0,556 | +0,269 | [+0,200; +0,337] | 24/25 |
 | 1 | **100** | **0,824** | **0,406** | 0,556 | **+0,150** | [+0,054; +0,246] | **20/25** |
 | 0,1 | 30 | 0,790 | 0,124 | 0,275 | +0,151 | [−0,030; +0,332] | 19/25 |
 | 0,1 | **100** | **0,823** | **0,225** | 0,275 | **+0,050** | [−0,126; +0,226] | **16/25** |
@@ -243,7 +243,7 @@ Cùng cấu hình (α = 1, min20, seed 0–4), chỉ đổi test toàn cục san
 
 | Mô hình | AUPRC, test ngẫu nhiên | AUPRC, test theo thẻ | Hiệu (thẻ − ngẫu nhiên), cặp theo seed | CI 95 % | Seed thẻ thấp hơn |
 |---|---|---|---|---|---|
-| XGBoost tập trung | 0,892 ± 0,002 | 0,887 ± 0,002 | −0,004 | [−0,008; −0,001] | 5/5 |
+| XGBoost tập trung | 0,892 ± 0,002 | 0,887 ± 0,002 | −0,004 | [−0,007; −0,001] | 5/5 |
 | FedAvg (vòng 100) | 0,556 ± 0,088 | 0,493 ± 0,123 | −0,064 | [−0,285; +0,158] | 4/5 |
 
 ROC-AUC: XGBoost +0,001 (0,9965 → 0,9972), FedAvg −0,004.
@@ -272,8 +272,8 @@ cd src; python report_e3.py --config ../configs/e3_sparkov.yaml; python report_e
 
 | Mode | ULB α = 1 | Sparkov α = 1 | ULB α = 0,1 | Sparkov α = 0,1 |
 |---|---|---|---|---|
-| off 300 vòng | 0,766 ± 0,013 | 0,654 ± 0,123 | 0,742 ± 0,036 | 0,324 ± 0,229 |
-| clip_only | 0,757 ± 0,022 | 0,665 ± 0,087 | 0,722 ± 0,043 | 0,307 ± 0,185 |
+| off 300 vòng | 0,766 ± 0,012 | 0,654 ± 0,123 | 0,741 ± 0,036 | 0,324 ± 0,229 |
+| clip_only | 0,756 ± 0,022 | 0,665 ± 0,087 | 0,722 ± 0,043 | 0,307 ± 0,185 |
 | ε = 8 | 0,719 ± 0,012 | 0,260 ± 0,066 | 0,594 ± 0,188 | 0,089 ± 0,099 (2 sụp) |
 | ε = 4 | 0,701 ± 0,014 | 0,116 ± 0,048 | 0,515 ± 0,266 | 0,034 ± 0,034 (2 sụp) |
 | ε = 2 | 0,683 ± 0,012 | 0,033 ± 0,011 | 0,217 ± 0,305 (1 sụp) | 0,015 ± 0,011 (2 sụp) |
@@ -319,9 +319,9 @@ Chi phí cắt = off 300 vòng − clip_only; chi phí nhiễu = clip_only − �
 
 | | ULB α = 1 | Sparkov α = 1 | ULB α = 0,1 | Sparkov α = 0,1 |
 |---|---|---|---|---|
-| Cắt | +0,009 [−0,015; +0,033] | −0,011 [−0,064; +0,042] | +0,019 [+0,002; +0,037] | +0,017 [−0,090; +0,124] |
+| Cắt | +0,009 [−0,015; +0,033] | −0,011 [−0,063; +0,042] | +0,019 [+0,002; +0,037] | +0,017 [−0,090; +0,124] |
 | Nhiễu, ε = 8 | +0,038 [+0,017; +0,058] | +0,405 [+0,349; +0,461] | +0,128 [−0,104; +0,359] | +0,218 [+0,069; +0,366] |
-| Nhiễu, ε = 4 | +0,055 [+0,038; +0,073] | +0,549 [+0,475; +0,623] | +0,207 [−0,118; +0,533] | +0,274 [+0,085; +0,462] |
+| Nhiễu, ε = 4 | +0,055 [+0,037; +0,073] | +0,549 [+0,475; +0,623] | +0,207 [−0,118; +0,533] | +0,273 [+0,085; +0,462] |
 | Nhiễu, ε = 2 | +0,074 [+0,054; +0,094] | +0,632 [+0,531; +0,732] | +0,505 [+0,145; +0,865] | +0,292 [+0,075; +0,508] |
 | Nhiễu, ε = 1 | +0,221 [+0,079; +0,363] | +0,648 [+0,542; +0,754] | +0,604 [+0,298; +0,910] | +0,296 [+0,075; +0,518] |
 
@@ -355,7 +355,7 @@ Theo từng seed (AUPRC test toàn cục, `results/dataset2_clip_vs_off.csv`):
 
 | Dataset, α | Seed 0 | 1 | 2 | 3 | 4 | clip − off (CI 95 %) | clip cao hơn |
 |---|---|---|---|---|---|---|---|
-| Sparkov, 1 | −0,024 | +0,081 | +0,016 | +0,001 | −0,021 | +0,011 [−0,042; +0,064] | 3/5 |
+| Sparkov, 1 | −0,024 | +0,081 | +0,016 | +0,001 | −0,021 | +0,011 [−0,042; +0,063] | 3/5 |
 | Sparkov, 0,1 | +0,051 | −0,036 | −0,154 | +0,060 | −0,007 | −0,017 [−0,124; +0,090] | 2/5 |
 | ULB, 1 | +0,009 | +0,000 | −0,025 | −0,034 | +0,004 | −0,009 [−0,033; +0,015] | 3/5 |
 | ULB, 0,1 | −0,011 | −0,026 | −0,017 | −0,003 | −0,040 | −0,019 [−0,037; −0,002] | 0/5 |
@@ -391,11 +391,11 @@ Hiệu AUPRC trung bình giữa vòng 250 và 300 (trượt 10 vòng; `results/e
 
 ## Bước 3: các kết luận chính của ULB có lặp lại trên Sparkov không?
 
-**(a) FedAvg hơn MLP local cùng kiến trúc: lặp lại ở α = 100 và 1, chưa phát hiện được ở α = 0,1 (giống ULB với mốc mới).** Mốc chính (off 300 vòng so với MLP local 100 epoch): +0,230 (25/25 cặp có `gain_global` > 0) ở α = 100 và +0,201 (23/25) ở α = 1, CI 95 % > 0. Ở α = 0,1: +0,043 với 16/25 cặp, CI chứa 0, nên không phát hiện được lợi ích có ý nghĩa thống kê (ULB α = 0,1 cũng vậy: +0,056 [−0,011; +0,122], 20/25). Kết luận này giữ nguyên với MLP local 300 epoch, với FedAvg 100 vòng và với các mốc dừng sớm (phụ lục). **So với XGBoost local thì chưa chứng minh được lợi thế ở mức α nào, ở cả hai dataset** (Sparkov: +0,015 / −0,058 / −0,235, p Holm 0,52 / 0,52 / 0,145; ULB, FedAvg 100 vòng: +0,027 / +0,029 / +0,074, p Holm 0,20 / 0,24 / 0,13).
+**(a) FedAvg hơn MLP local cùng kiến trúc: lặp lại ở α = 100 và 1, chưa phát hiện được ở α = 0,1 (giống ULB với mốc mới).** Mốc chính (off 300 vòng so với MLP local 100 epoch): +0,230 (25/25 cặp có `gain_global` > 0) ở α = 100 và +0,201 (23/25) ở α = 1, CI 95 % > 0. Ở α = 0,1: +0,043 với 16/25 cặp, CI chứa 0, nên không phát hiện được lợi ích có ý nghĩa thống kê (ULB α = 0,1 cũng vậy: +0,056 [−0,011; +0,122], 20/25). Kết luận này giữ nguyên với MLP local 300 epoch, với FedAvg 100 vòng và với các mốc dừng sớm (phụ lục). **So với XGBoost local thì chưa chứng minh được lợi thế ở mức α nào, ở cả hai dataset** (Sparkov: +0,015 / −0,058 / −0,235, p Holm 0,52 / 0,52 / 0,145; ULB, FedAvg 100 vòng: +0,027 / +0,028 / +0,074, p Holm 0,20 / 0,24 / 0,13).
 
 **(b) Với ε hữu hạn, FL + DP không hơn MLP local: hướng kết luận lặp lại; mức độ không so sánh được giữa hai dataset** vì cấu hình DP được tinh chỉnh trên ULB và không tinh chỉnh lại cho Sparkov. Trên Sparkov chỉ 0–5/25 cặp có `gain_global` > 0 ở ε = 8 → 1 (cả hai α), và hiệu trung bình âm với CI dưới 0 ở mọi ε của cả hai α. ULB (mốc MLP local 100 epoch): ≤ 12/25 cặp; ε = 8 ở α = 1 hoà (+0,002), ε ≤ 2 kém có ý nghĩa ở cả hai α, các ô còn lại CI chứa 0. Giả thuyết H3 (**chưa kiểm chứng**): Sparkov cần nhiều bước học hơn hẳn (không DP cần khoảng 250 vòng, ULB khoảng 25), nên với cùng ngân sách ε, nhiễu tích luỹ lấn át tín hiệu của lớp gian lận (bị cắt toàn bộ từ vòng 100) trước khi mô hình kịp học.
 
-**(c) Chi phí chủ yếu đến từ nhiễu, không phải từ cắt gradient: lặp lại.** Cắt: −0,011 [−0,064; +0,042] (α = 1) và +0,017 [−0,090; +0,124] (α = 0,1), không phát hiện được khác biệt có ý nghĩa thống kê. Nhiễu: +0,40 đến +0,65 (α = 1) và +0,22 đến +0,30 (α = 0,1), CI > 0 ở mọi ε.
+**(c) Chi phí chủ yếu đến từ nhiễu, không phải từ cắt gradient: lặp lại.** Cắt: −0,011 [−0,063; +0,042] (α = 1) và +0,017 [−0,090; +0,124] (α = 0,1), không phát hiện được khác biệt có ý nghĩa thống kê. Nhiễu: +0,40 đến +0,65 (α = 1) và +0,22 đến +0,30 (α = 0,1), CI > 0 ở mọi ε.
 
 **Rò rỉ theo thẻ** (bước 1): XGBoost tập trung thấp hơn 0,004 AUPRC trên test tách theo thẻ [−0,008; −0,001], FedAvg −0,064 [−0,285; +0,158]. Rò rỉ nhỏ; dùng test ngẫu nhiên như ULB là chấp nhận được.
 

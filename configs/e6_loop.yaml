@@ -1,0 +1,24 @@
+# E6, vòng lặp tham gia: ngân hàng rời liên minh khi hết lợi, liên minh còn lại train lại, lặp tới khi ổn định.
+# Chạy:  python src/run_e6_loop.py --smoke
+#        python src/run_e6_loop.py --parts nodp           # không train, đọc results/e5_coalitions.csv
+#        python src/run_e6_loop.py --parts dp --jobs 3    # train các liên minh con mà vòng lặp đi tới
+# Cấu hình FL + DP (vòng FL, C, lr, batch, delta) lấy nguyên của E3 v2 qua inherit và results/e3_v2_tuning.csv.
+# Chi phí riêng tư (cost_forms, eps_cap, k_grid) và lưới ε lấy nguyên của E6 qua `static`, để không ghi hai nơi.
+inherit: e3.yaml
+experiment: e6_loop
+static: e6.yaml
+
+loop:
+  theta: 0                       # ngưỡng rời: ngân hàng rời khi U <= theta (0 = cùng quy tắc "tham gia khi U > 0" của E6)
+  theta_grid: [-0.02, 0, 0.02]   # độ nhạy, chỉ phần không DP
+  order: simultaneous            # mọi ngân hàng hết lợi rời cùng lúc; độ nhạy: sequential (mỗi vòng một, U thấp nhất trước)
+  max_rounds: 10                 # số vòng tham gia tối đa; 5 ngân hàng, rời rồi không quay lại nên 5 vòng là đủ
+  min_members: 2                 # còn ít hơn 2 ngân hàng thì liên minh tan rã
+  alphas_nodp: [100, 1, 0.1]     # có đủ 32 liên minh ở E5 (FedAvg 100 vòng, không DP)
+  alphas_dp: [1, 0.1]            # E3 v2 không có alpha = 100
+  seeds: [0, 1, 2, 3, 4]
+
+# --smoke: 1 seed, 1 alpha, 1 mức ε, 2 vòng FL cho liên minh con; kết quả vào results/smoke/ (chỉ thử đường ống)
+smoke:
+  loop: {seeds: [0], alphas_nodp: [1], alphas_dp: [1], eps: [8]}
+  chosen: {rounds: 2, max_grad_norm: 3.0, lr: 0.001, batch_size: 512}

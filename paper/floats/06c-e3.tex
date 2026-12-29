@@ -1,0 +1,17 @@
+% Bảng 2 và Bảng 3 (gộp làm một) và Hình 1 trong bản Word. Hình 2 (sigma) ở floats/11-phu-luc.tex.
+\begin{table*}[t]
+  \caption{E3: FedAvg với DP-SGD (ULB, 300 vòng, $C=3$, $\delta=10^{-6}$) so với MLP tự train.}
+  \label{tab:e3_dp}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/e3_dp}
+  \par\smallskip\footnotesize\raggedright
+  AUPRC trên test toàn cục, trung bình $\pm$ độ lệch chuẩn qua 5 hạt giống. ``Tệ nhất'': AUPRC trên test riêng của ngân hàng thấp nhất trong mỗi lần chạy, trung bình qua 5 hạt giống. ``Sụp'': số lần chạy có AUPRC không quá hai lần tỉ lệ gian lận của test. ``Hiệu'': AUPRC trừ MLP tự train cùng hạt giống. ``Có lợi'': số cặp (ngân hàng, hạt giống) mà mô hình chung hơn mô hình tự train.
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e3_eps_auprc}
+  \caption{AUPRC của FedAvg với DP-SGD theo $\eps$. Chấm nhỏ là từng hạt giống, đường nối trung bình, nét chấm ngang là MLP tự train.}
+  \Description{Ở alpha bằng 1, AUPRC gần mức tự train từ epsilon bằng 2 trở lên và giảm mạnh ở epsilon 1 và 0,5. Ở alpha bằng 0,1, AUPRC thấp hơn mức tự train ở mọi epsilon hữu hạn và phân tán rất rộng giữa các hạt giống. Hai chế độ không nhiễu cao hơn mức tự train ở cả hai alpha.}
+  \label{fig:e3_eps_auprc}
+\end{figure}

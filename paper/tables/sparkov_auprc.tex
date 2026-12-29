@@ -1,0 +1,22 @@
+% Sinh tự động bằng scripts/export_tables.py, không sửa tay.
+% Nguồn: results/e1_sparkov_runs.csv, e1_sparkov_ep100_runs.csv, e1_sparkov_local_ep100_runs.csv, e1_sparkov_local_best_runs.csv, e3_sparkov_runs.csv
+\begin{tabular}{lccc}
+\toprule
+Mô hình & $\alpha=100$ & $\alpha=1$ & $\alpha=0,1$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Tập trung (gộp dữ liệu 5 ngân hàng)}} \\
+XGBoost & $0,895 \pm 0,005$ & $0,892 \pm 0,002$ & $0,893 \pm 0,006$ \\
+MLP & $0,821 \pm 0,010$ & $0,824 \pm 0,011$ & $0,823 \pm 0,025$ \\
+Hồi quy logistic & $0,389 \pm 0,007$ & $0,388 \pm 0,011$ & $0,392 \pm 0,005$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Học liên kết, không DP}} \\
+FedAvg, 100 vòng & $0,644 \pm 0,026$ & $0,556 \pm 0,088$ & $0,275 \pm 0,180$ \\
+FedAvg, 300 vòng & $0,786 \pm 0,020$ & $0,654 \pm 0,123$ & $0,324 \pm 0,229$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Tự train (trung bình 5 ngân hàng)}} \\
+XGBoost & $0,771 \pm 0,007$ & $0,712 \pm 0,012$ & $0,559 \pm 0,076$ \\
+MLP (mốc chính) & $0,556 \pm 0,031$ & $0,453 \pm 0,054$ & $0,282 \pm 0,084$ \\
+Hồi quy logistic & $0,379 \pm 0,006$ & $0,342 \pm 0,025$ & $0,238 \pm 0,043$ \\
+Chọn theo validation & $0,771 \pm 0,007$ & $0,712 \pm 0,012$ & $0,559 \pm 0,076$ \\
+\bottomrule
+\end{tabular}

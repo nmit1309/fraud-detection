@@ -1,0 +1,29 @@
+% Mục 7.3 trong bản Word. Mọi số được đối chiếu với results/ bằng tests/test_paper_text.py.
+\subsection{E5: giá trị liên minh và các quy tắc chia thưởng}\label{sec:e5}
+
+\paragraph{Thiết lập.} Với mỗi $\alpha$ và mỗi hạt giống, chúng tôi chạy FedAvg không DP (100 vòng, cấu hình E1) trên cả 31 liên minh khác rỗng, rồi tính Shapley chính xác theo~\eqref{eq:shapley}. Khi có nhiều ngân hàng hơn, có thể xấp xỉ bằng lấy mẫu~\cite{jia2019} hoặc GTG-Shapley~\cite{liu2022}. Trong mục này, ``tự train'' là $v(\{i\})$, tức FedAvg chỉ có ngân hàng $i$. Giá trị này thấp hơn $b_i$ trung bình từ $0,016$ đến $0,032$, phù hợp với việc FedAvg tạo lại bộ tối ưu Adam ở mỗi vòng. $v(S)$ theo kích thước liên minh và phần kiểm tra cài đặt ở Phụ lục~\ref{app:e5}.
+
+\begin{table}[t]
+  \caption{E5: phần hơn của liên minh đủ năm ngân hàng so với ngân hàng tự train tốt nhất, và độ chênh lệch của hai quy tắc chia thưởng.}
+  \label{tab:e5_shapley}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/e5_shapley}
+  \par\smallskip\footnotesize\raggedright
+  Trung bình 5 hạt giống, CI 95\,\% theo phân phối $t$. Chia đều có Gini bằng 0. ``Hạng tử đầu'': phần của $\sum_i[v(\{i\})-v(\varnothing)]/5$ trong tổng Shapley. Ở $\alpha=0,1$ có một giá trị Shapley âm nên Gini của Shapley chỉ để tham khảo.
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e5_shapley}
+  \caption{E5: tỉ trọng Shapley của từng ngân hàng so với tỉ trọng dữ liệu của ngân hàng đó. Mỗi điểm là một cặp (ngân hàng, hạt giống).}
+  \Description{Phần lớn các điểm nằm sát đường ngang chia đều một phần năm, dù tỉ trọng dữ liệu trải từ dưới 1 phần trăm đến hơn 90 phần trăm. Các điểm không đi theo đường cong chia theo số mẫu. Một điểm ở alpha bằng 0,1 có tỉ trọng dữ liệu lớn nhất lại có Shapley âm.}
+  \label{fig:e5_shapley}
+\end{figure}
+
+\paragraph{Lợi ích do hợp tác.} Liên minh đủ năm ngân hàng hơn mức tự train trung bình từ $0,071$ đến $0,098$ AUPRC. So với ngân hàng tự train \emph{tốt nhất}, phần hơn nhỏ hơn nhiều: $+0,044$ ở $\alpha=100$, $+0,020$ ở $\alpha=1$ và $-0,005$ ở $\alpha=0,1$ (Bảng~\ref{tab:e5_shapley}). Ở $\alpha\le 1$, CI 95\,\% chứa 0, nên chúng tôi không phát hiện được lợi ích có ý nghĩa thống kê so với ngân hàng tự train tốt nhất.
+
+\paragraph{Ba quy tắc chia thưởng.} Khi dữ liệu lệch, chia theo số mẫu rất chênh lệch (Gini $0,361$ ở $\alpha=1$ và $0,545$ ở $\alpha=0,1$), còn Shapley gần với chia đều ($0,071$ và $0,173$; Hình~\ref{fig:e5_shapley}). Trường hợp rõ nhất nằm ở $\alpha=0,1$, hạt giống 0: một ngân hàng giữ $93\,\%$ dữ liệu train nhưng chỉ có 14 ca gian lận. Chia theo số mẫu trao cho ngân hàng này $93\,\%$ phần thưởng. Shapley của nó lại âm ($-0,024$), và bỏ nó ra khỏi liên minh làm AUPRC tăng $0,038$.
+
+\paragraph{Vì sao Shapley gần chia đều.} Phần tăng khi vào liên minh rỗng có trọng số $1/5$ trong~\eqref{eq:shapley}. Một ngân hàng tự train đã đạt AUPRC trung bình $0,670$ đến $0,728$, trong khi $v(\varnothing)$ chỉ là $0,0017$, nên riêng hạng tử này đã chiếm từ $87,5\,\%$ đến $90,4\,\%$ tổng Shapley. Trong thiết lập này, Shapley chủ yếu đo khả năng tự train của ngân hàng, không đo phần ngân hàng góp thêm cho hợp tác, và chúng tôi không đề xuất dùng nó làm quy tắc chia thưởng. Điều này cũng giải thích tương quan hạng âm giữa Shapley và lợi ích $v(\mathcal{N})-b_i$ (trung bình $-0,74$, $-0,86$ và $-0,40$ ở $\alpha=100$, $1$ và $0,1$): ngân hàng tự train tốt vừa có Shapley cao vừa được lợi ít theo định nghĩa.
+
+\paragraph{Thêm ngân hàng có khi làm mô hình kém đi.} Trong các lần một ngân hàng vào một liên minh đã có thành viên, $18,1\,\%$ ($\alpha=100$), $24,0\,\%$ ($\alpha=1$) và $39,5\,\%$ ($\alpha=0,1$) số lần làm AUPRC giảm. Ở 6, 6 và 10 trên 25 cặp (ngân hàng, hạt giống), bỏ ngân hàng đó khỏi liên minh đủ năm lại làm AUPRC tăng.

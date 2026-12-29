@@ -1,0 +1,16 @@
+% Sinh tự động bằng scripts/export_tables.py, không sửa tay.
+% Nguồn: results/e6_baseline_sensitivity.csv
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{$\alpha=1$} & \multicolumn{3}{c}{$\alpha=0,1$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Mốc tự train & $k=0$ & $0,05$ & $0,1$ & $k=0$ & $0,05$ & $0,1$ \\
+\midrule
+MLP 100 epoch (mốc chính) & 20 & 12 & 6 & 20 & 11 & 4 \\
+MLP 300 epoch & 21 & 12 & 5 & 21 & 14 & 9 \\
+FedAvg một ngân hàng & 22 & 15 & 11 & 22 & 11 & 6 \\
+XGBoost & 10 & 5 & 4 & 15 & 9 & 8 \\
+Chọn theo validation & 10 & 6 & 6 & 15 & 7 & 4 \\
+MLP dừng sớm & 23 & 14 & 8 & 20 & 16 & 13 \\
+\bottomrule
+\end{tabular}
