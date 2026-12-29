@@ -14,7 +14,7 @@ Nhánh `feat/limitations-ext`. Quy tắc đã chốt, KHÔNG sửa: `docs/EXT_PR
 
 ## Còn lại (cần nhóm quyết định)
 
-Xem "Điểm nhóm cần quyết định" trong `docs/MANUSCRIPT_CHANGES.md`. `CLAUDE.md` chưa sửa theo kết quả mới. Khoá mã (tag v1.0): 03/01/2027.
+Xem "Điểm nhóm cần quyết định" trong `docs/MANUSCRIPT_CHANGES.md`. `CLAUDE.md` đã cập nhật; câu kết luận chính trong đó chờ nhóm chốt. Khoá mã (tag v1.0): 03/01/2027.
 
 ## Sinh lại bản thảo
 

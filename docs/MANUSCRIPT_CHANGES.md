@@ -54,7 +54,7 @@ Chạy trong một bản sao riêng của repo (commit 6b64a73). `results/`, `fi
 
 ### Điểm nhóm cần quyết định
 
-1. **Kết luận chính của bài thay đổi.** Với 10 hạt giống, FedAvg hơn XGBoost cục bộ trên ULB ở α = 100 và 0,1, nhưng 5 hạt giống mới tự chúng chưa đủ và Sparkov không lặp lại. Quy ước trong `CLAUDE.md` vẫn ghi “chưa chứng minh được lợi thế”; nhóm cần chốt cách viết.
+1. **Kết luận chính của bài thay đổi.** Với 10 hạt giống, FedAvg hơn XGBoost cục bộ trên ULB ở α = 100 và 0,1, nhưng 5 hạt giống mới tự chúng chưa đủ và Sparkov không lặp lại. `CLAUDE.md` đã ghi câu đề xuất theo số 10 hạt giống; nhóm cần chốt cách viết.
 2. **Hiệu FedAvg – XGBoost cục bộ ở α = 1** là +0,02847, làm tròn thành +0,028. `CLAUDE.md` đã được Hùng sửa cho khớp.
 3. **Phần E6 (mục 7.3–7.4.1)** thay đổi nhiều kết luận; Hùng nên đọc lại.
 4. **XGBoost liên kết hơn FedAvg.** Nhóm quyết định giữ mục 7.7 ở phần chính hay chuyển sang phụ lục; không nên bỏ, vì so sánh này được đăng ký trước khi chạy.
