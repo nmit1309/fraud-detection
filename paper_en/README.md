@@ -18,7 +18,7 @@ arXiv needs the `.bbl` file in the upload as well. Overleaf's *Submit > arXiv* a
 
 ## Before submission
 
-1. Add city, country and emails of the authors in `main.tex` (hidden while `anonymous` is on). Upload only the PDF for double-blind review: the source contains the names.
+1. Check the authors in `main.tex` and add emails if wanted (hidden while `anonymous` is on). Upload only the PDF for double-blind review: the source contains the names.
 2. Replace the three red `[AUTHORS: ...]` notes in `sections/z-mandatory.tex`. They need facts that only the authors know.
 3. Double-blind version: link an anonymised copy of the code, not the GitHub, HuggingFace or website address.
 

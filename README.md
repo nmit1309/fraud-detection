@@ -6,7 +6,7 @@ Five simulated banks train a card-fraud detector together with federated learnin
 
 Vietnamese version: [README.vi.md](README.vi.md). Limitations in detail (Vietnamese): [LIMITATIONS.md](LIMITATIONS.md).
 
-**Authors:** Nguyễn Phương Vy, Lê Anh Minh, Nguyễn Thiện Hùng (College of Technology and Applied Sciences)
+**Authors:** Nguyễn Phương Vy, Lê Anh Minh, Nguyễn Thiện Hùng (College of Technology and Applied Sciences, Foreign Trade University, Hanoi, Vietnam)
 
 ## Links
 

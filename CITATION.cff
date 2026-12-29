@@ -5,13 +5,13 @@ type: software
 authors:
   - family-names: "Nguyễn"
     given-names: "Phương Vy"
-    affiliation: "College of Technology and Applied Sciences"
+    affiliation: "College of Technology and Applied Sciences, Foreign Trade University, Hanoi, Vietnam"
   - family-names: "Lê"
     given-names: "Anh Minh"
-    affiliation: "College of Technology and Applied Sciences"
+    affiliation: "College of Technology and Applied Sciences, Foreign Trade University, Hanoi, Vietnam"
   - family-names: "Nguyễn"
     given-names: "Thiện Hùng"
-    affiliation: "College of Technology and Applied Sciences"
+    affiliation: "College of Technology and Applied Sciences, Foreign Trade University, Hanoi, Vietnam"
 keywords:
   - federated learning
   - differential privacy
