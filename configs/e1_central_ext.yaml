@@ -1,0 +1,7 @@
+# XGBoost gộp dữ liệu, hạt giống 5–9 (docs/EXT_PROTOCOL_2.md phần G). Ghi results/e1_central_ext_*.csv.
+# Chạy:  python src/run_e1.py --config configs/e1_central_ext.yaml [--smoke] --jobs 6
+inherit: e1_ext.yaml
+experiment: e1_central_ext
+
+grid:
+  settings: [central]

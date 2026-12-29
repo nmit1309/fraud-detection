@@ -1,0 +1,15 @@
+# Hạt giống 5–9 cho FedAvg và XGBoost cục bộ, min20 (docs/EXT_PROTOCOL.md phần B). Ghi results/e1_ext_*.csv.
+# Chạy:  python src/run_e1.py --config configs/e1_ext.yaml [--smoke] --jobs 6
+inherit: e1.yaml
+experiment: e1_ext
+
+grid:
+  settings: [local, fedavg]
+  variants: [min20]
+  seeds: [5, 6, 7, 8, 9]
+
+baselines:
+  models: [xgboost]
+
+smoke:
+  grid: {seeds: [5], alphas: [1]}

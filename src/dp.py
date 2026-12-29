@@ -38,6 +38,9 @@ def per_bank(value, n_banks: int) -> list:
 def validate(cfg: dict) -> None:
     """Kiểm tra tổ hợp khoá DP theo dp_mode; báo lỗi thay vì lặng lẽ bỏ qua."""
     mode = cfg["dp_mode"]
+    q = cfg.get("sample_rate")
+    if q is not None and (mode == "off" or not 0 < q <= 1):
+        raise ValueError(f"sample_rate={q} cần dp_mode khác off và nằm trong (0, 1]")
     if mode == "off":
         given = [k for k in DP_KEYS if cfg[k] is not None]
         if given:
@@ -90,7 +93,8 @@ def plan(cfg: dict, n_train: dict) -> dict:
              else None)
     out = {}
     for b, n in n_train.items():
-        q = sample_rate(cfg["batch_size"], n)
+        fixed_q = cfg.get("sample_rate")
+        q = sample_rate(cfg["batch_size"], n) if fixed_q is None else float(fixed_q)
         T = total_steps(cfg, q)
         if mode == "dp":
             assert cfg["delta"] < 1 / n, f"ngân hàng {b}: delta={cfg['delta']} >= 1/n_i = {1 / n}"
@@ -100,7 +104,8 @@ def plan(cfg: dict, n_train: dict) -> dict:
         else:  # clip_only
             sigma = 0.0
         out[b] = {"n": n, "q": q, "steps_per_epoch": steps_per_epoch(q), "steps": T,
-                  "target_epsilon": targets[b], "sigma": float(sigma), "C": cfg["max_grad_norm"]}
+                  "target_epsilon": targets[b], "sigma": float(sigma), "C": cfg["max_grad_norm"],
+                  "batch": cfg["batch_size"] if fixed_q is None else max(1, round(q * n))}
     return out
 
 

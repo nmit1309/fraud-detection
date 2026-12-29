@@ -1,0 +1,11 @@
+# Hạt giống 5–9 cho MLP cục bộ 100 epoch, min20 (docs/EXT_PROTOCOL.md phần B).
+# Chạy:  python src/run_e1.py --config configs/e1_local_ep100_ext.yaml [--smoke] --jobs 6
+inherit: e1_local_ep100.yaml
+experiment: e1_local_ep100_ext
+
+grid:
+  variants: [min20]
+  seeds: [5, 6, 7, 8, 9]
+
+smoke:
+  grid: {seeds: [5], alphas: [1]}

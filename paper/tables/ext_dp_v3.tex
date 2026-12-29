@@ -1,0 +1,19 @@
+% Sinh tự động bằng scripts/export_tables.py, không sửa tay.
+% Nguồn: results/ext3_dp_compare.csv
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{3}{c}{So với v2 (5 hạt giống)} & \multicolumn{3}{c}{Trừ MLP tự train (10 hạt giống)} & \multicolumn{3}{c}{Trừ XGBoost tự train (10 hạt giống)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+ & v2 & v3 & $p$ (Holm) & Hiệu & CI 95\,\% & $p$ (Holm) & Hiệu & CI 95\,\% & $p$ (Holm) \\
+\midrule
+\multicolumn{10}{l}{\textit{$\alpha=1$}} \\
+$\varepsilon=8$ & $0,719$ & $0,714$ & $0,680$ & $-0,006$ & $[-0,016; 0,004]$ & $0,561$ & $-0,036$ & $[-0,056; -0,016]$ & $0,010$ \\
+$\varepsilon=4$ & $0,701$ & $0,712$ & $0,680$ & $-0,011$ & $[-0,023; 0,000]$ & $0,196$ & $-0,041$ & $[-0,057; -0,026]$ & $0,001$ \\
+$\varepsilon=2$ & $0,683$ & $0,705$ & $0,297$ & $-0,027$ & $[-0,047; -0,007]$ & $0,081$ & $-0,057$ & $[-0,071; -0,043]$ & $<0,001$ \\
+\midrule
+\multicolumn{10}{l}{\textit{$\alpha=0,1$}} \\
+$\varepsilon=8$ & $0,594$ & $0,711$ & $0,680$ & $+0,023$ & $[0,005; 0,041]$ & $0,087$ & $+0,055$ & $[-0,008; 0,119]$ & $0,242$ \\
+$\varepsilon=4$ & $0,515$ & $0,708$ & $0,680$ & $+0,010$ & $[-0,012; 0,031]$ & $0,561$ & $+0,042$ & $[-0,019; 0,102]$ & $0,307$ \\
+$\varepsilon=2$ & $0,217$ & $0,675$ & $0,129$ & $-0,065$ & $[-0,167; 0,038]$ & $0,561$ & $-0,033$ & $[-0,117; 0,051]$ & $0,403$ \\
+\bottomrule
+\end{tabular}

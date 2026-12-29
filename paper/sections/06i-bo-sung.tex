@@ -1,0 +1,14 @@
+% Mục 6.2, 6.4 (v3), 7.5.1, 7.7 và 7.8 trong bản Word. Mọi số được đối chiếu với results/ bằng tests/test_paper_text.py.
+\subsection{Kiểm chứng bổ sung}\label{sec:ext}
+
+Sau các thí nghiệm trên, chúng tôi chạy thêm năm phép kiểm chứng. Quy tắc của mỗi phép, gồm kiểm định chính và cách hiệu chỉnh, được ghi trước khi chạy; các bảng đầy đủ ở Phụ lục~\ref{app:ext}. Nếu không nói khác, $p$ đã hiệu chỉnh Holm.
+
+\paragraph{Mười hạt giống.} Trên ULB, khi không DP, chúng tôi tăng từ 5 lên 10 hạt giống (Bảng~\ref{tab:ext_ten_seeds}). FedAvg hơn MLP tự train $+0,062$, $+0,055$ và $+0,048$ AUPRC ở $\alpha=100$, $1$ và $0,1$, có ý nghĩa thống kê ở cả ba mức. So với XGBoost tự train, mức chênh là $+0,022$, $+0,024$ và $+0,080$, có ý nghĩa ở $\alpha=100$ và $0,1$ nhưng không ở $\alpha=1$. Phân tích này gồm cả 5 hạt giống đã biết kết quả; riêng 5 hạt giống mới thì chênh lệch với XGBoost cùng dấu nhưng chưa có ý nghĩa, và lợi thế này không lặp lại trên Sparkov.
+
+\paragraph{Tấn công mạnh hơn.} Tấn công ngưỡng loss ở Mục~\ref{sec:e4} không phát hiện được rò rỉ. LiRA~\cite{carlini2022} thì có: khi không DP ($\alpha=1$), AUC là $0,590$ trên giao dịch gian lận và $0,519$ trên giao dịch hợp lệ (Bảng~\ref{tab:ext_lira}). Với $\eps=8$, AUC của LiRA trên giao dịch gian lận giảm còn $0,531$ ($p=0,002$). Nếu kẻ tấn công là máy chủ, thấy bản cập nhật của từng ngân hàng ở mọi vòng, thì chúng tôi không phát hiện được tác dụng của DP: AUC là $0,578$ khi không DP và $0,577$ ở $\eps=8$ (CI 95\,\% của hiệu: $[-0,018; 0,015]$). Điều này không trái với bảo đảm hình thức, vì $\eps=8$ cho phép AUC cao hơn thế nhiều. Phép thử trên các mẫu cài sẵn (canary) cho kết quả cùng hướng (Bảng~\ref{tab:ext_canary}).
+
+\paragraph{Tinh chỉnh lại DP} Chúng tôi thử một cấu hình DP khác (v3: tỉ lệ lấy mẫu chung $0,1$, 100 vòng, SGD), thiết kế sau khi đã thấy kết quả ở Mục~\ref{sec:e3}. v3 không hơn cấu hình chính hay MLP tự train ở ô nào có ý nghĩa thống kê, và ở $\alpha=1$ nó thấp hơn XGBoost tự train có ý nghĩa ở cả $\eps=8$, $4$ và $2$ (Bảng~\ref{tab:ext_dp_v3}). Về mô tả, v3 ổn định hơn ở $\alpha=0,1$: AUPRC thấp nhất qua hạt giống 0--4 là $0,597$, so với $0,003$ của cấu hình chính.
+
+\paragraph{XGBoost liên kết.} Khi không cần DP, XGBoost liên kết hơn FedAvg ở mọi mức $\alpha$ của cả hai bộ dữ liệu, từ $+0,038$ đến $+0,355$ AUPRC (Bảng~\ref{tab:ext_fedxgb}). Vì vậy MLP với FedAvg không phải lựa chọn chính xác nhất cho dữ liệu này. Chúng tôi dùng MLP vì DP-SGD áp dụng trực tiếp được cho nó, còn XGBoost liên kết ở đây không có bảo đảm riêng tư.
+
+\paragraph{Chi phí nghiệp vụ.} Với chi phí $2,50$ cho mỗi cảnh báo~\cite{bahnsen2013}, không so sánh nào giữa FedAvg và mô hình tự train trên ULB có ý nghĩa thống kê. Trên Sparkov, FedAvg tiết kiệm ít hơn XGBoost tự train ở $\alpha=100$ và $0,1$ (Bảng~\ref{tab:ext_cost}). Lợi ích AUPRC vì vậy chưa chuyển thành lợi ích chi phí đo được.

@@ -1,0 +1,33 @@
+# Thí nghiệm bổ sung để giảm hạn chế (quy tắc: docs/EXT_PROTOCOL.md, viết trước khi chạy).
+#   python src/run_ext.py [--smoke] --jobs 6 --parts mu_tune
+#   python src/run_ext.py --jobs 8 --parts fedprox
+#   python src/run_ext.py --jobs 2 --parts canary_pilot
+#   python src/run_ext.py --jobs 5 --parts canary
+# FedAvg, XGBoost và MLP cục bộ hạt giống 5–9: run_e1.py với configs/e1_ext.yaml, e1_local_ep100_ext.yaml.
+inherit: e1.yaml
+experiment: ext
+
+parts:
+  mu_tune: {mus: [0.001, 0.01, 0.1, 1], alpha: 0.1, variant: min20, seeds: [97, 98, 99]}
+  # hạt giống 0–4 lấy từ e2_runs.csv nếu mu được chọn = reuse_mu, ngược lại chạy cả old_seeds
+  fedprox: {alphas: [100, 1, 0.1], variant: min20, seeds: [5, 6, 7, 8, 9], old_seeds: [0, 1, 2, 3, 4], reuse_mu: 0.01}
+  canary:
+    alpha: 1
+    variant: min20
+    n_in: 100          # mỗi ngân hàng, giữ trong train với nhãn lật
+    n_out: 100         # mỗi ngân hàng, loại khỏi train
+    rounds: 300
+    max_grad_norm: 3
+    delta: 1.0e-6
+    seeds: [0, 1, 2, 3, 4]
+    modes: ["off", clip_only, 8, 2]
+    pilot_seed: 97
+    pilot_epochs: [1, 5]
+    pilot_auc: 0.60
+
+smoke:
+  run: {rounds: 2, n_bootstrap: 50}
+  parts:
+    mu_tune: {mus: [0.01, 0.1], seeds: [97]}
+    fedprox: {alphas: [1], seeds: [5]}
+    canary: {rounds: 2, seeds: [0], modes: ["off", 8], pilot_epochs: [1], pilot_auc: 0.0}

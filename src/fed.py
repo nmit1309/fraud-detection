@@ -123,7 +123,7 @@ def local_train_dp(state, x, y, cfg, seed, plan):
     model = GradSampleModule(net, loss_reduction="mean")
     opt = DPOptimizer(OPTIMIZERS[cfg["optimizer"]](model.parameters(), lr=cfg["lr"]),
                       noise_multiplier=plan["sigma"], max_grad_norm=plan["C"],
-                      expected_batch_size=cfg["batch_size"], loss_reduction="mean",
+                      expected_batch_size=plan["batch"], loss_reduction="mean",
                       generator=torch.Generator().manual_seed(seed + NOISE_SEED_OFFSET))
     loss_fn = nn.BCEWithLogitsLoss()
     x, y = torch.from_numpy(x), torch.tensor(y, dtype=torch.float32)
@@ -171,7 +171,7 @@ def agg_weight(n_samples: int, cfg) -> int:
     return n_samples if cfg["weighting"] == "samples" else 1
 
 
-def _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift, dp_plan, on_dp):
+def _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift, dp_plan, on_dp, update_hook=None):
     data = {b: (scale(train[b][0], stats), train[b][1]) for b in banks}
     weight = {b: agg_weight(len(data[b][1]), cfg) for b in banks}
     total = sum(weight.values())
@@ -186,6 +186,8 @@ def _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift, dp_plan,
                 on_dp(rnd, b, steps, clip)
             else:
                 locals_[b] = local_train(state, *data[b], cfg, seed)
+        if update_hook is not None:
+            update_hook(rnd, state, locals_)
         state = {k: sum(locals_[b][k] * (weight[b] / total) for b in banks) for k in state}
         on_drift(rnd, client_drift(locals_.values(), state))
         on_round(rnd, state)
@@ -288,7 +290,7 @@ def prepare(config: dict):
     return cfg, setting, make_run_id(setting, "mlp", cfg, config_hash(hashable(cfg)))
 
 
-def run_federated(config: dict) -> dict:
+def run_federated(config: dict, train_hook=None, update_hook=None) -> dict:
     """Chạy FL trên các ngân hàng config["client_ids"] (id từ 0; None = tất cả).
 
     Các khoá của config: xem mục `run` trong configs/e1.yaml, cộng alpha, variant, seed.
@@ -302,6 +304,10 @@ def run_federated(config: dict) -> dict:
                  "accountant_history": {bank: [(sigma, q, số bước)]}, "clip_history": số mẫu
                  gian lận / hợp lệ và số bị cắt, theo vòng và ngân hàng}; rỗng khi dp_mode=off
       state     state_dict vòng cuối;  config  config đã dùng
+    train_hook: hàm {bank: (x, y)} -> {bank: (x, y)} sửa tập train trước khi chạy (vd. cài canary,
+    canary.py). Chỉ cho engine loop. KHÔNG nằm trong run_id, nên kết quả phải ghi vào file riêng.
+    update_hook: hàm (vòng, trọng số toàn cục ĐẦU vòng, {bank: trọng số cục bộ}), chỉ để quan sát những gì máy
+    chủ thấy (fl_attack.py); không được sửa trọng số. Chỉ cho engine loop, không nằm trong run_id.
     Liên minh rỗng: điểm số hằng, AUPRC = tỉ lệ gian lận của tập chấm.
 
     DP (dp_mode=dp): DP MỨC MẪU, (epsilon_i, delta) cho dữ liệu train của từng ngân hàng i, mỗi
@@ -315,6 +321,10 @@ def run_federated(config: dict) -> dict:
     banks = cfg["client_ids"]
 
     train, (xv, yv), bank_test, (xte, yte) = bank_data(cfg)
+    if (train_hook or update_hook) is not None and cfg["engine"] != "loop":
+        raise ValueError("train_hook, update_hook chỉ dùng với engine=loop")
+    if train_hook is not None:
+        train = train_hook(train)
     stats = scaler_stats(train, banks) if cfg["preprocessing"] == "standard" and banks else None
     xv, xte = scale(xv, stats), scale(xte, stats)
 
@@ -355,7 +365,7 @@ def run_federated(config: dict) -> dict:
         if cfg["engine"] == "flower":
             _run_flower(init_state, cfg, stats, banks, on_round, on_drift, dp_plan, on_dp)
         else:
-            _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift, dp_plan, on_dp)
+            _run_loop(init_state, cfg, train, stats, banks, on_round, on_drift, dp_plan, on_dp, update_hook)
         if len(history) != cfg["rounds"] + 1:
             raise RuntimeError(f"Chỉ chạy được {len(history) - 1}/{cfg['rounds']} vòng.")
         short = {b: n for b, n in steps_done.items() if n != dp_plan[b]["steps"]}

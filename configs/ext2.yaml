@@ -1,0 +1,26 @@
+# Thí nghiệm bổ sung phần D, F, G (quy tắc: docs/EXT_PROTOCOL_2.md, viết trước khi chạy).
+#   python src/run_ext2.py [--smoke] --jobs 8 --parts lira
+#   python src/run_ext2.py --jobs 6 --parts lira_dp
+#   python src/run_ext2.py --jobs 6 --parts fedxgb fedxgb_sparkov
+#   python src/run_ext2.py --jobs 8 --parts sparkov_mu sparkov_fl
+inherit: e1.yaml
+experiment: ext2
+
+parts:
+  lira: {alpha: 1, variant: min20, rounds: 300, n_models: 32, seeds: [0, 1, 2, 3, 4], mode: "off"}
+  lira_dp: {alpha: 1, variant: min20, rounds: 300, n_models: 32, seeds: [0], mode: 8, max_grad_norm: 3, delta: 1.0e-6}
+  fedxgb: {base: e1.yaml, alphas: [100, 1, 0.1], variant: min20, seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}
+  fedxgb_sparkov: {base: e1_sparkov.yaml, alphas: [100, 1, 0.1], variant: min20, seeds: [0, 1, 2, 3, 4]}
+  sparkov_mu: {base: e1_sparkov.yaml, rounds: 300, mus: [0.001, 0.01, 0.1, 1], alpha: 0.1, variant: min20, seeds: [97, 98, 99]}
+  sparkov_fl: {base: e1_sparkov.yaml, rounds: 300, alphas: [100, 1, 0.1], uniform_alphas: [0.1], variant: min20, seeds: [0, 1, 2, 3, 4]}
+
+smoke:
+  run: {rounds: 2, n_bootstrap: 50}
+  baselines: {xgboost: {n_estimators: 3}}
+  parts:
+    lira: {rounds: 1, n_models: 4, seeds: [0]}
+    lira_dp: {rounds: 1, n_models: 4, seeds: [0]}
+    fedxgb: {alphas: [1], seeds: [0]}
+    fedxgb_sparkov: {alphas: [1], seeds: [0]}
+    sparkov_mu: {rounds: 1, mus: [0.01], seeds: [97]}
+    sparkov_fl: {rounds: 1, alphas: [1], uniform_alphas: [1], seeds: [0]}
