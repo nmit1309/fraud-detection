@@ -1,0 +1,8 @@
+# E6 trên Sparkov (docs/EXT_PROTOCOL_2.md phần F), không train. Ghi results/e6_*_sparkov.csv, figures/e6_*_sparkov.*
+# Chạy:  python src/run_e6.py --config configs/e6_sparkov.yaml [--baseline xgb_local]
+inherit: e6.yaml
+experiment: e6_sparkov
+source: results/e3_sparkov_bank_gain.csv
+out_suffix: _sparkov
+eps: [1, 2, 4, 8]        # E3 Sparkov không chạy epsilon 0.5
+free_rider: null         # E5 chưa chạy trên Sparkov

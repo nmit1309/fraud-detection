@@ -1,12 +1,14 @@
 # E4: Tấn công suy luận thành viên (membership inference, MIA) lên mô hình E3 v2
 
+> **Đọc kèm (29/12/2026):** kết luận "không phát hiện rò rỉ" dưới đây chỉ đúng cho tấn công loss trên mô hình cuối. Với tấn công mạnh hơn (LiRA, ULB, α = 1), mô hình không DP **có** rò rỉ đo được: AUC 0,590 trên giao dịch gian lận, 0,519 trên giao dịch hợp lệ, đều có ý nghĩa. Đối chứng dương bằng canary cũng đã có: AUC 0,695 khi không DP, 0,536 ở ε = 8. Chi tiết: [EXT_REPORT.md](EXT_REPORT.md), phần C, D, H. Số liệu E4 không đổi.
+
 ### Tóm tắt cho Chóc
 
 1. Với tấn công ngưỡng loss, mô hình toàn cục cuối cùng gần như không để lộ việc một **giao dịch hợp lệ** có nằm trong dữ liệu train hay không. Điều này đúng ở mọi mức, kể cả khi không có DP: AUC tấn công từ 0,498 đến 0,501, và ở FPR 1 % thì TPR cũng chỉ khoảng 1 %, ngang đoán mò.
 2. **Mẫu gian lận có xu hướng dễ bị tấn công hơn mẫu hợp lệ.** Khi không có DP (300 vòng), AUC trên mẫu gian lận là 0,54 ở α = 1 và 0,57 ở α = 0,1, cao hơn mẫu hợp lệ ở 4/5 seed và ở 17–18/25 cặp (ngân hàng, seed). Tuy vậy, mỗi lần chạy chỉ có khoảng 57 mẫu gian lận mỗi bên, nên **không phát hiện được khác biệt có ý nghĩa thống kê**: CI 95 % của hiệu đều chứa 0.
 3. DP kéo AUC tấn công trên mẫu gian lận về gần 0,5. **Từ ε ≤ 1, trung bình nằm trong khoảng 0,5 ± 0,013 ở cả hai α.** Ở ε = 2 vẫn còn 0,52–0,53. Ở mọi ε hữu hạn, số cặp mà mẫu gian lận dễ bị tấn công hơn giảm xuống 11–15/25. Clip-only không làm giảm AUC.
 4. Không có điểm nào trên đường ROC vượt cận lý thuyết TPR ≤ e^ε·FPR + δ (δ = 1e-6) một cách có ý nghĩa thống kê. Cận dưới thực nghiệm của ε cao nhất chỉ là 0,65 (ở ε = 8), tức tấn công còn rất xa cận.
-5. Đây là các tấn công yếu: không dùng shadow model hay LiRA, và kẻ tấn công chỉ có mô hình cuối. Vì vậy kết quả là **cận dưới** của rủi ro thật. Khi viết bài, ghi "tấn công dựa trên loss không phát hiện được rò rỉ thành viên có ý nghĩa thống kê", không viết "mô hình không rò rỉ".
+5. Đây là các tấn công yếu: không dùng shadow model hay LiRA, và kẻ tấn công chỉ có mô hình cuối. Vì vậy kết quả là **cận dưới** của rủi ro thật. Khi viết bài, ghi "tấn công dựa trên loss không phát hiện được rò rỉ thành viên có ý nghĩa thống kê", không viết "mô hình không rò rỉ", và nêu kèm kết quả LiRA ở trên.
 
 ## Mô hình đe doạ
 

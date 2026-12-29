@@ -1,0 +1,19 @@
+# Chi phí nghiệp vụ (docs/EXT_PROTOCOL_2.md phần E). Không train: đọc checkpoint đã có.
+# Chạy:  python src/run_cost.py [--smoke] --jobs 4
+inherit: e1.yaml
+experiment: cost
+
+# Chi phí xử lý một cảnh báo, đơn vị tiền của bộ dữ liệu. LẤY TỪ TÀI LIỆU, không phải số đo:
+#   2.50 chính; 1 và 5 độ nhạy: Bahnsen và cộng sự 2013 (Bayes minimum risk, bảng VI)
+#   10: ví dụ của Höppner và cộng sự 2020 (arXiv 2005.02488)
+alert_costs: [2.5, 1, 5, 10]
+main_cost: 2.5
+variant: min20
+datasets:
+  ulb: {alphas: [100, 1, 0.1], seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], base: e1.yaml}
+  sparkov: {alphas: [100, 1, 0.1], seeds: [0, 1, 2, 3, 4], base: e1_sparkov.yaml}
+
+smoke:
+  datasets:
+    ulb: {alphas: [1], seeds: [0]}
+    sparkov: {alphas: [1], seeds: [0]}

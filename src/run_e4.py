@@ -138,10 +138,10 @@ def main():
                   f"seed={p['seed']}: AUC all/calibrated {p['auc']:.4f}", flush=True)
     df = pd.DataFrame(rows)[MIA_COLUMNS].sort_values(
         ["alpha", "mode", "seed", "scope", "bank_id", "group", "attack"], na_position="last")
-    df.to_csv(out / "e4_mia.csv", index=False)
-    pd.DataFrame(roc)[ROC_COLUMNS].to_csv(out / "e4_mia_roc.csv", index=False)
+    df.to_csv(out / f"{cfg['name']}.csv", index=False)
+    pd.DataFrame(roc)[ROC_COLUMNS].to_csv(out / f"{cfg['name']}_roc.csv", index=False)
     v = df[df.bound_violation]
-    print(f"\nGhi {out / 'e4_mia.csv'} ({len(df)} dòng). Vi phạm cận DP (Clopper–Pearson 95 %): {len(v)}")
+    print(f"\nGhi {out / cfg['name']}.csv ({len(df)} dòng). Vi phạm cận DP (Clopper–Pearson 95 %): {len(v)}")
     if len(v):
         print(v[["run_id", "mode", "scope", "bank_id", "group", "attack", "eps_bound", "eps_lb"]].to_string())
     dpr = df[df.dp_mode == "dp"]

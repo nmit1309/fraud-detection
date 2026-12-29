@@ -174,6 +174,7 @@ def main():
     baseline = a.baseline or cfg.get("baseline", "ep100")
     suffix = BASELINES[baseline]
     cfg["source"] = str(with_suffix(cfg["source"], suffix))
+    suffix += cfg.get("out_suffix", "")   # dataset khác ULB: không ghi đè e6_*.csv
     print(f"Mốc local: {baseline}; nguồn {cfg['source']}")
     out = ROOT / "results" / ("smoke" if a.smoke else "")
     fig_dir = ROOT / "figures" / ("smoke" if a.smoke else "")
@@ -189,7 +190,7 @@ def main():
     n_expected = len(cfg["alphas"]) * 5 * 5 * len(eps_all)
     if len(opt) != n_expected:
         raise RuntimeError(f"Dữ liệu lợi ích có {len(opt)} dòng, cần {n_expected}: thiếu ε hoặc seed.")
-    grp = free_rider_groups(opt, cfg)
+    grp = free_rider_groups(opt, cfg) if cfg.get("free_rider") else None   # null: không có E5 cho dataset này
     if grp is not None:
         group_profile(grp, out, suffix)
 

@@ -12,14 +12,15 @@ RUN_KEYS = {
     "val_frac", "test_frac", "min_size", "min20_fraud", "preprocessing", "engine", "strategy",
     "mu", "rounds", "local_epochs", "optimizer", "lr", "batch_size", "dp", "target_epsilon",
     "noise_multiplier", "max_grad_norm", "delta", "n_bootstrap", "weighting", "dp_mode",
-    "dataset", "global_test", "min_legit",
+    "dataset", "global_test", "min_legit", "sample_rate",
 }
 # Khoá thêm sau E1: được phép thiếu (lấy mặc định), và bị bỏ khỏi hash khi bằng mặc định,
 # để run_id của các lần chạy cũ không đổi.
 # min_legit: số giao dịch hợp lệ giữ sẵn cho mỗi ngân hàng trước khi chia Dirichlet (0 = không giữ, như
 # ULB). Dùng cho Sparkov, nơi chia theo nhãn tạo ra ngân hàng gần như toàn gian lận ở alpha = 0.1.
+# sample_rate: tỉ lệ Poisson q chung cho mọi ngân hàng khi có DP (None = batch_size / n_i như E3).
 OPTIONAL = {"weighting": "samples", "dp_mode": "off", "dataset": "ulb", "global_test": "random",
-            "min_legit": 0}
+            "min_legit": 0, "sample_rate": None}
 CHOICES = {"dp_mode": set(dp.DP_MODES), "variant": {"pure", "min20"},
            "dataset": {"ulb", "sparkov"}, "global_test": {"random", "card"},
            "preprocessing": {"fixed", "standard"},

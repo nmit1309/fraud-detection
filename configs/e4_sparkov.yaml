@@ -1,0 +1,6 @@
+# E4 trên Sparkov (docs/EXT_PROTOCOL_2.md phần F): tấn công loss lên checkpoint E3 Sparkov, không train lại.
+# Chạy:  python src/run_e4.py --config configs/e4_sparkov.yaml --jobs 6   -> results/e4_sparkov_mia*.csv
+inherit: e4.yaml
+experiment: e4_sparkov
+name: e4_sparkov_mia
+source: e3_sparkov
