@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite the paper below."
+title: "Is Private Federated Fraud Detection Worth Joining? Quality, Measured Leakage and Participation Incentives across Simulated Banks"
+type: software
+authors:
+  - family-names: "Nguyễn"
+    given-names: "Phương Vy"
+    affiliation: "College of Technology and Applied Sciences"
+  - family-names: "Lê"
+    given-names: "Anh Minh"
+    affiliation: "College of Technology and Applied Sciences"
+  - family-names: "Nguyễn"
+    given-names: "Thiện Hùng"
+    affiliation: "College of Technology and Applied Sciences"
+keywords:
+  - federated learning
+  - differential privacy
+  - membership inference
+  - fraud detection

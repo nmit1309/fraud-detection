@@ -1,0 +1,22 @@
+\section{Does It Carry Over? A Second Dataset}\label{sec:sparkov}
+
+Sparkov~\cite{sparkov} is simulated card data. We take a stratified sample of 300,000 transactions (1,563 frauds) with 23 fixed row-wise features and a global test set of 60,000 transactions with 313 frauds. The protocol matches ULB with two exceptions. Each bank first receives 5,000 legitimate transactions, since otherwise some banks would consist almost entirely of fraud, and early stopping of the centralised MLP has a limit of 100 epochs instead of 30. FedAvg had not converged after 100 rounds, so we compare after 300. The DP configuration is taken from ULB without re-tuning.
+
+\begin{table}[t]
+  \caption{AUPRC on the Sparkov global test set, mean $\pm$ standard deviation over 5 seeds. Read as Table~\ref{tab:e1_auprc}.}
+  \label{tab:sparkov_auprc}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/sparkov_auprc}
+\end{table}
+
+\paragraph{What replicates} FedAvg beats the local MLP by $+0.230$ and $+0.201$ at $\alpha=100$ and $1$; at $\alpha=0.1$ the difference ($+0.043$) is not significant. Federated XGBoost again beats FedAvg at every $\alpha$. FL with DP again shows no gain: every finite $\eps$ is worse than the local MLP, with CIs below zero, and the cost again comes from noise rather than clipping (Figure~\ref{fig:sparkov_eps_auprc}).
+
+\paragraph{What does not} Neither FedAvg nor FedProx beats local XGBoost. For FedAvg the differences are $+0.015$, $-0.058$ and $-0.235$, none significant after correction. No pair chooses a finite $\eps$ at any $k$ under any cost form. The DP cost is much larger than on ULB ($0.26$ AUPRC at $\eps=8$, $\alpha=1$), but since the configuration was not re-tuned, this is not the intrinsic cost of DP on such data. We therefore compare the direction of the conclusions, not their size. Shapley values, canaries and LiRA were not run on Sparkov.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/sparkov_eps_auprc}
+  \caption{AUPRC against $\eps$ on both datasets. ``Clip'': clipping without noise. Small dots are seeds, dotted lines the local MLP on the same data.}
+  \Description{Two charts for alpha 1 and 0.1. On both datasets the model with DP does not clearly exceed the local level at finite epsilon. Sparkov is below ULB at every epsilon.}
+  \label{fig:sparkov_eps_auprc}
+\end{figure}

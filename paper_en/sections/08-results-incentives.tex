@@ -1,0 +1,59 @@
+\section{Results: Incentives}\label{sec:results_incentives}
+
+\subsection{Coalition Value and Reward Rules}\label{sec:e5}
+
+For every $\alpha$ and seed we train FedAvg without DP (100 rounds) on all 31 non-empty coalitions and compute exact Shapley values. In this subsection, ``alone'' means $v(\{i\})$, that is, FedAvg with a single bank.
+
+\begin{table}[t]
+  \caption{Gain of the full coalition over the best single bank, and inequality of two reward rules.}
+  \label{tab:e5_shapley}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/e5_shapley}
+  \par\smallskip\footnotesize\raggedright
+  Means over 5 seeds. An equal split has Gini 0. ``First term'': share of $\sum_i[v(\{i\})-v(\varnothing)]/5$ in the Shapley total. At $\alpha=0.1$ one Shapley value is negative, so that Gini is indicative only.
+\end{table}
+
+\paragraph{Collaboration gain} Over the \emph{best} single bank, the full coalition gains $+0.044$ at $\alpha=100$, $+0.020$ at $\alpha=1$ and $-0.005$ at $\alpha=0.1$ (Table~\ref{tab:e5_shapley}). For $\alpha\le 1$ the CI contains zero. Adding a bank can also hurt: when a bank joins a non-empty coalition, AUPRC falls in 18.1\,\%, 24.0\,\% and 39.5\,\% of cases at $\alpha=100$, $1$ and $0.1$.
+
+\paragraph{Shapley is close to an equal split} Splitting by data size is very unequal under skew (Gini $0.361$ at $\alpha=1$, $0.545$ at $\alpha=0.1$), while Shapley stays close to equal ($0.071$ and $0.173$; Figure~\ref{fig:e5_shapley}). In the clearest case, a bank with 93\,\% of the training data but only 14 frauds would receive 93\,\% of the reward by size. Its Shapley value is negative ($-0.024$), and removing it raises AUPRC by $0.038$.
+
+The reason is structural. One bank alone already reaches an average AUPRC of $0.670$ to $0.728$, against $0.0017$ for the empty coalition. The term for joining the empty coalition thus makes up 87.5\,\% to 90.4\,\% of the Shapley total. Here Shapley mostly measures how well a bank does alone, not what it adds to the collaboration, and we do not recommend it as a reward rule in this setting.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e5_shapley}
+  \caption{Shapley share of each bank against its share of training data. One point per (bank, seed) pair.}
+  \Description{Most points lie near the horizontal line of one fifth although data shares range from below 1 to above 90 percent. One point at alpha 0.1 with the largest data share has a negative Shapley share.}
+  \label{fig:e5_shapley}
+\end{figure}
+
+\subsection{Participation under a Privacy Cost}\label{sec:e6}
+
+Here $v(\mathcal{N};\eps)$ comes from the models of \S\ref{sec:dpcost}. All counts are out of 25 pairs per $\alpha$ and are descriptive.
+
+\paragraph{DP removes incentives even at zero privacy cost} With $k=0$ and no DP, 20 of 25 pairs want to join at both $\alpha=1$ and $\alpha=0.1$. At $\eps=8$, 12 and 7 remain; at $\eps=1$, one each (Figure~\ref{fig:e6_participation}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e6_participation}
+  \caption{Pairs (of 25) willing to join when the whole coalition uses one $\eps$, linear privacy cost.}
+  \Description{Two line charts for alpha 1 and 0.1. For small k the number of willing pairs grows with epsilon and peaks without DP. From k of 0.1 the curves are flat and fall at large epsilon.}
+  \label{fig:e6_participation}
+\end{figure}
+
+\paragraph{When banks choose $\eps$} For $k\le 0.05$, every participating pair chooses no DP under all three cost forms (Table~\ref{tab:e6_participation} in the appendix). DP is chosen only from $k=0.1$, and mainly under the linear cost: 18 of 22 choices, against 7 of 26 under the other two forms. Whether banks would volunteer for DP hence depends on the assumed cost form, and our data cannot answer that question.
+
+\paragraph{The local baseline matters} If banks would otherwise use XGBoost instead of an MLP, only 10 ($\alpha=1$) and 15 ($\alpha=0.1$) of 25 pairs want to join, without DP and at zero privacy cost (Table~\ref{tab:e6_baseline} in the appendix).
+
+\begin{table}[t]
+  \caption{Banks remaining (of 25, summed over 5 seeds) when asked once $\to$ after the participation loop, linear cost. For $\eps\le 2$ the loop always ends at 0.}
+  \label{tab:e6_loop}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/e6_loop}
+\end{table}
+
+\paragraph{When banks may leave} The static decision overcounts, because a smaller coalition usually trains a worse model. Table~\ref{tab:e6_loop} shows the loop of Eq.~\eqref{eq:loop}. Without DP at $k=0.05$, the remaining banks fall from 13, 12 and 10 to 9, 7 and 3 of 25. From $k=0.1$ the coalition dissolves in all seeds at all $\alpha$. The order of departure does not matter: among all 26 coalitions of two or more banks, none leaves every member with a positive net benefit. The threshold does depend on the local baseline. With the other baselines of Table~\ref{tab:e6_baseline}, except the early-stopped MLP, at most 7 of 25 banks remain at $k=0.1$.
+
+With DP at $\alpha=0.1$, the coalition dissolves in all seeds for every finite $\eps$, \emph{even at $k=0$}. This result does not depend on the assumed cost form: the quality loss alone is enough. It is tied to the main DP configuration, however, and we have not run the loop with v3. At $\alpha=1$ and $k=0$, 9 banks remain at $\eps=8$ and 4 at $\eps=4$, against 12 without DP.
+
+\paragraph{Free-riders} Banks classed as free-riders gain $+0.130$ ($\alpha=1$) and $+0.124$ ($\alpha=0.1$) but contribute close to nothing ($+0.003$ and $-0.022$). Banks with high contribution and low gain contribute $+0.034$ and $+0.092$ and gain only $+0.024$ and $+0.003$; none of them stays at $k=0.1$ (Table~\ref{tab:e6_free_rider} in the appendix). The groups are defined by gain, so an early exit of the low-gain group is partly built in, and each of the two groups has only 5 or 6 pairs.

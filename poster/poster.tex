@@ -1,0 +1,135 @@
+% A0 portrait poster. Compile from this folder: tectonic poster.tex, or pdflatex twice.
+\documentclass{article}
+\usepackage[paperwidth=841mm,paperheight=1189mm,margin=28mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[scaled]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx,xcolor,booktabs,tcolorbox,anyfontsize,microtype,enumitem,amsmath,sansmath,array}
+\sansmath
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../paper_en/figures/}}
+\definecolor{navy}{HTML}{16324F}\definecolor{accent}{HTML}{1F5FA8}\definecolor{tint}{HTML}{EEF3F9}
+\newcommand{\body}{\fontsize{35}{45}\selectfont}
+\newcommand{\sml}{\fontsize{28}{35}\selectfont}
+\newcommand{\head}[1]{{\fontsize{49}{57}\selectfont\bfseries\color{navy}\raggedright #1\par}\vspace{7mm}}
+\newcommand{\eps}{\ensuremath{\varepsilon}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{8mm}
+\setlist[itemize]{leftmargin=11mm,itemsep=4mm,topsep=2mm,parsep=0pt,label=\textcolor{accent}{\textbullet}}
+\renewcommand{\arraystretch}{1.3}\setlength{\heavyrulewidth}{1.2mm}\setlength{\lightrulewidth}{.6mm}
+\setlength{\tabcolsep}{2mm}
+\pagestyle{empty}
+\begin{document}\body\raggedright
+\begin{tcolorbox}[colback=navy,colframe=navy,sharp corners,halign=flush left,left=22mm,right=22mm,top=20mm,bottom=20mm,boxsep=0pt]
+\color{white}{\fontsize{88}{100}\selectfont\bfseries Is Private Federated Fraud Detection\\ Worth Joining?\par}\vspace{10mm}
+{\fontsize{42}{52}\selectfont Quality, measured leakage and participation incentives across simulated banks\par}\vspace{9mm}
+{\fontsize{34}{42}\selectfont Nguyen Phuong Vy, Le Anh Minh, Nguyen Thien Hung $\cdot$ College of Technology and Applied Sciences\par}
+\end{tcolorbox}
+\vspace{4mm}
+\begin{tcolorbox}[colback=tint,colframe=tint,sharp corners,halign=flush left,left=22mm,right=22mm,top=13mm,bottom=13mm,boxsep=0pt]
+{\fontsize{46}{58}\selectfont\bfseries\color{navy} Training together improves the detector. With differential privacy, we found no \eps{} at which joining is significantly better than training alone, and self-interested banks tend to leave.\par}
+\end{tcolorbox}
+\vspace{6mm}
+\newlength{\colw}\setlength{\colw}{247mm}
+\begin{minipage}[t]{\colw}\vspace{0pt}\raggedright\setlength{\parskip}{8mm}
+\head{Three questions, one set of models}
+\begin{itemize}
+\item \textbf{Quality:} does the shared model beat what a bank can train alone?
+\item \textbf{Privacy:} what does it leak, and to whom?
+\item \textbf{Incentives:} would each bank choose to join, and stay?
+\end{itemize}
+
+\vspace{9mm}
+\head{Setup}
+Five simulated banks train a small neural network (MLP) with FedAvg~[1]. They share weights, not transactions.
+
+\includegraphics[width=\linewidth]{partition_class_share_min20}
+{\sml Share of each class per bank. Smaller $\alpha$ means stronger skew.\par}
+\begin{itemize}
+\item \textbf{Data:} ULB~[3], real transactions, 0.17\,\% fraud. Second dataset: Sparkov~[4], simulated.
+\item \textbf{Metric:} AUPRC on a fixed global test set, last round, paired by seed.
+\item \textbf{DP:} sample-level DP-SGD~[2], $\delta=10^{-6}$, one accountant per bank over all rounds.
+\end{itemize}
+
+\vspace{9mm}
+\head{Collaboration helps, with a caveat}
+{\sml AUPRC difference, ULB, no DP, 10 seeds\par}\vspace{-1mm}
+{\sml\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}\toprule
+& $\alpha=100$ & $1$ & $0.1$\\\midrule
+FedAvg $-$ local MLP & $+0.062$ & $+0.055$ & $+0.048$\\
+FedAvg $-$ local XGBoost & $+0.022$ & $+0.024^{*}$ & $+0.080$\\
+Fed.\ XGBoost $-$ FedAvg & $+0.038$ & $+0.060$ & $+0.081$\\\bottomrule
+\end{tabular*}\par}\vspace{-1mm}
+{\sml $^{*}$Not significant; all others are (Holm).\par}
+\begin{itemize}
+\item The gain over local XGBoost is not significant on the five new seeds alone and does not replicate on Sparkov.
+\item Federated XGBoost beats FedAvg in every setting, but our version has no DP.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{\colw}\vspace{0pt}\raggedright\setlength{\parskip}{8mm}
+\head{With DP, no significant gain remains}
+\includegraphics[width=\linewidth]{e3_eps_auprc}
+{\sml AUPRC against \eps{} on ULB. Small marks are seeds, dotted lines the MLP each bank trains alone.\par}
+\begin{itemize}
+\item $\alpha=1$: AUPRC falls from 0.766 to 0.719 at $\eps=8$, a tie with the local MLP (0.716).
+\item $\alpha=0.1$: the cost is larger and unstable between seeds.
+\item Noise causes the cost. Clipping alone loses only 0.01 to 0.02.
+\item No significant gain at any finite \eps{} from 0.5 to 8. With five seeds, this does not prove that there is none.
+\end{itemize}
+
+\vspace{9mm}
+\head{Less leakage to outsiders; no change detected at the server}
+{\sml AUC of LiRA~[5] on fraudulent transactions (0.5 = random guessing), ULB, $\alpha=1$\par}\vspace{-1mm}
+{\sml\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}\toprule
+Attacker sees & no DP & $\eps=8$ & $p$\\\midrule
+Final model & 0.590 & 0.531 & 0.002\\
+Every bank's update & 0.578 & 0.577 & 0.825\\\bottomrule
+\end{tabular*}\par}
+\begin{itemize}
+\item A simple loss-based attack finds no significant leakage. LiRA does, so a weak attack is not evidence of safety.
+\item Models with and without DP also differ in optimiser and rounds. The effect of noise alone cannot be separated.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{\colw}\vspace{0pt}\raggedright\setlength{\parskip}{8mm}
+\head{Would the banks stay?}
+Banks whose gain does not cover the privacy cost leave. The rest retrain and are asked again.
+
+\includegraphics[width=\linewidth]{e6_participation}
+{\sml Banks (of 25: five banks, five seeds) willing to join when asked once. $k$: maximum privacy cost in AUPRC.\par}
+
+{\sml Banks remaining after the loop\par}\vspace{-1mm}
+{\sml\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}\toprule
+& $k=0$ & $0.05$ & $0.1$\\\midrule
+No DP, $\alpha=1$ & 12 & 0 & 0\\
+$\eps=8$, $\alpha=1$ & 9 & 0 & 0\\
+No DP, $\alpha=0.1$ & 17 & 3 & 0\\
+$\eps=8$, $\alpha=0.1$ & 0 & 0 & 0\\\bottomrule
+\end{tabular*}\par}\vspace{-1mm}
+{\sml 300 rounds, linear cost.\par}
+\begin{itemize}
+\item At $\alpha=0.1$ the coalition dissolves at every finite \eps, even if privacy costs nothing.
+\item Shapley values are close to an equal split: they mostly measure how well a bank does alone.
+\end{itemize}
+
+\vspace{9mm}
+\head{Limits}
+\begin{itemize}
+\item Banks are simulated; the ULB test set has 95 frauds.
+\item The privacy cost is assumed, not measured.
+\item Participation with DP was run with one training configuration.
+\end{itemize}
+
+\vspace{9mm}
+\head{What a bank should ask}
+\begin{itemize}
+\item Is it better than my \emph{best} own model?
+\item Does it help on my own transactions, in money?
+\item Was privacy tested against the real adversary?
+\end{itemize}
+\end{minipage}
+\vfill
+{\color{accent}\rule{\linewidth}{1mm}}\par\vspace{-2mm}
+{\fontsize{24}{32}\selectfont
+\textbf{References.} [1] McMahan et al. Communication-Efficient Learning of Deep Networks from Decentralized Data. AISTATS 2017. [2] Abadi et al. Deep Learning with Differential Privacy. CCS 2016. [3] Dal Pozzolo et al. Calibrating Probability with Undersampling for Unbalanced Classification. IEEE SSCI 2015. [4] Shenoy. Credit Card Transactions Fraud Detection Dataset. Kaggle 2020. [5] Carlini et al. Membership Inference Attacks From First Principles. IEEE S\&P 2022.\quad
+% TODO (authors): paper, code and website links
+\textbf{Paper, code, data and models:} link to be added\par}
+\end{document}

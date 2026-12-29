@@ -1,0 +1,32 @@
+\section{Problem Setup and Threat Model}\label{sec:setup}
+
+\subsection{Setting}
+
+There are $N=5$ banks. Bank $i$ holds a training set $D_i$ of $n_i$ transactions $(x,y)$, with $y=1$ for fraud. The banks minimise
+\begin{equation}
+F(w)=\sum_{i}\frac{n_i}{n}F_i(w),\qquad F_i(w)=\frac{1}{n_i}\sum_{(x,y)\in D_i}\ell\bigl(f(x;w),y\bigr),
+\label{eq:objective}
+\end{equation}
+where $n=\sum_i n_i$, $\ell$ is binary cross-entropy and $f$ is an MLP with layers 30--64--32--1 and no batch normalisation.
+
+\paragraph{Data} ULB contains real European card transactions with 28 PCA components plus time and amount~\cite{dalpozzolo2015}. Before partitioning we set aside a fixed global test set of 56,746 transactions with 95 frauds. It belongs to no bank, so every method and every coalition is scored on the same data. The remaining 226,980 transactions (378 frauds, 0.17\,\%) are divided among the banks, and each bank splits its share 70/15/15 into training, validation and test.
+
+\paragraph{Partition} For each class $y$ we draw $p_y\sim\mathrm{Dir}(\alpha\mathbf{1}_N)$ and assign that class accordingly~\cite{hsu2019}: $\alpha=100$ is nearly IID, $\alpha=0.1$ strongly skewed (Figure~\ref{fig:partition_share}). In our main variant, \emph{min20}, each bank first receives 20 frauds; otherwise some banks have none. The unmodified variant, \emph{pure}, is only used for diagnosis.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/partition_class_share_min20}
+  \caption{Share of each class held by each bank (ULB, min20, seed 0, global test set excluded).}
+  \Description{Three pairs of stacked bars for alpha 100, 1 and 0.1. At alpha 100 the five banks hold similar shares. At alpha 0.1 bank 3 holds 93 percent of legitimate transactions and bank 4 holds 67 percent of the frauds.}
+  \label{fig:partition_share}
+\end{figure}
+
+\paragraph{Metric and statistics} Our metric is the area under the precision--recall curve (AUPRC) on the global test set, which suits very rare labels. We always score the model of the \emph{last} round; no round or threshold is selected on test data. A seed controls partition, initialisation and batch order. Results are means over seeds 0--4; the comparisons without DP on ULB use seeds 0--9. Differences are paired by seed, with $t$-based 95\,\% confidence intervals (CIs). Unless stated otherwise, $p$-values are Holm-corrected across the settings of one comparison. We also count the (bank, seed) \emph{pairs} for which the shared model beats the bank's own model. Pairs within a seed share one model, so these counts are descriptive.
+
+\paragraph{What the simulation can show} The banks are simulated, and our second dataset is synthetic. The transactions and frauds in ULB are real, as are the difficulties they bring: extreme rarity of fraud and a handful of positive records per bank. These drive both the cost of DP and the exposure of fraud records, so we expect the mechanisms to matter in practice. Effect sizes may not transfer, because real banks also differ in customers, channels and fraud patterns.
+
+\subsection{Threat Model}
+
+We consider honest-but-curious adversaries who hold a labelled record and want to know whether it was used for training. An \emph{outsider} sees the final model. A \emph{participating bank} sees the global model of every round. The \emph{server} sees every bank's update in every round.
+
+Each bank protects itself with sample-level $(\eps_i,\delta)$-DP~\cite{dwork2014}, enforced on its own side by DP-SGD~\cite{abadi2016}. Two training sets are neighbours if they differ in one transaction. The accountant covers all rounds, so the guarantee also holds against the server. As the banks' data are disjoint, the system satisfies $\max_i\eps_i$ by parallel composition. We protect transactions rather than clients~\cite{geyer2017} because the sensitive unit is a customer's transaction, not a bank's participation. A cardholder with many transactions is therefore protected less than $\eps$ suggests. Hyperparameter selection is not covered by $\eps$. Poisoning, Byzantine banks, collusion and gradient inversion are out of scope.

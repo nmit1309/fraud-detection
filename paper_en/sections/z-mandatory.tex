@@ -1,0 +1,19 @@
+% Mandatory for PoPETs 2027: titles and order are fixed by the template; no page limit.
+\begin{acks}
+% Hidden while the "anonymous" option is on.
+\end{acks}
+
+\begin{ethics}
+We used two public datasets and involved no human subjects. ULB contains real card transactions that its publishers released with PCA-transformed features and without customer identifiers; we made no attempt to re-identify anyone. Sparkov is simulated. The membership inference attacks were run only against models we trained ourselves, on these public data, and follow published methods, so they expose no deployed system and no private records. We see a risk that results on leakage or participation are over-interpreted. We therefore report the unfavourable findings and state that the banks are simulated.
+\todo{state whether the work was submitted to an ethics board, for example an IRB, and the outcome}
+\end{ethics}
+
+\begin{openscience}
+We will release the source code, all configurations, the analysis plans written before the additional experiments, the per-run results behind every table and figure, the bank partitions, and the trained model weights. The two source datasets are publicly available on Kaggle. A test suite checks reported numbers against the result files.
+\todo{add the anonymised repository link, for example from anonymous.4open.science}
+\end{openscience}
+
+\begin{ai}
+Generative AI tools (Claude Code) were used to write and review code, to run and monitor experiments, to check statistical results, and to draft, translate and edit the text of this paper. The figures are drawn from the experiment results by scripts, which were written with the same assistance.
+\todo{confirm that this list is complete, that the authors have verified the output, and state: ``We have manually verified and are responsible for the accuracy, originality, and integrity of the output of all AI-based tools.''}
+\end{ai}

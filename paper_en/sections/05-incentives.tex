@@ -1,0 +1,30 @@
+\section{Modelling Participation}\label{sec:incentive}
+
+\paragraph{Net benefit} Let $\mathcal{N}$ be the set of banks and $v(S;\eps)$ the global-test AUPRC of the model trained by coalition $S\subseteq\mathcal{N}$ at privacy level $\eps$, with $v(S)=v(S;\infty)$ for no DP. The empty coalition scores every transaction equally, so $v(\varnothing)=0.0017$, the fraud rate. Let $b_i$ be the AUPRC of the model bank $i$ trains alone. Its net benefit in $S$ is
+\begin{equation}
+U_i(S;\eps)=\underbrace{v(S;\eps)-b_i}_{\text{gain}}-\underbrace{c(\eps;k)}_{\text{privacy cost}}.
+\label{eq:utility}
+\end{equation}
+All members receive the same model, so within a coalition gains differ only through $b_i$: the better a bank does alone, the less it gains.
+
+\paragraph{Privacy cost} A larger $\eps$ protects less, so $c$ increases with $\eps$. With $\tilde\eps=\min(\eps,16)$ we consider a linear, a logarithmic and a saturating form:
+\begin{align}
+c_{\mathrm{lin}}&=k\,\tilde\eps/16,\label{eq:cost_lin}\\
+c_{\mathrm{log}}&=k\ln(1+\tilde\eps)/\ln 17,\label{eq:cost_log}\\
+c_{\mathrm{sat}}&=k\,(1-e^{-\tilde\eps/2})/(1-e^{-8}).\label{eq:cost_sat}
+\end{align}
+All equal $k$ without DP, so $k$ is the maximum privacy cost in AUPRC units. The linear form is our main one; QI-DPFL also uses a linear cost~\cite{yuan2024}. The forms, $k$ and the cap of 16 are assumptions, not measurements.
+
+\paragraph{Static decision and participation loop} In the static decision, each bank picks its best $\eps\in\{0.5,1,2,4,8,\infty\}$ and joins if $U_i(\mathcal{N};\eps)>0$, assuming that all five stay. In the loop, a common $\eps$ is fixed, the coalition trains, banks without a net benefit leave simultaneously and for good, and the remaining banks retrain:
+\begin{equation}
+S_{r+1}=\{\,i\in S_r: U_i(S_r;\eps)>0\,\},\qquad S_1=\mathcal{N}.
+\label{eq:loop}
+\end{equation}
+The loop ends when nobody leaves. A coalition of fewer than two banks has \emph{dissolved}.
+
+\paragraph{Contribution and reward} We measure bank $i$'s contribution by leave-one-out, $d_i=v(\mathcal{N})-v(\mathcal{N}\setminus\{i\})$, and by the Shapley value
+\begin{equation}
+\phi_i=\sum_{S\subseteq\mathcal{N}\setminus\{i\}}\tfrac{|S|!\,(N-|S|-1)!}{N!}\bigl[v(S\cup\{i\})-v(S)\bigr].
+\label{eq:shapley}
+\end{equation}
+We compare three ways to split $v(\mathcal{N})-v(\varnothing)$: equally, by training-set size, and by Shapley value. The Gini coefficient measures how unequal the shares are. We use \emph{free-rider} loosely, for a bank whose gain is above and whose contribution is below the median of the five. The opposite case is \emph{high contribution, low gain}. All banks send honest updates.

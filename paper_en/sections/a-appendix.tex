@@ -1,0 +1,130 @@
+\section{Additional Results}\label{app:extra}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.92\textwidth]{figures/partition_label_dist_min20}
+  \caption{Transactions and fraud rate per bank (log scale; ULB, min20, seed 0). The 15.4\,\% of bank 4 at $\alpha=0.1$ is the highest value in 5 seeds.}
+  \Description{Top row: legitimate and fraudulent transactions of the five banks. Bottom row: fraud rate against the pooled 0.17 percent. At alpha 0.1 the rate ranges from 0.01 to 15.4 percent.}
+  \label{fig:partition_label_min20}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e2_convergence}
+  \caption{AUPRC of FedAvg (no DP, ULB) by round. Bands are one standard deviation over 5 seeds.}
+  \Description{Three curves rise quickly in the first ten rounds and flatten. The alpha 0.1 curve is lower and fluctuates more.}
+  \label{fig:e2_convergence}
+\end{figure}
+
+Figure~\ref{fig:partition_label_min20} shows the partition of seed 0 and Figure~\ref{fig:e2_convergence} the convergence of FedAvg. Table~\ref{tab:e2_mu} reports the original choice of $\mu$ on seed 0. Repeating it on seeds 97--99 again selected $0.01$.
+
+\begin{table}[t]
+  \caption{Choosing $\mu$ for FedProx by last-round AUPRC on pooled validation data ($\alpha=0.1$, seed 0). Test values for reference only.}
+  \label{tab:e2_mu}
+  \centering\small
+  \input{tables/e2_mu}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e3_sigma}
+  \caption{Noise multiplier $\sigma_i$ needed for the same $\eps$ after 300 rounds, by training-set size.}
+  \Description{Five nearly parallel series fall as the number of samples grows. A bank of about one thousand samples needs a multiplier eight to ten times that of a bank with about one hundred thousand.}
+  \label{fig:e3_sigma}
+\end{figure}
+
+\begin{table*}[t]
+  \caption{AUPRC of FedAvg with DP-SGD (300 rounds) minus local XGBoost on ULB.}
+  \label{tab:e3_xgb}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/e3_xgb}
+\end{table*}
+
+\begin{table*}[t]
+  \caption{DP configuration v3 against the main configuration (v2) and local models on ULB. Holm correction over the 6 cells of each comparison.}
+  \label{tab:ext_dp_v3}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/ext_dp_v3}
+\end{table*}
+
+\paragraph{DP details} Figure~\ref{fig:e3_sigma} shows the calibrated noise and Table~\ref{tab:e3_xgb} the comparison with local XGBoost. For v3 (Table~\ref{tab:ext_dp_v3}), SGD with learning rate 1 reached a tuning AUPRC of $0.795$, against $0.754$ for the main configuration. None of its 60 evaluation runs failed, but one run at $\alpha=0.1$, $\eps=2$ reached only $0.236$.
+
+\begin{table*}[t]
+  \caption{AUC of the loss-threshold attack ($0.5$ is random guessing), mean over 5 seeds and 95\,\% CI.}
+  \label{tab:e4_mia}
+  \centering\small
+  \input{tables/e4_mia}
+  \par\smallskip\footnotesize\raggedright
+  ``Empirical $\eps$'': largest lower bound on $\eps$ implied by the attacks (Clopper--Pearson, 95\,\%) over all sample groups, attack variants and seeds, banks pooled.
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.92\textwidth]{figures/e4_roc_fraud}
+  \caption{ROC of the loss-threshold attack on fraud samples (log scale), one line per seed.}
+  \Description{Twelve panels: two rows for alpha 1 and 0.1, six privacy levels. The curves follow the random-guessing diagonal.}
+  \label{fig:e4_roc_fraud}
+\end{figure*}
+
+\paragraph{Attack details} Table~\ref{tab:e4_mia} and Figure~\ref{fig:e4_roc_fraud} give the full results of the loss attack. In the LiRA experiment the unit of analysis is the partition ($n=5$).
+
+\begin{table*}[t]
+  \caption{Difference in the savings ratio between FedAvg without DP and local models, with 2.50 per alert.}
+  \label{tab:ext_cost}
+  \centering\small
+  \input{tables/ext_cost}
+  \par\smallskip\footnotesize\raggedright
+  Savings ratio: one minus the amount of missed fraud plus alert costs, divided by the total amount of fraud. The alert cost comes from the literature, not from a bank in this study.
+\end{table*}
+
+\section{Incentives: Further Tables}\label{app:incentives}
+
+\begin{table}[t]
+  \caption{Pairs participating (of 25) when each bank picks its best $\eps$. In parentheses: pairs choosing a finite $\eps$.}
+  \label{tab:e6_participation}
+  \centering\small
+  \input{tables/e6_participation}
+\end{table}
+
+\begin{table}[t]
+  \caption{Privacy cost $c(\eps;k)$ as a fraction of $k$, Eqs.~\eqref{eq:cost_lin}--\eqref{eq:cost_sat}.}
+  \label{tab:e6_cost}
+  \centering\small
+  \input{tables/e6_cost}
+\end{table}
+
+\begin{table}[t]
+  \caption{Pairs participating (of 25) by local baseline, linear cost, best $\eps$.}
+  \label{tab:e6_baseline}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/e6_baseline}
+\end{table}
+
+\begin{table}[t]
+  \caption{Three groups of banks without DP, and pairs still participating by $k$ under the linear cost. ``High c.'': high contribution.}
+  \label{tab:e6_free_rider}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/e6_free_rider}
+\end{table}
+
+Table~\ref{tab:e6_cost} explains why DP is chosen mainly under the linear cost: at $\eps=4$ the cost falls to $0.250k$, against $0.568k$ (log) and $0.865k$ (saturating).
+
+\paragraph{Checks of the Shapley computation} A sixth bank that adds nothing receives exactly 0 and leaves the other shares unchanged, as the null-player axiom requires. Permutation sampling with 5, 50 and 500 permutations has a mean absolute error of about 61\,\%, 20\,\% and 6\,\% of the mean Shapley value. With many banks, variance-reduced estimators~\cite{jia2019,liu2022} are therefore preferable to naive sampling.
+
+\section{Second Dataset: Further Tables}\label{app:sparkov}
+
+\begin{table*}[t]
+  \caption{FedAvg with DP-SGD on Sparkov, configuration taken from ULB. Read as Table~\ref{tab:e3_dp}.}
+  \label{tab:sparkov_dp}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/sparkov_dp}
+\end{table*}
+
+\begin{table*}[t]
+  \caption{AUPRC difference between FedAvg without DP and local models on Sparkov.}
+  \label{tab:sparkov_gain}
+  \centering\small
+  \input{tables/sparkov_gain}
+\end{table*}
+
+Tables~\ref{tab:sparkov_dp} and~\ref{tab:sparkov_gain} give the full Sparkov results. With a test set split by cardholder, centralised XGBoost loses $0.004$ AUPRC, so card-level leakage is small for that model; for FedAvg the estimate is too noisy to tell.

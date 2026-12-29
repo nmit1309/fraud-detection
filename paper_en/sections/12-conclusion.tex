@@ -1,0 +1,5 @@
+\section{Conclusion}\label{sec:conclusion}
+
+We evaluated quality, measured leakage and voluntary participation on the same federated fraud-detection models. Collaboration helps an MLP at every skew level on ULB. The advantage over local XGBoost is partial and does not replicate on a second dataset. With DP we found no finite $\eps$ at which joining is significantly better than training alone, and a coalition of self-interested banks is easily dissolved. Models without DP do leak membership, most of all for fraudulent transactions; $\eps=8$ reduces what an outsider can infer but gave no measurable reduction against the server. The next steps we consider most useful are DP for federated tree ensembles, secure aggregation, and an evaluation with the data and costs of real institutions.
+
+\paragraph{Availability} Code, configurations, pre-specified analysis plans and the per-run results behind every table are part of the accompanying artifact.
