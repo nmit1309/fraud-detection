@@ -2,7 +2,7 @@
 
 File đã sửa: `Ban-thao-bai-bao-den-31.12-5-1.docx`, bằng Track Changes, tác giả “Claude”. Bản trước khi sửa: `Ban-thao-bai-bao-den-31.12-5-1.goc.docx`.
 
-Có 310 thay đổi. Lý do chung: mốc “tự train” cũ (MLP dừng sớm) có 5 ô sụp về AUPRC gần 0 nên làm lợi ích của FL trông lớn hơn thực tế. Mốc mới là MLP cục bộ 100 epoch cố định, kèm XGBoost cục bộ. Mọi số mới được script đọc từ CSV trong `results/`.
+Có 325 thay đổi. Lý do chung: mốc “tự train” cũ (MLP dừng sớm) có 5 ô sụp về AUPRC gần 0 nên làm lợi ích của FL trông lớn hơn thực tế. Mốc mới là MLP cục bộ 100 epoch cố định, kèm XGBoost cục bộ. Mọi số mới được script đọc từ CSV trong `results/`.
 
 ## 1. Kết luận thay đổi
 
@@ -11,9 +11,13 @@ Có 310 thay đổi. Lý do chung: mốc “tự train” cũ (MLP dừng sớm)
 - **So sánh không DP trên ULB nay dùng 10 hạt giống.** FedAvg − MLP cục bộ: +0,062 / +0,055 / +0,048 ở α = 100 / 1 / 0,1, có ý nghĩa ở cả ba mức. FedAvg − XGBoost cục bộ: +0,022 / +0,024 / +0,080, p Holm 0,026 / 0,091 / 0,012. Riêng 5 hạt giống mới không có ý nghĩa ở mức nào khi so với XGBoost cục bộ, và lợi thế này không lặp lại trên Sparkov.
 - **FedProx:** μ = 0,01 được chọn lại trên hạt giống tách riêng. FedProx hơn FedAvg có ý nghĩa ở α = 1, và hơn XGBoost cục bộ ở cả ba mức trên ULB, không phải trên Sparkov.
 - **Rò rỉ thành viên:** LiRA phát hiện được rò rỉ trên mô hình không DP (mục 7.5.1). Câu “không phát hiện rò rỉ” chỉ còn áp cho tấn công loss trên mô hình cuối.
-- **DP trên canary:** ε = 8 và ε = 2 giảm AUC có ý nghĩa với tấn công trên mô hình toàn cục; với tấn công của máy chủ thì chưa (p Holm 0,052). Trên giao dịch gian lận thật, ε = 8 gần như không làm yếu máy chủ + LiRA (AUC 0,596 → 0,589, một cách chia, chỉ mô tả).
+- **DP trên canary:** ε = 8 và ε = 2 giảm AUC có ý nghĩa với tấn công trên mô hình toàn cục; với tấn công của máy chủ thì chưa (p Holm 0,052). Trên giao dịch gian lận thật (5 cách chia, cấu hình DP v3), ε = 8 làm yếu LiRA trên mô hình cuối (0,590 → 0,531, p Holm 0,002) nhưng không làm yếu máy chủ + LiRA (0,578 → 0,577, p Holm 0,825).
 - **XGBoost liên kết** (mục 7.7) hơn FedAvg ở mọi α của cả hai bộ dữ liệu, không có DP.
 - **Chi phí nghiệp vụ** (mục 7.8): trên ULB không phát hiện được khác biệt có ý nghĩa.
+
+- **Vòng lặp tham gia của Hùng** (mục 7.4, Hình 13): khi ngân hàng được phép rời đi, liên minh tan rã từ k = 0,1 ở cả ba mức α. Có DP (v2) thì ở α = 0,1 tan rã ngay cả khi k = 0. Câu cũ “chưa mô phỏng việc rời đi” đã bỏ. Đã đối chiếu độc lập 90/90 ô.
+- **Tinh chỉnh lại DP (v3, mục 6.4)** là phân tích bổ sung; v2 vẫn là bản chính. v3 không hơn v2 hay MLP cục bộ có ý nghĩa, và kém XGBoost cục bộ có ý nghĩa ở α = 1.
+- **Danh sách của Hùng** (`docs/MANUSCRIPT_FIXES.md`): đã sửa nốt ký hiệu K/k, tỉ lệ Shapley 87,5–90,4 %, sai số Monte Carlo 61 %, và câu về c(ε) ở mục 8.2. Phần 5 (nhắc tới hình) và phần 6 (bỏ ghi chú nội bộ, tên thành viên) **chưa làm** trong bản Word: phần 5 dành cho bản LaTeX, phần 6 cần làm trước khi nộp.
 
 **Từ bản 28/12, vẫn giữ:**
 
@@ -40,7 +44,7 @@ Chạy trong một bản sao riêng của repo (commit 6b64a73). `results/`, `fi
 | E6 | Tính lại toàn bộ, 6 mốc cục bộ | Trùng |
 | Bảng và hình E2, E3, Sparkov | Tính lại từ CSV gốc | Trùng |
 
-“Trùng” nghĩa là mọi cột số lệch dưới 1,1e-7. File `e1_per_bank.csv` do mã hiện tại ghi có thêm 5 cột về DP; các cột cũ trùng. Bộ test: 69/69 đạt ngày 28/12; 80/80 ngày 29/12, sau khi thêm mã thí nghiệm bổ sung.
+“Trùng” nghĩa là mọi cột số lệch dưới 1,1e-7. File `e1_per_bank.csv` do mã hiện tại ghi có thêm 5 cột về DP; các cột cũ trùng. Bộ test: 69/69 đạt ngày 28/12; 201/201 ngày 29/12, sau khi merge phần của Hùng và thêm phần bổ sung vào `paper/`.
 
 **Không train lại:** các lần chạy E2 và E3 ULB còn lại, và toàn bộ Sparkov. Số của các phần này được tính lại từ CSV gốc.
 
@@ -51,7 +55,7 @@ Chạy trong một bản sao riêng của repo (commit 6b64a73). `results/`, `fi
 ### Điểm nhóm cần quyết định
 
 1. **Kết luận chính của bài thay đổi.** Với 10 hạt giống, FedAvg hơn XGBoost cục bộ trên ULB ở α = 100 và 0,1, nhưng 5 hạt giống mới tự chúng chưa đủ và Sparkov không lặp lại. Quy ước trong `CLAUDE.md` vẫn ghi “chưa chứng minh được lợi thế”; nhóm cần chốt cách viết.
-2. **Hiệu FedAvg – XGBoost cục bộ ở α = 1** là +0,02847, làm tròn thành +0,028. `CLAUDE.md` ghi +0,029, nên sửa cho khớp.
+2. **Hiệu FedAvg – XGBoost cục bộ ở α = 1** là +0,02847, làm tròn thành +0,028. `CLAUDE.md` đã được Hùng sửa cho khớp.
 3. **Phần E6 (mục 7.3–7.4.1)** thay đổi nhiều kết luận; Hùng nên đọc lại.
 4. **XGBoost liên kết hơn FedAvg.** Nhóm quyết định giữ mục 7.7 ở phần chính hay chuyển sang phụ lục; không nên bỏ, vì so sánh này được đăng ký trước khi chạy.
 5. **Mục 9 (Limitations) đã viết lại.** Nhóm xác nhận thứ tự ưu tiên ở mục 9.6.
@@ -94,10 +98,10 @@ Các hiệu 0,10–0,19 (ULB) và +0,28/+0,25 (Sparkov) tính trên mốc dừng
 |---|---|---|---|---|
 | 24 | Câu/cụm từ | Kết quả cho thấy hợp tác có ích ở mọi mức non-IID: FedAvg với MLP hơn mô hình cục bộ từ 0,10 đến 0,19 AUPRC khi α giảm từ 100 xuống 0,1, và ở α = 100 ngang với […] | Với 10 hạt giống, FedAvg hơn MLP cùng kiến trúc mà mỗi ngân hàng tự huấn luyện +0,062, +0,055 và +0,048 AUPRC ở α = 100, 1 và 0,1, đều có ý nghĩa thống kê. So với XGBoost cục bộ, mức chênh là +0,022, +0,024 và +0,080, có ý nghĩa ở α = 100 và 0,1 nhưng không ở […] | results/fl_vs_local.csv |
 | 24 | Câu/cụm từ | FedProx chưa cho thấy cải thiện có ý nghĩa thống kê so với FedAvg. | FedProx hơn FedAvg có ý nghĩa thống kê ở α = 1 (+0,031), chưa có ý nghĩa ở hai mức còn lại. | results/ext_fl_vs_local.csv |
-| 24 | Câu/cụm từ | tấn công suy đoán thành viên dựa trên loss không phát hiện được rò rỉ có ý nghĩa thống kê, ngay cả khi không có DP (AUC 0,498–0,501 trên giao dịch hợp lệ); mẫu […] | tấn công dựa trên loss lên mô hình cuối không phát hiện được rò rỉ có ý nghĩa thống kê, nhưng tấn công mạnh hơn (LiRA với shadow model) thì có khi không dùng DP: AUC 0,590 trên giao dịch gian lận và 0,519 trên giao dịch hợp lệ. Trên các mẫu canary cài sẵn, DP […] | results/ext2_lira_summary.csv, results/ext_canary_attacks_summary.csv |
+| 24 | Câu/cụm từ | tấn công suy đoán thành viên dựa trên loss không phát hiện được rò rỉ có ý nghĩa thống kê, ngay cả khi không có DP (AUC 0,498–0,501 trên giao dịch hợp lệ); mẫu […] | tấn công dựa trên loss lên mô hình cuối không phát hiện được rò rỉ có ý nghĩa thống kê, nhưng tấn công mạnh hơn (LiRA với shadow model) thì có khi không dùng DP: AUC 0,590 trên giao dịch gian lận và 0,519 trên giao dịch hợp lệ. Trên các mẫu canary cài sẵn, DP […] | results/ext3_dp_lira_summary.csv, results/ext2_lira_summary.csv, results/ext_canary_attacks_summary.csv |
 | 24 | Câu/cụm từ | lợi ích của FL so với tự train lặp lại ở α = 100 và 1 (+0,28 và +0,25 AUPRC với FedAvg 300 vòng, khoảng tin cậy 95 % nằm trên 0), còn với ε hữu hạn | lợi ích của FL so với MLP tự train lặp lại ở α = 100 và 1 (+0,230 và +0,201 AUPRC với FedAvg 300 vòng, khoảng tin cậy 95 % nằm trên 0), nhưng cũng không chứng minh được lợi thế so với XGBoost cục bộ; với ε hữu hạn | results/fl_vs_local.csv |
 | 26 | Câu/cụm từ | FedAvg hơn mô hình cục bộ 0,10–0,19 AUPRC ở cả ba mức, còn cải thiện của FedProx chưa có ý nghĩa thống kê. | Trên ULB với 10 hạt giống, FedAvg hơn MLP cục bộ cùng kiến trúc 0,048–0,062 AUPRC ở cả ba mức α, và hơn XGBoost cục bộ ở α = 100 và 0,1. FedProx hơn FedAvg có ý nghĩa ở α = 1. Chúng tôi cũng so với XGBoost liên kết, mô hình không DP tốt nhất trong các cách […] | results/ext_fl_vs_local.csv, results/ext2_fedxgb_compare.csv |
-| 27 | Câu/cụm từ | và tấn công dựa trên loss không phát hiện được rò rỉ có ý nghĩa thống kê. | tấn công dựa trên loss không phát hiện được rò rỉ, nhưng LiRA phát hiện được khi không có DP, và phép thử canary cho thấy DP làm giảm rò rỉ đo được. | results/ext2_lira_summary.csv, results/ext_canary_attacks_summary.csv |
+| 27 | Câu/cụm từ | và tấn công dựa trên loss không phát hiện được rò rỉ có ý nghĩa thống kê. | tấn công dựa trên loss không phát hiện được rò rỉ, nhưng LiRA phát hiện được khi không có DP, và ε = 8 làm giảm rò rỉ trước kẻ tấn công chỉ thấy mô hình cuối nhưng chưa thấy tác dụng trước máy chủ. | results/ext3_dp_lira_summary.csv, results/ext2_lira_summary.csv, results/ext_canary_attacks_summary.csv |
 
 ### 3.1 Bài toán
 
@@ -125,7 +129,7 @@ Các hiệu 0,10–0,19 (ULB) và +0,28/+0,25 (Sparkov) tính trên mốc dừng
 
 | # | Loại | Cũ | Mới | Nguồn |
 |---|---|---|---|---|
-| 28 | Câu/cụm từ | Theo mô hình chi phí giả định, ngân hàng đóng góp nhiều nhưng được lợi ít là nhóm ít muốn ở lại nhất (mục 7.4.1, kết quả mang tính mô tả). | Theo mô hình chi phí giả định, DP chỉ được chọn khi chi phí riêng tư đủ lớn (k ≥ 0,1), và số cặp (ngân hàng, hạt giống) được lợi khi không DP thay đổi từ 10 đến 23 trên 25 tùy mô hình cục bộ dùng làm mốc (mục 7.4, kết quả mang tính mô tả). | results/e6_baseline_sensitivity.csv |
+| 28 | Câu/cụm từ | Theo mô hình chi phí giả định, ngân hàng đóng góp nhiều nhưng được lợi ít là nhóm ít muốn ở lại nhất (mục 7.4.1, kết quả mang tính mô tả). | Theo mô hình chi phí giả định, DP chỉ được chọn khi chi phí riêng tư đủ lớn (k ≥ 0,1), và số cặp (ngân hàng, hạt giống) được lợi khi không DP thay đổi từ 10 đến 23 trên 25 tùy mô hình cục bộ dùng làm mốc (mục 7.4, kết quả mang tính mô tả). Khi ngân hàng hết […] | results/e6_baseline_sensitivity.csv |
 | 29 | Câu/cụm từ | lợi ích của FL so với tự train lặp lại ở α = 100 và 1 (FedAvg 300 vòng: +0,28 và +0,25 AUPRC) nhưng không có ý nghĩa thống kê ở α = 0,1. | lợi ích của FL so với MLP tự train lặp lại ở α = 100 và 1 (FedAvg 300 vòng: +0,230 và +0,201 AUPRC) nhưng không có ý nghĩa thống kê ở α = 0,1; so với XGBoost cục bộ thì chưa chứng minh được lợi thế ở mức α nào. | results/fl_vs_local.csv |
 
 ### 4. Method: Học liên kết (FL)
@@ -136,6 +140,44 @@ Bài mô tả chuẩn hóa bằng mean/std gộp từ các ngân hàng; mã (src
 |---|---|---|---|---|
 | 50 | Câu/cụm từ | Chuẩn hóa đặc trưng không cần gộp dữ liệu. | Tiền xử lý không dùng thống kê của dữ liệu. | src/data.py, hàm features (preprocessing: fixed) |
 | 50 | Câu/cụm từ | Trung bình và độ lệch chuẩn toàn cục được tính từ ba đại lượng thống kê mỗi ngân hàng gửi lên (số mẫu, tổng, tổng bình phương). Kết quả trùng với việc fit bộ […] | Mọi ngân hàng dùng cùng một phép biến đổi cố định theo từng dòng: Amount thành log1p(Amount)/10, Time thành (Time mod 86 400)/86 400 (vị trí trong ngày); 28 thành phần PCA V1–V28 giữ nguyên. Không có trung bình hay độ lệch chuẩn nào được tính từ dữ liệu, nên […] | src/data.py, hàm features (preprocessing: fixed) |
+
+### 3.1 Bài toán
+
+| # | Loại | Cũ | Mới | Nguồn |
+|---|---|---|---|---|
+| 34 | Câu/cụm từ | với mỗi lớp k, tỉ lệ p_k ~ | với mỗi lớp y, tỉ lệ p_y ~ | Tránh trùng với k là chi phí riêng tư ở mục 7.4 |
+
+### 3.2 Threat model
+
+| # | Loại | Cũ | Mới | Nguồn |
+|---|---|---|---|---|
+| 45 | Câu/cụm từ | trung bình của K bản cập nhật; với K = 5 | trung bình của N bản cập nhật; với N = 5 | Thống nhất ký hiệu với mục 3.1 |
+
+### 4. Method: Học liên kết (FL)
+
+Bài mô tả chuẩn hóa bằng mean/std gộp từ các ngân hàng; mã (src/data.py) dùng phép biến đổi cố định.
+
+| # | Loại | Cũ | Mới | Nguồn |
+|---|---|---|---|---|
+| 52 | Câu/cụm từ | trọng số 1/K thay cho | trọng số 1/N thay cho | Thống nhất ký hiệu với mục 3.1 |
+
+### 6.3 Chẩn đoán: độ lệch client và hiện tượng sụp ở dữ liệu pure
+
+Các điểm gain_global âm thay đổi theo mốc mới.
+
+| # | Loại | Cũ | Mới | Nguồn |
+|---|---|---|---|---|
+| 79 | Câu/cụm từ | (trọng số 1/K) | (trọng số 1/N) | Thống nhất ký hiệu với mục 3.1 |
+
+### 6.4 E3: FedAvg với DP-SGD mức mẫu
+
+Đổi mốc; ε = 8 ở α = 1 chỉ còn hòa; ô chưa hội tụ không gọi là “cận dưới”.
+
+| # | Loại | Cũ | Mới | Nguồn |
+|---|---|---|---|---|
+| 95 | Câu/cụm từ | Bài nên báo cáo bản v2 là chính và nói rõ đã có hai lần tinh chỉnh. | Bản v2 (300 vòng, C = 3) là bản chính của bài. DP đã được tinh chỉnh ba lần, lần thứ ba (v3) nêu ngay dưới đây. | – |
+| 95 | Đoạn thêm mới | – | Tinh chỉnh lại DP (v3, phân tích bổ sung). Sau khi thấy kết quả v2, chúng tôi thử một cấu hình DP khác theo quy tắc ghi trước: mọi ngân hàng dùng cùng tỉ lệ lấy mẫu q = 0,1, 100 vòng, C = 3, còn bộ tối ưu và tốc độ học chọn theo validation gộp trên hạt giống […] | results/ext3_dp_compare.csv |
+| 95 | Bảng thêm mới | – | Cấu hình DP v3 so với v2 và mô hình cục bộ (6 dòng) | results/ext3_dp_compare.csv |
 
 ### 6.1 E1: tập trung, cục bộ và FedAvg
 
@@ -258,6 +300,16 @@ Tương quan đổi theo mốc và phần lớn do cách tính.
 | 118 | Câu/cụm từ | Đóng góp và lợi ích nhận được ngược chiều. | Tương quan giữa đóng góp và lợi ích chưa nói lên động lực. | results/e5_gain_correlation.csv |
 | 118 | Câu/cụm từ | Tương quan hạng giữa Shapley và gain_global của E2 là −0,42 ở α = 1: ngân hàng đóng góp nhiều thường được lợi ít. Với 5 hạt giống chỉ nên mô tả. | Tương quan hạng giữa Shapley và gain_global của E2 là −0,74, −0,86 và −0,40 ở α = 100, 1 và 0,1, nhưng phần lớn do cách tính: trong một hạt giống mọi ngân hàng nhận cùng một mô hình FL, nên gain_global chỉ khác nhau ở AUPRC của MLP cục bộ, còn Shapley chủ yếu […] | results/e5_gain_correlation.csv |
 | 118 | Hình thêm mới | – | Hình 5. Trái: giá trị liên minh v(S) theo số ngân hàng, trung bình ± độ lệch chuẩn qua mọi liên minh và hạt giống. Phải: tỉ trọng Shapley so với tỉ trọng dữ liệu train của từng ngân hàng (thang log); đường ngang là chia đều, đường đứt là chia theo kích thước. | results/e5_coalitions.csv, results/e5_shapley.csv |
+| 115 | Câu/cụm từ | chiếm 88–90 % tổng Shapley | chiếm 87,5–90,4 % tổng Shapley | results/e5_decomposition.csv |
+| 120 | Câu/cụm từ | tức khoảng 60 %, 20 % và 6 % | tức khoảng 61 %, 20 % và 6 % | results/e5_appendix_montecarlo.csv |
+
+### 7.1 Thiết lập chung
+
+Định nghĩa mốc và nói rõ nó được chọn sau khi thấy lỗi.
+
+| # | Loại | Cũ | Mới | Nguồn |
+|---|---|---|---|---|
+| 100 | Ô bảng (E6 / cột 3) | U = gain_global(ε) − c(ε; k), không train | U = gain_global(ε) − c(ε; k). Quyết định tĩnh không train thêm; vòng lặp tham gia train lại các liên minh nhỏ hơn | docs/E6_LOOP_REPORT.md |
 
 ### 7.4 E6: động lực tham gia theo ε và chi phí riêng tư
 
@@ -300,6 +352,10 @@ Số cặp tham gia tính lại; bỏ đoạn về hiện vật của mốc cũ.
 | 137 | Câu/cụm từ | MLP local của ngân hàng | MLP cục bộ của ngân hàng | – |
 | 137 | Đoạn thêm mới | – | Độ nhạy theo mốc cục bộ. Khi không DP và không tính chi phí riêng tư, số cặp được lợi là 10–23 trên 25 tùy mốc. Với XGBoost cục bộ chỉ còn 10/25 (α = 1) và 15/25 (α = 0,1), và ở ε = 8 còn 5/25 và 7/25. Điểm không đổi qua cả sáu mốc: ở k ≤ 0,05 không cặp nào […] | results/e6_baseline_sensitivity.csv, results/e6_choice_pairs_*.csv |
 | 137 | Hình thêm mới | – | Hình 6. Tỉ lệ cặp (ngân hàng, hạt giống) có lợi ích ròng U > 0 ở từng mức ε cố định, theo k, dạng chi phí và α. Mốc: MLP cục bộ 100 epoch. | results/e6_participation.csv |
+| 137 | Đoạn thêm mới | – | Khi ngân hàng được phép rời đi. Các số trên hỏi mỗi ngân hàng một lần, với giả định cả năm cùng ở lại. Chúng tôi mô phỏng thêm một vòng lặp: ngân hàng có U ≤ 0 rời đi, liên minh còn lại train lại từ đầu, rồi hỏi tiếp cho đến khi không ai rời; còn ít hơn hai […] | results/e6_loop_summary.csv |
+| 137 | Bảng thêm mới | – | Vòng lặp tham gia: hỏi một lần → sau vòng lặp, trên 25, chi phí tuyến tính (9 dòng) | results/e6_loop_summary.csv |
+| 137 | Đoạn thêm mới | – | Vòng lặp khi có DP. Ở α = 0,1, liên minh tan rã ở cả 5 hạt giống với mọi ε hữu hạn, kể cả khi k = 0. Khi đó chi phí riêng tư bằng 0, nên nguyên nhân là DP làm giảm AUPRC chứ không phải dạng c(ε) được giả định. Ở α = 1 thì vẫn phụ thuộc vào chi phí: với k = 0 […] | results/e6_loop_summary.csv |
+| 137 | Hình thêm mới | – | Hình 13. Số ngân hàng còn lại (trên 25) khi hỏi một lần và sau vòng lặp tham gia. Mốc: MLP cục bộ 100 epoch. | results/e6_loop_summary.csv |
 
 ### 7.4.1 Tình huống free-rider
 
@@ -394,8 +450,8 @@ Giữ số E4; thêm mục 7.5.1 (canary, LiRA) vì tấn công mạnh hơn phá
 | 163 | Đoạn thêm mới | – | Đối chứng dương bằng canary. Ở mỗi ngân hàng, 200 giao dịch hợp lệ bị lật nhãn thành gian lận; một nửa đưa vào train, một nửa để ngoài. Khi không DP, cả ba mức tấn công đều phát hiện được rò rỉ. DP với ε = 8 và ε = 2 làm giảm AUC có ý nghĩa với người ngoài và […] | results/ext_canary_attacks_summary.csv |
 | 163 | Bảng thêm mới | – | AUC tấn công canary (5 hạt giống, CI t 95 %) (3 dòng) | results/ext_canary_attacks_summary.csv |
 | 163 | Đoạn thêm mới | – | LiRA trên giao dịch thật. LiRA [23] so điểm của một mẫu với điểm của chính mẫu đó trên các shadow model có và không có nó. Với mỗi trong 5 cách chia dữ liệu, chúng tôi train 32 mô hình không DP, mỗi mô hình trên một nửa dữ liệu, rồi lần lượt lấy từng mô hình […] | results/ext2_lira_summary.csv |
-| 163 | Bảng thêm mới | – | AUC của LiRA trên giao dịch thật (4 dòng) | results/ext2_lira_summary.csv |
-| 163 | Đoạn thêm mới | – | Như vậy, kết luận “không phát hiện được rò rỉ” ở trên là do tấn công loss yếu và cỡ mẫu nhỏ, không phải vì mô hình không rò rỉ. Giới hạn: mô hình mục tiêu chỉ train trên một nửa dữ liệu, và kẻ tấn công biết phân phối dữ liệu lẫn cấu hình train. | results/ext2_lira_summary.csv |
+| 163 | Bảng thêm mới | – | AUC của LiRA trên giao dịch thật, 5 cách chia (4 dòng) | results/ext3_dp_lira_summary.csv |
+| 163 | Đoạn thêm mới | – | Như vậy, kết luận “không phát hiện được rò rỉ” ở trên là do tấn công loss yếu và cỡ mẫu nhỏ, không phải vì mô hình không rò rỉ. Giới hạn: mô hình mục tiêu chỉ train trên một nửa dữ liệu, và kẻ tấn công biết phân phối dữ liệu lẫn cấu hình train. Mô hình không […] | results/ext2_lira_summary.csv |
 
 ### 7.6 Bộ dữ liệu thứ hai: Sparkov (kiểm tra tính khái quát của E1 và E3)
 
@@ -492,6 +548,14 @@ Viết lại cho khớp mục 6–7.
 |---|---|---|---|---|
 | 192 | Câu/cụm từ | kết luận định tính về lợi ích của FL so với tự train lặp lại ở α = 100 và 1, | lợi thế của FedAvg và FedProx so với XGBoost cục bộ trên ULB không lặp lại. Kết luận định tính về lợi ích của FL so với MLP tự train lặp lại ở α = 100 và 1, lợi thế của XGBoost liên kết so với FedAvg cũng lặp lại, | results/fl_vs_local.csv |
 
+### 8.2 Riêng tư và động lực tham gia
+
+Viết lại cho khớp mục 6–7.
+
+| # | Loại | Cũ | Mới | Nguồn |
+|---|---|---|---|---|
+| 186 | Câu/cụm từ | nhưng kết luận phụ thuộc vào dạng c(ε) do nhóm giả định. | nhưng kết luận về việc chọn DP phụ thuộc vào dạng c(ε) do nhóm giả định. Khi ngân hàng được phép rời đi (mục 7.4), liên minh tan rã từ k = 0,1 dù không có DP. Với cấu hình DP v2 ở α = 0,1, liên minh tan rã ở mọi ε hữu hạn ngay cả khi k = 0, nên kết luận này […] | results/e6_loop_summary.csv |
+
 ### 8.3 Chất lượng và công bằng của phần thưởng
 
 Viết lại cho khớp mục 6–7.
@@ -526,16 +590,16 @@ Viết lại cả mục: xếp thành 5 nhóm và một mục hướng khắc ph
 | 193 | Tiêu đề thêm mới | – | 9.4 Riêng tư và threat model | – |
 | 193 | Đoạn thêm mới | – | Phạm vi của bảo đảm DP. Bảo đảm ở mức giao dịch, chưa phải mức khách hàng: người có nhiều giao dịch được bảo vệ yếu hơn giá trị ε công bố. Việc chọn siêu tham số và ngưỡng phân loại dùng dữ liệu riêng tư và nằm ngoài ngân sách ε. Kế toán RDP là cận trên (PRV […] | LIMITATIONS.md |
 | 193 | Đoạn thêm mới | – | Chi phí DP phụ thuộc ngân sách huấn luyện. Nhiều ô vẫn đang tăng ở vòng 300, nhất là ε ≤ 2 và α = 0,1, nên số của chúng là mức đo trong ngân sách 300 vòng, chưa phải mức tiệm cận. DP chưa được cài cho FedProx, nên bài chưa biết FedProx có giảm được chi phí […] | docs/E3_REPORT.md |
-| 193 | Đoạn thêm mới | – | Phạm vi của các phép tấn công. E4 chỉ dùng tấn công loss trên mô hình cuối. LiRA và canary (mục 7.5.1) mạnh hơn nhưng chỉ chạy ở ULB, α = 1. Với LiRA, mô hình mục tiêu train trên một nửa dữ liệu, kẻ tấn công biết phân phối và cấu hình train, và phần có DP chỉ […] | results/ext2_lira_summary.csv, results/ext_canary_attacks_summary.csv |
+| 193 | Đoạn thêm mới | – | Phạm vi của các phép tấn công. E4 chỉ dùng tấn công loss trên mô hình cuối. LiRA và canary (mục 7.5.1) mạnh hơn nhưng chỉ chạy ở ULB, α = 1. Với LiRA, mô hình mục tiêu train trên một nửa dữ liệu, và kẻ tấn công biết phân phối và cấu hình train. Tác dụng của […] | results/ext2_lira_summary.csv, results/ext_canary_attacks_summary.csv |
 | 193 | Đoạn thêm mới | – | Ít mẫu gian lận để tấn công. Chỉ có khoảng 57 mẫu gian lận mỗi bên (3–45 mỗi ngân hàng), nên riêng E4 không kết luận được về nhóm này. LiRA dùng toàn bộ mẫu train của 32 mô hình nên cho thấy nhóm gian lận bị lộ nhiều hơn, nhưng vẫn không tính được TPR ở FPR […] | docs/E4_REPORT.md |
 | 193 | Đoạn thêm mới | – | Đối thủ chưa xét. Bài chưa xét tấn công đầu độc, ngân hàng độc hại hay thông đồng (mục 3.2). | LIMITATIONS.md |
 | 193 | Tiêu đề thêm mới | – | 9.5 Đóng góp và động lực tham gia | – |
 | 193 | Đoạn thêm mới | – | Shapley chủ yếu đo khả năng tự train. AUPRC không cộng được: tổng v({i}) qua 5 ngân hàng là 3,35–3,64, hơn 4 lần v(N), nên lõi của trò chơi rỗng. Phần thưởng của ba quy tắc chỉ nên đọc là tỉ trọng tương đối, không phải khoản bù. | docs/E5_E6_REPORT.md |
-| 193 | Đoạn thêm mới | – | E5 và E6 chưa nối với nhau. Shapley chưa tính với DP, nên chuyển khoản theo Shapley trong E6 vẫn dùng số giả. Hai thí nghiệm cũng khác cấu hình: E5 dùng FedAvg 100 vòng của E1, còn E6 dùng E3 v2 (300 vòng). Mốc tự train khác nhau: v({i}) của E5 là FedAvg một […] | results/e5_gain_correlation.csv |
+| 193 | Đoạn thêm mới | – | E5 và E6 chưa nối với nhau. Shapley chưa tính với DP, và E6 chưa có chuyển khoản theo Shapley. Hai thí nghiệm cũng khác cấu hình: E5 dùng FedAvg 100 vòng của E1, còn E6 dùng E3 v2 (300 vòng). Mốc tự train khác nhau: v({i}) của E5 là FedAvg một ngân hàng, còn […] | results/e5_gain_correlation.csv |
 | 193 | Đoạn thêm mới | – | Mô hình động lực là giả định. Hàm chi phí c(ε; k) và mốc chuẩn hóa ε = 16 là lựa chọn của nhóm, không đo từ dữ liệu, và kết luận về việc ngân hàng chọn DP phụ thuộc trực tiếp vào đó. Kết quả còn phụ thuộc mốc tự train: khi không DP và không tính chi phí, số […] | results/e6_baseline_sensitivity.csv |
 | 193 | Đoạn thêm mới | – | Free-rider chỉ theo nghĩa lỏng. Nhóm free-rider và under_rewarded được chia theo lợi ích và đóng góp leave-one-out so với trung vị, nên việc nhóm under_rewarded có lợi ích thấp là hệ quả của định nghĩa, không phải phát hiện độc lập. Mỗi nhóm chỉ có 5–6 cặp […] | results/e6_free_rider_groups.csv |
 | 193 | Tiêu đề thêm mới | – | 9.6 Hướng khắc phục | – |
-| 193 | Đoạn thêm mới | – | Theo thứ tự ưu tiên, các bước tiếp theo là: (1) đưa DP vào XGBoost liên kết, vì đây là cách học không DP tốt nhất; (2) chạy LiRA có DP trên nhiều cách chia để kiểm định tác dụng của DP trên giao dịch thật; (3) tinh chỉnh DP riêng cho Sparkov và chạy E5 trên […] | – |
+| 193 | Đoạn thêm mới | – | Theo thứ tự ưu tiên, các bước tiếp theo là: (1) đưa DP vào XGBoost liên kết, vì đây là cách học không DP tốt nhất; (2) thêm tổng hợp an toàn (secure aggregation) để máy chủ không thấy từng bản cập nhật, vì ε = 8 chưa cho thấy tác dụng trước máy chủ; (3) chạy […] | – |
 | 194 | Đoạn xóa | Số hạt giống ít. 5 hạt giống, khoảng tin cậy rộng (±0,09 ở α = 1, ±0,15–0,25 ở α = 0,1), không đủ phân biệt mức chênh 0,03–0,05. Các cặp (ngân hàng, hạt giống) […] | – | – |
 | 195 | Đoạn xóa | Test nhỏ và cố định. Test toàn cục chỉ có 95 ca gian lận và cố định cho mọi hạt giống. | – | – |
 | 196 | Đoạn xóa | Hai bộ dữ liệu, ngân hàng mô phỏng. ULB là dữ liệu thật đã qua PCA, Sparkov là dữ liệu mô phỏng (999 thẻ). Ngân hàng ở cả hai đều được tạo bằng chia Dirichlet, […] | – | – |

@@ -21,9 +21,10 @@ from paper_style import COL1, COL2, pdf_width  # noqa: E402
 
 RES, PAPER = ROOT / "results", ROOT / "paper"
 TEX = {f"{d}/{p.stem}": p.read_text(encoding="utf-8") for d in ("sections", "floats") for p in sorted((PAPER / d).glob("*.tex"))}
-# Nhãn có sẵn trong khung của nhóm (pets2027-khung.zip) và khoá trong references.bib của khung.
+# Nhãn có sẵn trong khung của nhóm (pets2027-khung.zip) và khoá trong references.bib của khung;
+# carlini2022 và bahnsen2013 nằm ở paper/references-bo-sung.bib.
 SKELETON_LABELS = {"sec:e1e2", "sec:e3", "sec:e4", "sec:sparkov", "sec:setup", "app:extra"}
-BIB_KEYS = {"mcmahan2017", "jia2019", "liu2022", "ghorbani2019", "zeng2021", "yuan2024"}
+BIB_KEYS = {"carlini2022", "bahnsen2013", "mcmahan2017", "jia2019", "liu2022", "ghorbani2019", "zeng2021", "yuan2024"}
 num, pct, big = et.num, et.pct, et.big
 A1, A01, A100 = r"$\alpha=1$", r"$\alpha=0,1$", r"$\alpha=100$"
 
@@ -184,7 +185,80 @@ def appendix_claims():
     yield f"ở $\\eps=4$, DP giảm chi phí xuống còn ${c['linear']}k$, so với ${c['log']}k$ (log) và ${c['saturating']}k$ (bão hòa)"
 
 
-@pytest.mark.parametrize("name, claims", [("06e-e5", e5_claims), ("06f-e6", e6_claims), ("06f-e6", loop_claims), ("06f-e6", loop_dp_claims), ("06g-free-rider", free_rider_claims),
+def ext_claims():
+    """Mục "Kiểm chứng bổ sung". Mỗi câu "có ý nghĩa" / "chưa có ý nghĩa" có một assert đi kèm."""
+    d, one = et.ext("ext_fl_vs_local"), et.one
+    f = lambda c, a, s="all10": one(d, seeds=s, fl="fedavg", comparator=c, alpha=a)
+    m, x = ([f(c, a) for a in et.ALPHAS] for c in ("mlp_ep100", "xgboost"))
+    trio = lambda rs: f"{num(rs[0]['diff'], sign=True)}, {num(rs[1]['diff'], sign=True)} và {num(rs[2]['diff'], sign=True)}"
+    assert all(r.p_holm < .05 for r in m) and x[0].p_holm < .05 < x[1].p_holm and x[2].p_holm < .05
+    assert all(f("xgboost", a, "new5").p_holm > .05 and f("xgboost", a, "new5")["diff"] > 0 for a in et.ALPHAS)
+    sp = pd.read_csv(RES / "fl_vs_local.csv").query("dataset == 'sparkov' and fl == 'fedavg_300' and comparator == 'xgboost'")
+    assert len(sp) == 3 and (sp.p_holm > .05).all()                   # "không lặp lại trên Sparkov"
+    yield f"FedAvg hơn MLP tự train {trio(m)} AUPRC"
+    yield f"mức chênh là {trio(x)}, có ý nghĩa"
+
+    j = et.ext("ext3_dp_lira_summary")
+    a, s, h = (one(j, group=g, attack=k) for g, k in (("fraud", "lira"), ("fraud", "server_lira"), ("legit", "lira")))
+    assert a.diff_p_holm < .05 < s.diff_p_holm and a["diff"] < 0
+    yield f"AUC là {num(a.auc_off)} trên giao dịch gian lận và {num(h.auc_off)} trên giao dịch hợp lệ"
+    yield f"giảm còn {num(a.auc_dp)} ($p={num(a.diff_p_holm)[1:]})"
+    yield f"AUC là {num(s.auc_off)} khi không DP và {num(s.auc_dp)} ở $\\eps=8$ (CI 95\\,\\% của hiệu: {et.ci(s.diff_ci_low, s.diff_ci_high)})"
+
+    v = et.ext("ext3_dp_compare")
+    assert (v[v.comparator != "xgboost"].p_holm > .05).all()
+    w = v[(v.comparator == "xgboost") & np.isclose(v.alpha, 1)]
+    assert len(w) == 3 and (w.p_holm < .05).all() and (w["diff"] < 0).all()
+    low3, low2 = v3_low()
+    yield f"qua hạt giống 0--4 là {num(low3)}, so với {num(low2)} của cấu hình chính"
+
+    g = et.ext("ext2_fedxgb_compare").query("fl == 'fedxgb' and comparator == 'fedavg'")
+    assert len(g) == 6 and (g.p_holm < .05).all()
+    yield f"từ {num(g['diff'].min(), sign=True)} đến {num(g['diff'].max(), sign=True)} AUPRC"
+
+    c = et.ext("cost_compare").query("alert_cost == 2.5 and fl_policy == 'own_val' and fl == 'fedavg'")
+    u, k = c[c.dataset == "ulb"], c[(c.dataset == "sparkov") & (c.comparator == "xgb_local")].set_index("alpha")
+    assert len(u) == 6 and (u.p_holm > .05).all()
+    assert (k.p_holm < .05).to_dict() == {100.0: True, 1.0: False, 0.1: True} and (k["diff"] < 0).all()
+
+
+def v3_low():
+    """AUPRC test thấp nhất ở alpha = 0,1 qua hạt giống 0-4 và eps 8, 4, 2: (v3, v2)."""
+    n, o = et.ext("ext3_dp_runs"), et.ext("e3_v2_runs")
+    n = n[np.isclose(n.alpha, .1) & (n.seed < 5)].test_last
+    o = o[(o.dp == True) & np.isclose(o.alpha, .1) & o.target_epsilon.isin([8, 4, 2])].auprc  # noqa: E712
+    assert len(n) == len(o) == 15
+    return n.min(), o.min()
+
+
+def ext_appendix_claims():
+    mu = et.ext("ext_mu_tune").groupby("mu").final_val_auprc.mean()
+    yield f"vẫn là {num(mu.idxmax(), 2)}."
+    c = et.ext("ext_canary_attacks_summary", dtype={"mode": str})
+    p = {et.one(c, attack="server", mode=m).diff_p_holm.round(3) for m in ("8", "2")}
+    assert len(p) == 1 and min(p) > .05
+    yield f"chưa có ý nghĩa ($p={num(p.pop())[1:]})"
+    t = et.ext("ext3_dp_tune").groupby(["optimizer", "lr"]).val_last.mean()
+    assert t.idxmax() == ("sgd", 1.0)
+    v2 = pd.read_csv(RES / "e3_v2_tuning.csv").query("kind == 'tune' and selected")
+    assert sorted(v2.seed) == [97, 98, 99]
+    yield f"đạt {num(t.max())}, so với {num(v2.final_val_auprc.mean())} của cấu hình chính"
+    r = et.ext("ext3_dp_runs")
+    assert len(r) == 60 and (r.test_last > 2 * r.base_rate_test).all()
+    low = r.loc[r.test_last.idxmin()]
+    assert (low.alpha, low.target_epsilon) == (0.1, 2)
+    yield f"một lần ở {A01}, $\\eps=2$ chỉ đạt {num(low.test_last)}"
+
+
+def loop_baseline_claims():
+    s = pd.read_csv(RES / "e6_loop_summary.csv").query("part == 'nodp' and order == 'simultaneous' and theta == 0")
+    s = s[np.isclose(s.k, .1) & ~s.baseline.isin(["ep100", "earlystop"])]
+    assert s.baseline.nunique() == 4
+    yield f"tại $k=0,1$ còn tối đa {int(s.n_final.max())}/25 ngân hàng"
+
+
+@pytest.mark.parametrize("name, claims", [("06i-bo-sung", ext_claims), ("11b-phu-luc-bo-sung", ext_appendix_claims), ("06f-e6", loop_baseline_claims),
+                                          ("06e-e5", e5_claims), ("06f-e6", e6_claims), ("06f-e6", loop_claims), ("06f-e6", loop_dp_claims), ("06g-free-rider", free_rider_claims),
                                           ("11a-phu-luc-e5-e6", appendix_claims)])
 def test_numbers(name, claims):
     text = " ".join(TEX[f"sections/{name}"].split())

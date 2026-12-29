@@ -1,0 +1,60 @@
+% Phụ lục của Mục "Kiểm chứng bổ sung": gọi từ sections/11-phu-luc.tex bằng \input{sections/11b-phu-luc-bo-sung}.
+\subsection{Kiểm chứng bổ sung: thiết lập và số liệu}\label{app:ext}
+
+\paragraph{Mười hạt giống.} Cùng giao thức với E1 và E2, thêm hạt giống 5--9. $\mu$ của FedProx được chọn lại trên hạt giống 97--99, vốn không dùng để đánh giá, và vẫn là $0,01$. Test toàn cục vẫn chỉ có 95 ca gian lận; thêm hạt giống không khắc phục được giới hạn này.
+
+\begin{table*}[t]
+  \caption{Hiệu AUPRC giữa học liên kết không DP và các mốc trên ULB, ghép cặp theo hạt giống.}
+  \label{tab:ext_ten_seeds}
+  \centering\small
+  \input{tables/ext_ten_seeds}
+  \par\smallskip\footnotesize\raggedright
+  CI 95\,\% theo phân phối $t$; Holm qua ba mức $\alpha$ trong mỗi so sánh, không qua các so sánh.
+\end{table*}
+
+\paragraph{Canary.} Ở mỗi ngân hàng, 200 giao dịch hợp lệ bị lật nhãn thành gian lận; một nửa đưa vào train, một nửa để ngoài ($\alpha=1$, cấu hình của E3, 5 hạt giống). Người ngoài chỉ thấy mô hình cuối, ngân hàng tham gia thấy mô hình toàn cục ở mọi vòng, còn máy chủ thấy từng bản cập nhật. Canary là mẫu khó cố ý tạo ra, nên phép thử cho biết tấn công và DP có hoạt động hay không, không đo mức rò rỉ của giao dịch thật. Với máy chủ, tức kiểm định chính đã đăng ký cho ba mức tấn công, mức giảm nhờ DP chưa có ý nghĩa ($p=0,052$).
+
+\begin{table}[t]
+  \caption{AUC của tấn công canary. $p$ so với không DP, Holm qua ba mức riêng tư.}
+  \label{tab:ext_canary}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/ext_canary}
+\end{table}
+
+\paragraph{LiRA} Với mỗi trong 5 cách chia dữ liệu, chúng tôi huấn luyện 32 mô hình, mỗi mô hình trên một nửa dữ liệu, rồi lần lượt lấy từng mô hình làm mục tiêu. Đơn vị thống kê là cách chia. Mô hình không DP dùng cấu hình của E3 (300 vòng), còn mô hình $\eps=8$ dùng cấu hình v3 (100 vòng, SGD), nên hiệu giữa hai bên không tách được tác dụng của nhiễu với tác dụng của cách huấn luyện.
+
+\begin{table*}[t]
+  \caption{AUC của LiRA và tấn công ngưỡng loss trên giao dịch thật (ULB, $\alpha=1$, 5 cách chia).}
+  \label{tab:ext_lira}
+  \centering\small
+  \input{tables/ext_lira}
+  \par\smallskip\footnotesize\raggedright
+  $p$ (Holm) chỉ tính cho hai kiểm định chính; các dòng khác là phân tích phụ, chưa hiệu chỉnh.
+\end{table*}
+
+\paragraph{Cấu hình DP v3} Mọi ngân hàng dùng cùng tỉ lệ lấy mẫu $0,1$; 100 vòng, $C=3$, $\delta=10^{-6}$. Bộ tối ưu và tốc độ học được chọn trên validation gộp ($\alpha=1$, $\eps=2$, hạt giống 97--99): SGD với tốc độ học 1 đạt $0,795$, so với $0,754$ của cấu hình chính (v2). Không lần nào trong 60 lần chạy bị sụp, nhưng một lần ở $\alpha=0,1$, $\eps=2$ chỉ đạt $0,236$. E4, E6, canary và phần chi phí vẫn dùng v2. Vòng lặp tham gia chưa được chạy lại với v3, nên kết luận ở $\alpha=0,1$ khi có DP chỉ gắn với v2.
+
+\begin{table*}[t]
+  \caption{AUPRC của cấu hình DP v3 so với cấu hình chính v2 và với mô hình tự train (ULB). Holm qua 6 ô trong mỗi so sánh.}
+  \label{tab:ext_dp_v3}
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{tables/ext_dp_v3}
+\end{table*}
+
+\paragraph{XGBoost liên kết.} Ở mỗi vòng, mỗi ngân hàng dựng một cây, và điểm số chung cộng trung bình các cây theo số mẫu. Siêu tham số lấy nguyên từ XGBoost của E1.
+
+\begin{table*}[t]
+  \caption{XGBoost liên kết (không DP) so với XGBoost tự train và FedAvg.}
+  \label{tab:ext_fedxgb}
+  \centering\small
+  \input{tables/ext_fedxgb}
+\end{table*}
+
+\paragraph{Chi phí nghiệp vụ.} Tỉ lệ tiết kiệm bằng một trừ tổng tiền gian lận bỏ sót và chi phí cảnh báo, chia cho tổng tiền gian lận. Mỗi ngân hàng chọn ngưỡng trên validation của mình. Mức $2,50$ lấy từ tài liệu, không phải số đo của ngân hàng trong bài.
+
+\begin{table*}[t]
+  \caption{Hiệu tỉ lệ tiết kiệm chi phí giữa FedAvg không DP và mô hình tự train.}
+  \label{tab:ext_cost}
+  \centering\small
+  \input{tables/ext_cost}
+\end{table*}

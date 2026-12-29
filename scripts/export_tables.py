@@ -395,6 +395,110 @@ def sparkov_dp():
     return dp_table("e3_sparkov")
 
 
+# ---------------------------------------------------------------- thí nghiệm bổ sung (docs/EXT_REPORT.md)
+def one(d, **k):
+    """Đúng một dòng của d khớp mọi điều kiện."""
+    for c, v in k.items():
+        d = d[np.isclose(d[c], v) if isinstance(v, float) else d[c] == v]
+    if len(d) != 1:
+        raise ValueError(f"{k}: {len(d)} dòng")
+    return d.iloc[0]
+
+
+def ext(name, **kw):
+    return pd.read_csv(RES / f"{name}.csv", **kw)
+
+
+def diff_ci(r, d="diff", lo="ci_low", hi="ci_high"):
+    return [num(r[d], sign=True), ci(r[lo], r[hi])]
+
+
+@table
+def ext_ten_seeds():
+    """Không DP, ULB: phân tích chính 10 hạt giống và phân tích lặp lại chỉ trên hạt giống mới 5-9."""
+    d, body = ext("ext_fl_vs_local"), []
+    for i, (fl, name, comps) in enumerate([("fedavg", "FedAvg", [("mlp_ep100", "MLP"), ("xgboost", "XGBoost")]),
+                                           ("fedprox", r"FedProx ($\mu=0,01$)", [("mlp_ep100", "MLP"), ("xgboost", "XGBoost"), ("fedavg", "FedAvg")])]):
+        body += ([r"\midrule"] if i else []) + [group(name, 8)]
+        for c, lab in comps:
+            for j, a in enumerate(ALPHAS):
+                r, n = (one(d, seeds=s, fl=fl, comparator=c, alpha=a) for s in ("all10", "new5"))
+                body.append(["" if j else lab, short(a), *diff_ci(r), pval(r.p_holm), f"{int(r.seeds_won)}/10", num(n["diff"], sign=True), pval(n.p_holm)])
+    head = [r" & & \multicolumn{4}{c}{10 hạt giống (0--9)} & \multicolumn{2}{c}{Chỉ hạt giống mới (5--9)} \\", r"\cmidrule(lr){3-6}\cmidrule(lr){7-8}",
+            ["Mốc", r"$\alpha$", "Hiệu AUPRC", r"CI 95\,\%", "$p$ (Holm)", "Hạt giống thắng", "Hiệu AUPRC", "$p$ (Holm)"]]
+    return dict(align="lccccccc", header=head, body=body, source="results/ext_fl_vs_local.csv")
+
+
+@table
+def ext_dp_v3():
+    """Cấu hình DP tinh chỉnh lại (v3) so với cấu hình chính của E3 (v2) và mô hình tự train."""
+    d, body = ext("ext3_dp_compare"), []
+    for i, a in enumerate(DP_ALPHAS):
+        body += ([r"\midrule"] if i else []) + [group(alpha(a), 10)]
+        for e in (8, 4, 2):
+            o, m, x = (one(d, comparator=c, seeds=s, alpha=a, epsilon=e) for c, s in (("v2", "0-4"), ("mlp_ep100", "0-9"), ("xgboost", "0-9")))
+            body.append([mode_name(str(e)), num(o.comp_mean), num(o.v3_mean), pval(o.p_holm), *diff_ci(m), pval(m.p_holm), *diff_ci(x), pval(x.p_holm)])
+    head = [r" & \multicolumn{3}{c}{So với v2 (5 hạt giống)} & \multicolumn{3}{c}{Trừ MLP tự train (10 hạt giống)} & \multicolumn{3}{c}{Trừ XGBoost tự train (10 hạt giống)} \\",
+            r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}",
+            ["", "v2", "v3", "$p$ (Holm)"] + ["Hiệu", r"CI 95\,\%", "$p$ (Holm)"] * 2]
+    return dict(align="lccccccccc", header=head, body=body, source="results/ext3_dp_compare.csv")
+
+
+ATTACKERS = [("final", "Người ngoài"), ("participant", "Ngân hàng tham gia"), ("server", "Máy chủ")]
+
+
+@table
+def ext_canary():
+    d, body = ext("ext_canary_attacks_summary", dtype={"mode": str}), []
+    for a, lab in ATTACKERS:
+        r = {m: one(d, attack=a, mode=m) for m in ("off", "clip_only", "8", "2")}
+        body.append([lab] + [num(x.auc_mean) for x in r.values()] + [pval(r["8"].diff_p_holm), pval(r["2"].diff_p_holm)])
+    head = [r" & \multicolumn{4}{c}{AUC} & \multicolumn{2}{c}{$p$ (Holm)} \\", r"\cmidrule(lr){2-5}\cmidrule(lr){6-7}",
+            ["Kẻ tấn công", "không DP", "chỉ cắt", mode_name("8"), mode_name("2"), mode_name("8"), mode_name("2")]]
+    return dict(align="lcccccc", header=head, body=body, source="results/ext_canary_attacks_summary.csv")
+
+
+@table
+def ext_lira():
+    """LiRA trên giao dịch thật; p Holm chỉ có ở hai kiểm định chính (gian lận: LiRA và máy chủ + LiRA)."""
+    d, body = ext("ext3_dp_lira_summary"), []
+    for i, (g, lab) in enumerate([("fraud", "Giao dịch gian lận"), ("legit", "Giao dịch hợp lệ")]):
+        body += ([r"\midrule"] if i else []) + [group(lab, 7)]
+        for a, name in [("loss", "Loss, mô hình cuối"), ("lira", "LiRA, mô hình cuối"), ("participant_lira", "Ngân hàng tham gia + LiRA"), ("server_lira", "Máy chủ + LiRA")]:
+            r = one(d, group=g, attack=a)
+            body.append([name, num(r.auc_off), num(r.auc_dp), *diff_ci(r, lo="diff_ci_low", hi="diff_ci_high"), pval(r.diff_p), "--" if pd.isna(r.diff_p_holm) else pval(r.diff_p_holm)])
+    return dict(align="lcccccc", header=[["Tấn công", "không DP", mode_name("8"), "Hiệu AUC", r"CI 95\,\%", "$p$", "$p$ (Holm)"]], body=body,
+                source="results/ext3_dp_lira_summary.csv")
+
+
+@table
+def ext_fedxgb():
+    d, body = ext("ext2_fedxgb_compare"), []
+    for i, (ds, lab) in enumerate([("ulb", "ULB, 10 hạt giống"), ("sparkov", "Sparkov, 5 hạt giống")]):
+        body += ([r"\midrule"] if i else []) + [group(lab, 8)]
+        for a in ALPHAS:
+            x, f = (one(d, dataset=ds, fl="fedxgb", comparator=c, alpha=a) for c in ("xgb_local", "fedavg"))
+            body.append([alpha(a), mean_std(x.a_mean, x.a_std), *diff_ci(x), pval(x.p_holm), *diff_ci(f), pval(f.p_holm)])
+    head = [r" & & \multicolumn{3}{c}{Trừ XGBoost tự train} & \multicolumn{3}{c}{Trừ FedAvg} \\", r"\cmidrule(lr){3-5}\cmidrule(lr){6-8}",
+            ["", "AUPRC"] + ["Hiệu", r"CI 95\,\%", "$p$ (Holm)"] * 2]
+    return dict(align="lccccccc", header=head, body=body, source="results/ext2_fedxgb_compare.csv")
+
+
+@table
+def ext_cost():
+    """Tỉ lệ tiết kiệm chi phí, kiểm định chính: 2,50 mỗi cảnh báo, ngưỡng chọn trên validation của từng ngân hàng."""
+    d, body = ext("cost_compare"), []
+    d = d[(d.alert_cost == 2.5) & (d.fl_policy == "own_val")]
+    for i, (ds, lab) in enumerate([("ulb", "ULB, 10 hạt giống"), ("sparkov", "Sparkov, 5 hạt giống")]):
+        body += ([r"\midrule"] if i else []) + [group(lab, 7)]
+        for a in ALPHAS:
+            x = [one(d, dataset=ds, fl="fedavg", comparator=c, alpha=a) for c in ("mlp_local", "xgb_local")]
+            body.append([alpha(a)] + [c for r in x for c in (*diff_ci(r), pval(r.p_holm))])
+    head = [r" & \multicolumn{3}{c}{Trừ MLP tự train} & \multicolumn{3}{c}{Trừ XGBoost tự train} \\", r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}",
+            [""] + ["Hiệu", r"CI 95\,\%", "$p$ (Holm)"] * 2]
+    return dict(align="lcccccc", header=head, body=body, source="results/cost_compare.csv")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     names = sys.argv[1:] or list(TABLES)

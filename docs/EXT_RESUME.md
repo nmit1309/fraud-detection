@@ -7,8 +7,9 @@ Nhánh `feat/limitations-ext`. Quy tắc đã chốt, KHÔNG sửa: `docs/EXT_PR
 | Các phần A–H | Đủ, gồm canary 20/20 và LiRA có DP 32/32 |
 | Phần I, J (cải thiện DP) | Đủ: tinh chỉnh 18/18, đánh giá 60/60, LiRA 160/160 |
 | Báo cáo | `docs/EXT_REPORT.md`, sinh bằng `python scripts/make_ext_report.py` |
-| Test | 88/88 đạt ngày 29/12 |
+| Test | Toàn bộ `python -m pytest -q` đạt ngày 29/12, sau khi merge phần của Hùng |
 | Bản thảo | Đã sửa bằng Track Changes, nhật ký ở `docs/MANUSCRIPT_CHANGES.md` |
+| Bản LaTeX (`paper/`) | Đã thêm `06i-bo-sung`, `11b-phu-luc-bo-sung`, 6 bảng `ext_*`; chưa biên dịch |
 | `LIMITATIONS.md`, `docs/E4_REPORT.md` | Đã cập nhật |
 
 ## Còn lại (cần nhóm quyết định)
@@ -22,6 +23,7 @@ Trong `checkpoints/session_backup_2026-12-28/` (không commit; cần Python có 
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
 python patch_edits3.py
-python edits3.py ../../results figures goc.docx d3.docx
-python make_changes.py d3.docx.log.json ../../docs/MANUSCRIPT_CHANGES.md
+python patch_edits4.py
+python edits4.py ../../results figures goc.docx d4.docx
+python make_changes.py d4.docx.log.json ../../docs/MANUSCRIPT_CHANGES.md
 ```

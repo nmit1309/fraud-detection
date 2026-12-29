@@ -13,7 +13,8 @@ python -m pytest -q tests/test_paper_export.py tests/test_paper_text.py
 
 | Thư mục | Là gì |
 |---|---|
-| `sections/` | Chữ của phần E5–E6, kèm hình và bảng của nó |
+| `sections/` | Chữ của phần E5–E6 và mục "Kiểm chứng bổ sung", kèm hình và bảng của chúng |
+| `references-bo-sung.bib` | Hai tài liệu mới (`carlini2022`, `bahnsen2013`); chép vào `references.bib` của khung. Nếu khung đã có thì đổi khoá cho khớp |
 | `floats/` | Khối hình và bảng (chú thích, nhãn, mô tả) cho các mục khác; chữ của các mục đó do Chóc viết |
 | `tables/` | Mỗi file một `tabular`, không có khung và chú thích |
 | `figures/` | `.pdf` để đưa vào bài, `.png` để xem nhanh. Rộng đúng một cột (3,337 inch) hoặc hai cột (7,006 inch) |
@@ -21,7 +22,7 @@ python -m pytest -q tests/test_paper_export.py tests/test_paper_text.py
 ## Ghép vào khung
 
 1. Chép `sections/`, `floats/`, `tables/`, `figures/*.pdf` vào khung. `05b-dong-luc.tex`, `06e-e5.tex`, `06f-e6.tex`, `06g-free-rider.tex` thay file trống cùng tên.
-2. Cuối `sections/11-phu-luc.tex`, thêm `\input{floats/11-phu-luc}` và `\input{sections/11a-phu-luc-e5-e6}`.
+2. Cuối `sections/11-phu-luc.tex`, thêm `\input{floats/11-phu-luc}`, `\input{sections/11a-phu-luc-e5-e6}` và `\input{sections/11b-phu-luc-bo-sung}`. Thêm `\input{sections/06i-bo-sung}` sau mục Sparkov (`06h`).
 3. Ở mỗi mục dưới đây, thêm một dòng ngay sau tiêu đề mục:
 
 | File của khung | Thêm dòng | Trong bản Word |
@@ -55,4 +56,7 @@ Cần có trong khung: lệnh `\eps` (`lenh.tex`), gói `icomma` (`tiengviet.tex
 | `e6_participation`, `e6_baseline` | `e6_participation` | Số cặp muốn tham gia | `e6_best_choice`, `e6_baseline_sensitivity`; hình: `e6_participation` |
 | `e6_loop` | `e6_loop` | Vòng lặp tham gia | `e6_loop_summary` |
 | `e6_free_rider` | `e6_free_rider` | Ba nhóm ngân hàng | `e6_free_rider_groups`, `e6_free_rider` |
+| `ext_ten_seeds`, `ext_canary`, `ext_lira`, `ext_dp_v3`, `ext_fedxgb`, `ext_cost` | | Kiểm chứng bổ sung: 10 hạt giống, tấn công mạnh hơn, DP v3, XGBoost liên kết, chi phí | `ext_fl_vs_local`, `ext_canary_attacks_summary`, `ext3_dp_lira_summary`, `ext3_dp_compare`, `ext2_fedxgb_compare`, `cost_compare` |
 | `sparkov_auprc`, `sparkov_gain`, `sparkov_dp` | `sparkov_eps_auprc`, `sparkov_clip` | Bộ dữ liệu thứ hai | `e1_sparkov_*`, `fl_vs_local`, `e3_sparkov_summary`, `e3_sparkov_vs_local`, `e3_sparkov_vs_local_xgb_local`; hình: `*_collapse`, `*_history`, `dataset2_eps_auprc` |
+
+**Kiểm chứng bổ sung (29/12).** Mục `06i` thêm khoảng nửa đến một trang vào thân bài, nên phải đo lại giới hạn 12 trang sau khi ghép. Nếu quá dài, chuyển hai đoạn cuối (XGBoost liên kết, chi phí) xuống phụ lục và giữ một câu ở thân bài. Các câu ở tóm tắt, mục 6.1–6.2 và mục E4 còn nói "5 hạt giống", "chưa hơn XGBoost tự train" hoặc "không phát hiện được rò rỉ" phải nhắc tới Mục `sec:ext`. Phần này chưa được biên dịch thử, vì máy viết không có LaTeX.
