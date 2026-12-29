@@ -90,6 +90,17 @@ def repro_check(val, cells, out, jobs):
     pd.DataFrame(rows).to_csv(out / "e6_loop_v3_repro_check.csv", index=False)
 
 
+def add_kept(ex):
+    """Thêm rows_kept, fraud_kept: liên minh sau khi có người rời còn giữ bao nhiêu phần số dòng và số ca gian lận (tập train)."""
+    runs, bank = (pd.concat([pd.read_csv(RES / f"e1_local_ep100{x}_{t}.csv") for x in ("", "_ext")]) for t in ("runs", "per_bank"))
+    d = runs[runs.variant == "min20"].merge(bank[["run_id", "n_train"]], on="run_id", validate="one_to_one")
+    for col, name in (("n_train", "rows_kept"), ("n_fraud_train", "fraud_kept")):
+        size = {(a, s, str(b)): n for a, s, b, n in zip(d.alpha, d.seed, d.bank, d[col])}
+        total = lambda a, s, S: sum(size[a, s, b] for b in S.split("|"))
+        ex[name] = [total(a, s, new) / total(a, s, old) for a, s, old, new in zip(ex.alpha, ex.seed, ex["from"], ex["to"])]
+    return ex
+
+
 def summarize(d):
     """L.summarize cho từng nhóm hạt giống có đủ trong d."""
     parts = []
@@ -137,15 +148,19 @@ def main():
     d = pd.DataFrame(rows).assign(part="dp_v3")
     d.to_csv(out / "e6_loop_v3.csv", index=False)
     s, ex = summarize(d), L.exit_effects(d)
+    ex = add_kept(ex) if len(ex) else ex
     s.to_csv(out / "e6_loop_v3_summary.csv", index=False)
     ex.to_csv(out / "e6_loop_v3_exits.csv", index=False)
     print("\nSố ngân hàng còn lại, hỏi một lần -> sau vòng lặp; trong ngoặc: số hạt giống tan rã")
     for form in s.cost_form.unique():
         print(f"\n{form}\n{show(s, form).to_string()}")
     if len(ex):
-        print("\nMỗi lần có ngân hàng rời (không tính tan rã), AUPRC của mô hình chung thay đổi:")
-        print(ex.groupby(["alpha", "eps"]).dv.agg(n="size", n_giam=lambda x: int((x < 0).sum()), trung_binh="mean",
-                                                 thap_nhat="min", cao_nhat="max").round(3).to_string())
+        print("\nMỗi lần có ngân hàng rời (không tính tan rã), AUPRC của mô hình chung thay đổi (dv); phần số dòng và số ca gian "
+              "lận còn giữ được (trung bình):")
+        for by in (["alpha", "eps"], ["alpha"]):
+            print(ex.groupby(by).agg(n=("dv", "size"), n_giam=("dv", lambda x: int((x < 0).sum())), dv=("dv", "mean"),
+                                     dv_min=("dv", "min"), dv_max=("dv", "max"), rows_kept=("rows_kept", "mean"),
+                                     fraud_kept=("fraud_kept", "mean")).round(3).to_string())
     print("\nĐã ghi", (out / "e6_loop_v3.csv").relative_to(ROOT))
 
 

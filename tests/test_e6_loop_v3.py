@@ -57,6 +57,16 @@ def test_loop_reproduces_from_stored_runs(val):
     assert set(s.seeds) == {"0-4", "5-9", "0-9"} and (s.n_final <= s.n_static).all()
 
 
+def test_share_of_fraud_cases_kept():
+    """fraud_kept tính từ các lần chạy local; số ca gian lận do chính lần train liên minh con ghi lại phải cho cùng tỉ lệ."""
+    ex, runs = stored("e6_loop_v3_exits.csv"), stored("e6_loop_v3_runs.csv")
+    n = {(a, s, S.replace(" ", "|")): f for a, s, S, f in zip(runs.alpha, runs.seed, runs.client_ids, runs.n_fraud_train)}
+    ex = ex[ex["from"] == "0|1|2|3|4"]
+    total = np.array([n[a, s, S] for a, s, S in zip(ex.alpha, ex.seed, ex["to"])]) / ex.fraud_kept   # của cả 5 ngân hàng
+    assert len(ex) > 50 and np.allclose(total, total.round()) and (total.round().groupby([ex.alpha, ex.seed]).nunique() == 1).all()
+    assert ex.rows_kept.between(0, 1, inclusive="neither").all()
+
+
 def test_two_machines_agree():
     """v(cả 5) train trên máy của ext3, liên minh con trên máy khác: vài ô chạy lại phải trùng."""
     c = stored("e6_loop_v3_repro_check.csv")
