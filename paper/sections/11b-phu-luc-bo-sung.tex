@@ -32,7 +32,7 @@
   $p$ (Holm) chỉ tính cho hai kiểm định chính; các dòng khác là phân tích phụ, chưa hiệu chỉnh.
 \end{table*}
 
-\paragraph{Cấu hình DP v3} Mọi ngân hàng dùng cùng tỉ lệ lấy mẫu $0,1$; 100 vòng, $C=3$, $\delta=10^{-6}$. Bộ tối ưu và tốc độ học được chọn trên validation gộp ($\alpha=1$, $\eps=2$, hạt giống 97--99): SGD với tốc độ học 1 đạt $0,795$, so với $0,754$ của cấu hình chính (v2). Không lần nào trong 60 lần chạy bị sụp, nhưng một lần ở $\alpha=0,1$, $\eps=2$ chỉ đạt $0,236$. E4, E6, canary và phần chi phí vẫn dùng v2. Vòng lặp tham gia chưa được chạy lại với v3, nên kết luận ở $\alpha=0,1$ khi có DP chỉ gắn với v2.
+\paragraph{Cấu hình DP v3} Mọi ngân hàng dùng cùng tỉ lệ lấy mẫu $0,1$; 100 vòng, $C=3$, $\delta=10^{-6}$. Bộ tối ưu và tốc độ học được chọn trên validation gộp ($\alpha=1$, $\eps=2$, hạt giống 97--99): SGD với tốc độ học 1 đạt $0,795$, so với $0,754$ của cấu hình chính (v2). Không lần nào trong 60 lần chạy bị sụp, nhưng một lần ở $\alpha=0,1$, $\eps=2$ chỉ đạt $0,236$. E4, E6, canary và phần chi phí vẫn dùng v2. Vòng lặp tham gia được chạy thêm với v3 như một phân tích bổ sung: ở $\alpha=0,1$, $k=0$, liên minh cũng tan rã ở 28/30 cặp (hạt giống, $\eps$).
 
 \begin{table*}[t]
   \caption{AUPRC của cấu hình DP v3 so với cấu hình chính v2 và với mô hình tự train (ULB). Holm qua 6 ô trong mỗi so sánh.}
