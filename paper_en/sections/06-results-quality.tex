@@ -1,0 +1,46 @@
+\section{Results: Quality without DP}\label{sec:quality}
+
+\begin{table}[t]
+  \caption{AUPRC on the ULB global test set, mean $\pm$ standard deviation over seeds 0--4.}
+  \label{tab:e1_auprc}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/e1_auprc}
+  \par\smallskip\footnotesize\raggedright
+  Local models are first averaged over the five banks within a seed. ``Chosen on validation'': each bank picks MLP or XGBoost on its own validation set. ``Uniform weights'': $1/N$ instead of $n_i/n$, run at $\alpha=0.1$ only. FedAvg with 300 rounds is the no-DP reference of \S\ref{sec:privacy}.
+\end{table}
+
+\paragraph{FedAvg versus local training} Table~\ref{tab:e1_auprc} gives absolute values and Table~\ref{tab:ext_ten_seeds} the paired comparisons over ten seeds. FedAvg beats the local MLP by $+0.062$, $+0.055$ and $+0.048$ AUPRC at $\alpha=100$, $1$ and $0.1$, all significant, and is better in 50, 43 and 37 of 50 pairs. On the five new seeds alone, the gain at $\alpha=0.1$ is not significant ($+0.041$, $p=0.218$). Against local XGBoost the differences are $+0.022$, $+0.024$ and $+0.080$, significant at $\alpha=100$ and $0.1$ but not at $\alpha=1$ ($p=0.091$).
+
+The result against XGBoost needs care. Seeds 0--4 had been seen before we fixed the ten-seed analysis. The five new seeds alone give differences of the same sign, but none is significant, and the advantage does not replicate on Sparkov (\S\ref{sec:sparkov}). The difference at $\alpha=100$ is also not much larger than the change in local XGBoost when it is retrained with a different number of threads (\S\ref{sec:limitations}). The global test set still has only 95 frauds, which more seeds cannot fix.
+
+\begin{table*}[t]
+  \caption{AUPRC difference between federated training without DP and other models on ULB, paired by seed.}
+  \label{tab:ext_ten_seeds}
+  \centering\small
+  \input{tables/ext_ten_seeds}
+  \par\smallskip\footnotesize\raggedright
+  $t$-based 95\,\% CIs; Holm correction over the three $\alpha$ levels within each comparison, not across comparisons.
+\end{table*}
+
+\paragraph{FedProx} FedProx beats local XGBoost at all three levels, also on the new seeds alone. It is significantly better than FedAvg only at $\alpha=1$ ($+0.031$); at $\alpha=0.1$ the difference of $+0.038$ has $p=0.060$. On Sparkov neither advantage is significant.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e2_bank_gain}
+  \caption{Gain of FedAvg (100 rounds, no DP) over the local MLP against the number of frauds a bank holds. One point per (bank, seed) pair, seeds 0--4.}
+  \Description{Scatter plot. Banks with few frauds tend to gain most, up to about 0.26 AUPRC. Most negative points belong to banks with many frauds.}
+  \label{fig:e2_bank_gain}
+\end{figure}
+
+\paragraph{Who gains} Banks with few frauds tend to gain most (Figure~\ref{fig:e2_bank_gain}). The gain is measured on the common test distribution. On each bank's \emph{own} small test set, FedAvg wins in only 16, 18 and 13 of 25 pairs, so we have not shown that every bank benefits on its own customers.
+
+\paragraph{Federated XGBoost} FedAvg needs a model whose weights can be averaged, whereas XGBoost is the strongest model both locally and centrally. Federated XGBoost separates the effect of collaborating from that of the architecture. It beats FedAvg in all six settings, by $+0.038$ to $+0.355$ AUPRC, and local XGBoost in five of six (Table~\ref{tab:ext_fedxgb}). Collaboration thus also helps the strongest model family, and an MLP with FedAvg is not the most accurate choice for these data. We keep the MLP because DP-SGD applies to it directly. Our federated XGBoost has no DP, and the trees it exchanges may reveal training data.
+
+\begin{table*}[t]
+  \caption{Federated XGBoost (no DP) compared with local XGBoost and FedAvg.}
+  \label{tab:ext_fedxgb}
+  \centering\small
+  \input{tables/ext_fedxgb}
+\end{table*}
+
+\paragraph{Monetary cost} AUPRC does not say how much money a bank saves. Following Correa Bahnsen et al.~\cite{bahnsen2013}, we charge the amount of every missed fraud plus $2.50$ per alert, with each bank choosing its threshold on its own validation set. At this alert cost, no comparison between FedAvg and local training is significant on ULB. On Sparkov FedAvg saves less than local XGBoost at $\alpha=100$ and $0.1$ (Table~\ref{tab:ext_cost} in the appendix). On ULB, the AUPRC gain has therefore not turned into a measurable monetary gain in our primary analysis.

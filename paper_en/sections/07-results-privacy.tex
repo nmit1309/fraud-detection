@@ -1,0 +1,64 @@
+\section{Results: Privacy}\label{sec:privacy}
+
+\subsection{The Cost of DP}\label{sec:dpcost}
+
+\begin{table*}[t]
+  \caption{FedAvg with DP-SGD on ULB (300 rounds, $C=3$, $\delta=10^{-6}$) compared with the local MLP.}
+  \label{tab:e3_dp}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/e3_dp}
+  \par\smallskip\footnotesize\raggedright
+  AUPRC on the global test set, mean $\pm$ standard deviation over 5 seeds. ``Worst'': AUPRC on the own test set of the worst bank, averaged over seeds. ``Fail'': runs whose AUPRC is at most twice the fraud rate. ``Diff.'': AUPRC minus the local MLP of the same seed. ``Gain'': pairs for which the shared model beats the local one.
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e3_eps_auprc}
+  \caption{AUPRC of FedAvg with DP-SGD against $\eps$. Small dots are seeds, lines join means, dotted lines are the local MLP.}
+  \Description{At alpha 1 the AUPRC is close to the local level from epsilon 2 upwards and falls sharply at epsilon 1 and 0.5. At alpha 0.1 it is below the local level at every finite epsilon and varies widely between seeds.}
+  \label{fig:e3_eps_auprc}
+\end{figure}
+
+At $\alpha=1$, AUPRC falls from $0.766$ without DP to $0.719$, $0.701$ and $0.683$ at $\eps=8$, $4$ and $2$, then to $0.535$ at $\eps=1$ (Table~\ref{tab:e3_dp}, Figure~\ref{fig:e3_eps_auprc}). At $\alpha=0.1$ the cost is larger and far less stable: $0.594$ at $\eps=8$ and $0.217$ at $\eps=2$.
+
+\paragraph{Noise causes most of the cost} Clipping alone loses only $0.01$ to $0.02$, about 20\,\% ($\alpha=1$) and 13\,\% ($\alpha=0.1$) of the cost at $\eps=8$ and less at smaller $\eps$. For the same $\eps$, the smallest bank of a partition needs a noise multiplier up to about 5 times ($\alpha=1$) and 12 times ($\alpha=0.1$) that of the largest bank (Figure~\ref{fig:e3_sigma} in the appendix). From no DP to $\eps=4$, the lowest AUPRC among the five banks falls from $0.609$ to $0.458$ at $\alpha=1$ and from $0.383$ to $0.133$ at $\alpha=0.1$, more than the mean does. The lowest-scoring bank usually changes between the two settings and is rarely the bank with the most noise, since all banks share one model.
+
+\paragraph{Comparison with local training} No finite $\eps$ gives a CI above zero against any local baseline. The best case, $\eps=8$ at $\alpha=1$, is a tie with the local MLP ($+0.002$, CI $[-0.016, 0.020]$). At $\alpha=0.1$ the CIs are so wide that this is mostly a lack of evidence, not evidence of equality. The local model has no DP, so the comparison asks whether joining a private federation beats staying out. It does not compare two models with equal privacy.
+
+\paragraph{Limits of the training budget} Runs with $\eps\le 2$, and all runs with DP at $\alpha=0.1$, were still improving at round 300. Their values hold for this budget and are not asymptotic. More rounds at a fixed $\eps$ also require more noise.
+
+\paragraph{A re-tuned configuration} After seeing these results we pre-specified one further round of tuning, which we call v3: a common sampling rate of $0.1$, 100 rounds, and optimiser and learning rate chosen on tuning seeds (SGD, learning rate 1). After Holm correction it is not significantly better than the main configuration or the local MLP in any cell; the closest is $\alpha=0.1$, $\eps=8$, with $+0.023$ over the local MLP ($p=0.087$). It is significantly worse than local XGBoost at $\alpha=1$ for $\eps=8$, $4$ and $2$ (Table~\ref{tab:ext_dp_v3}). It does look more stable at $\alpha=0.1$: the lowest AUPRC over seeds 0--4 is $0.597$ instead of $0.003$. Part of the cost in Table~\ref{tab:e3_dp} at $\alpha=0.1$ may thus come from the training configuration, but five seeds cannot settle this. All other experiments use the main configuration unless we say otherwise.
+
+\subsection{Measured Leakage}\label{sec:leakage}
+
+\paragraph{Loss-threshold attack} We first apply the attack of Yeom et al.~\cite{yeom2018}, which predicts membership when the loss is low, to the final models. For legitimate transactions the AUC lies between $0.498$ and $0.501$ at every privacy level. For fraudulent ones it is $0.542$ ($\alpha=1$) and $0.569$ ($\alpha=0.1$) without DP, but there are only about 57 such samples per side, and every CI contains $0.5$ (Figure~\ref{fig:e4_mia}). No result violates the DP bound $\mathrm{TPR}\le e^{\eps}\,\mathrm{FPR}+\delta$ significantly. On this evidence alone, one cannot tell a safe model from a weak attack.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e4_mia}
+  \caption{AUC of the loss-threshold attack on fraud samples against $\eps$ ($0.5$ is random guessing). Bars are 95\,\% CIs over 5 seeds.}
+  \Description{Every confidence interval contains 0.5. The highest means, about 0.54 to 0.57, occur without noise and move towards 0.5 as epsilon decreases.}
+  \label{fig:e4_mia}
+\end{figure}
+
+\paragraph{Positive control} We therefore plant canaries: at each bank, 200 legitimate transactions have their label flipped to fraud, and half of them enter the training set. Without DP all three attackers detect them (Table~\ref{tab:ext_canary}). With $\eps=8$ the outsider's AUC falls from $0.695$ to $0.536$; clipping alone gives no significant reduction. For the server, our primary test across attackers, the reduction misses significance ($p=0.052$). Canaries are deliberately hard examples. They show that the attack and the defence work, not how much real transactions leak.
+
+\begin{table}[t]
+  \caption{AUC of the canary attack ($\alpha=1$). $p$ against no DP, Holm-corrected over three privacy levels.}
+  \label{tab:ext_canary}
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{tables/ext_canary}
+\end{table}
+
+\paragraph{LiRA on real transactions} LiRA~\cite{carlini2022} compares a sample's score with its scores under shadow models trained with and without it. For each of five partitions we train 32 models, each on half of the data, and attack each in turn. Without DP, LiRA finds significant leakage: its AUC on the final model is $0.590$ for fraudulent and $0.519$ for legitimate transactions (Table~\ref{tab:ext_lira}). In this larger experiment the loss attack also detects leakage on fraud without DP ($0.550$), so its inconclusive result above most likely reflects a small sample, not the absence of leakage. The leak is small in absolute terms: at 1\,\% FPR, the server with LiRA reaches a TPR of 3.1\,\% on fraud.
+
+\begin{table*}[t]
+  \caption{AUC of LiRA and of the loss attack on real transactions (ULB, $\alpha=1$, 5 partitions).}
+  \label{tab:ext_lira}
+  \centering\small
+  \input{tables/ext_lira}
+  \par\smallskip\footnotesize\raggedright
+  $p$ (Holm) covers the two primary tests; the other rows are secondary and uncorrected. The no-DP models use 300 rounds with Adam, the $\eps=8$ models use configuration v3 (100 rounds, SGD).
+\end{table*}
+
+With $\eps=8$ the final-model attack on fraud weakens to $0.531$ ($p=0.002$). For the server, which sees every bank's update, we detect no change: $0.578$ without DP and $0.577$ with it, and the CI of the difference is $[-0.018, 0.015]$. We therefore do not claim that $\eps=8$ protects fraudulent transactions against the server. This does not contradict the guarantee, since $\eps=8$ permits a much higher AUC. Two caveats apply. The models with and without DP also differ in rounds and optimiser, so the effect of noise cannot be separated from that of training. And each target model is trained on half of the data.

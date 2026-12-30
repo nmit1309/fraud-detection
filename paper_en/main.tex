@@ -1,0 +1,64 @@
+% PoPETs 2027 template (acmart + popets; class files are unmodified). Compile: pdflatex, bibtex, pdflatex x2; or: tectonic main.tex
+% This file is the double-blind submission. The arXiv version with author names is built from it by scripts/build_arxiv.py.
+% balance=false: column balancing would drop floats placed after the bibliography.
+\documentclass[sigconf,anonymous,review,balance=false]{acmart}
+\usepackage{popets}
+\usepackage{booktabs}
+\hyphenation{Fed-Avg Fed-Prox Spar-kov XG-Boost}
+\newcommand{\eps}{\varepsilon}
+% Points only the authors can confirm. The PDF must contain no red text before submission.
+\newcommand{\todo}[1]{\textcolor{red}{[AUTHORS: #1]}}
+
+\setcopyright{popets}
+\copyrightyear{YYYY}
+\acmYear{YYYY}
+\acmVolume{YYYY}
+\acmNumber{X}
+\acmDOI{XXXXXXX.XXXXXXX}
+\acmISBN{}
+\acmConference{Proceedings on Privacy Enhancing Technologies}
+\settopmatter{printacmref=false,printccs=false,printfolios=true}
+
+\emergencystretch=1em % avoids lines running into the margin
+
+\begin{document}
+
+\title[Is Private Federated Fraud Detection Worth Joining?]{Is Private Federated Fraud Detection Worth Joining? Quality, Measured Leakage and Participation Incentives across Simulated Banks}
+
+% Hidden while the "anonymous" option is on. Names without diacritics: the T1 fonts of this class lack Vietnamese letters.
+% Optional: \email{...} after each affiliation.
+\author{Nguyen Phuong Vy}
+\affiliation{\institution{College of Technology and Applied Sciences, Foreign Trade University}\city{Hanoi}\country{Vietnam}}
+\author{Le Anh Minh}
+\affiliation{\institution{College of Technology and Applied Sciences, Foreign Trade University}\city{Hanoi}\country{Vietnam}}
+\author{Nguyen Thien Hung}
+\affiliation{\institution{College of Technology and Applied Sciences, Foreign Trade University}\city{Hanoi}\country{Vietnam}}
+\renewcommand{\shortauthors}{Nguyen et al.}
+
+\input{sections/00-abstract}
+\keywords{federated learning, differential privacy, membership inference, fraud detection, incentives, Shapley value}
+\maketitle
+
+\input{sections/01-introduction}
+\input{sections/02-related-work}
+\input{sections/03-setup}
+\input{sections/04-method}
+\input{sections/05-incentives}
+\input{sections/06-results-quality}
+\input{sections/07-results-privacy}
+\input{sections/08-results-incentives}
+\input{sections/09-second-dataset}
+\input{sections/10-discussion}
+\input{sections/11-limitations}
+\input{sections/12-conclusion}
+
+% End of the main body (limit: 12 pages). The order below is required by the 2027 template.
+\appendix
+\input{sections/z-mandatory}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\input{sections/a-appendix}
+
+\end{document}

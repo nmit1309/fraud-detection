@@ -2,6 +2,7 @@
 
 ## Bối cảnh
 - Bài báo: học liên kết (FL) chống gian lận liên ngân hàng, có differential privacy (DP). Dữ liệu ULB `creditcard.csv`, chia Dirichlet cho 5 ngân hàng (α = 100 / 1 / 0,1).
+- Tác giả (tên trong bài): Nguyễn Phương Vy (= Vóc), Lê Anh Minh (= Chóc), Nguyễn Thiện Hùng (= Hùng); đơn vị: Trường Công nghệ và Khoa học Ứng dụng (College of Technology and Applied Sciences), Trường Đại học Ngoại thương (Foreign Trade University), Hà Nội. Tài liệu nội bộ vẫn dùng tên gọi tắt.
 - Nhóm: Chóc viết bài; Vóc làm thực nghiệm; Hùng làm Shapley và động lực tham gia (E5–E6). Hùng dùng `run_federated` theo [docs/HANDOFF_HUNG.md](docs/HANDOFF_HUNG.md).
 - Lịch (ngày thứ N trong lịch = 07/12/2026 + (N−1) ngày):
   - E3: XONG 16/12/2026 (v2)
@@ -46,6 +47,7 @@
 - Commit kết quả trong `results/`. Không commit `checkpoints/`.
 
 ## Trạng thái (29/12/2026)
+- **Bộ nộp (29/12/2026), nhánh `feat/submission-en`:** chốt nộp bản LaTeX. Bài tiếng Anh ở `paper_en/` (mẫu PoPETs 2027, thân bài 9/12 trang), sinh bảng và hình bằng `scripts/export_paper_en.py`, không sửa tay; arXiv bắt buộc có bản tiếng Anh. `README.md` là bản tiếng Anh, bản tiếng Việt ở `README.vi.md`. `website/`, `poster/`, `release/` (thẻ HuggingFace; dựng dữ liệu và trọng số bằng `scripts/build_hf_release.py`). Test: `tests/test_paper_en.py`. Chỗ nhóm phải điền: tìm `TODO` và `[AUTHORS:`.
 - **Thí nghiệm bổ sung A–J: XONG 29/12/2026**, trên nhánh `feat/limitations-ext` (đã gồm master tới PR 14), vào master qua PR. Quy tắc ghi trước khi chạy: `docs/EXT_PROTOCOL.md`, `_2`, `_3`, `_4`. Mọi số: [docs/EXT_REPORT.md](docs/EXT_REPORT.md).
   - 10 seed, ULB (α = 100 / 1 / 0,1): FedAvg − MLP local +0,062 / +0,055 / +0,048, p Holm < 0,001 / < 0,001 / 0,023; FedAvg − XGBoost local +0,022 / +0,024 / +0,080, p Holm 0,026 / 0,091 / 0,012. Chỉ seed 5–9: so với XGBoost local không α nào có ý nghĩa.
   - FedProx: mu chọn lại trên seed 97–99, vẫn 0,01. ULB, 10 seed: hơn XGBoost local ở cả ba α (seed 5–9 cũng vậy), hơn FedAvg ở α = 1 (+0,031, p Holm 0,028). Sparkov: không hơn XGBoost local.
@@ -55,11 +57,11 @@
   - Chi phí nghiệp vụ, kiểm định chính: ULB không so sánh nào có ý nghĩa; Sparkov: FedAvg tốn hơn XGBoost local ở α = 100 và 0,1.
 - **Bản thảo:** bản Word sửa bằng Track Changes, nhật ký ở [docs/MANUSCRIPT_CHANGES.md](docs/MANUSCRIPT_CHANGES.md) (`*.goc.docx` là bản trước khi sửa). `paper/` thêm `06i-bo-sung`, `11b-phu-luc-bo-sung` và 6 bảng `ext_*`; **chưa biên dịch LaTeX**, phải đo lại giới hạn 12 trang.
 - **Đổi mốc local (23–24/12/2026), đã vào master 27/12/2026** (PR 12 và 13): mốc ep100, ep300, local chọn theo validation; báo cáo E2/E3/Sparkov/E5–E6 và LIMITATIONS theo mốc mới; mọi số cho bài: `docs/MANUSCRIPT_NUMBERS.md`.
-- **E6, vòng lặp tham gia (28/12/2026):** `src/run_e6_loop.py`, `configs/e6_loop.yaml`. Ngân hàng hết lợi (U ≤ 0) thì rời cùng lúc, liên minh còn lại train lại, lặp tới khi ổn định. Không DP: hỏi một lần đếm thừa, và từ k = 0,1 liên minh tan rã ở cả ba α. Có DP (300 vòng, cấu hình E3 v2): ở α = 0,1 tan rã ở cả 5 seed với mọi ε hữu hạn, kể cả khi k = 0 (nên không phụ thuộc dạng c(ε) được giả định); ở α = 1, k = 0 còn 9/25 (ε = 8) và 4/25 (ε = 4) so với 12/25 khi không DP, và tan rã khi ε ≤ 2 hoặc k ≥ 0,05. Phần có DP chưa chạy với v3, nên kết luận ở α = 0,1 chỉ gắn với cấu hình v2. Chi tiết: [docs/E6_LOOP_REPORT.md](docs/E6_LOOP_REPORT.md).
+- **E6, vòng lặp tham gia (28/12/2026):** `src/run_e6_loop.py`, `configs/e6_loop.yaml`. Ngân hàng hết lợi (U ≤ 0) thì rời cùng lúc, liên minh còn lại train lại, lặp tới khi ổn định. Không DP: hỏi một lần đếm thừa, và từ k = 0,1 liên minh tan rã ở cả ba α. Có DP (300 vòng, cấu hình E3 v2): ở α = 0,1 tan rã ở cả 5 seed với mọi ε hữu hạn, kể cả khi k = 0 (nên không phụ thuộc dạng c(ε) được giả định); ở α = 1, k = 0 còn 9/25 (ε = 8) và 4/25 (ε = 4) so với 12/25 khi không DP, và tan rã khi ε ≤ 2 hoặc k ≥ 0,05. Phân tích bổ sung với v3 (30/12/2026; ε = 8, 4, 2): ở α = 0,1, k = 0 cũng tan rã ở 28/30 cặp (seed, ε): 15/15 ở seed 0–4, 13/15 ở seed 5–9; báo cáo [docs/E6_LOOP_V3_REPORT.md](docs/E6_LOOP_V3_REPORT.md), đã vào master 30/12/2026 (PR 16). Chi tiết: [docs/E6_LOOP_REPORT.md](docs/E6_LOOP_REPORT.md).
 - **Phần LaTeX của Hùng (28/12/2026):** hình, bảng và chữ của E5–E6 cho khung PETS 2027 nằm trong `paper/`, sinh bằng `scripts/paper_figures.py` và `scripts/export_tables.py`; cách ghép: [paper/README.md](paper/README.md). Số cũ và số mới của bản Word: [docs/MANUSCRIPT_FIXES.md](docs/MANUSCRIPT_FIXES.md).
 - Số 5 seed theo mốc mới (phần không DP đã được thay bằng số 10 seed ở trên khi viết kết luận; ULB min20, α = 100 / 1 / 0,1): FedAvg − MLP local 100 epoch +0,062 / +0,066 / +0,056 (CI > 0 / > 0 / chứa 0; `gain_global` > 0: 25 / 21 / 20 trên 25); FedAvg − XGBoost local +0,027 / +0,028 / +0,074, p Holm 0,20 / 0,24 / 0,13. E3 v2: không ε hữu hạn nào hơn MLP local; α = 1: ε = 8 hoà (+0,002), ε = 2 kém có ý nghĩa với ep100 (p Holm 0,025) nhưng không với ep300. Sparkov FedAvg 300 vòng − XGBoost local: +0,015 / −0,058 / −0,235, p Holm 0,52 / 0,52 / 0,145.
 - **E1–E4 và dataset 2 (Sparkov: E1 + E3 rút gọn) đã xong**; nhánh `feat/dataset2` merge vào master bằng merge cục bộ (`git merge --no-ff`, cùng ngoại lệ vì không có gh).
-- **Việc còn lại theo lịch:** nộp cả bài 31/12/2026 (nhóm chốt bản Word hay LaTeX; bỏ ghi chú nội bộ và tên thành viên trước khi nộp); khoá mã (tag v1.0) 03/01/2027.
+- **Việc còn lại theo lịch:** nộp cả bài 31/12/2026 (bản LaTeX tiếng Anh `paper_en/`; điền liên kết và ba ghi chú đỏ ở `sections/z-mandatory.tex`); khoá mã (tag v1.0) 03/01/2027.
 - Dataset 2 (chi tiết: [docs/DATASET2_REPORT.md](docs/DATASET2_REPORT.md)):
   - Sparkov 300 000 dòng, đặc trưng cố định 23 cột, `min_legit` = 5 000 (tỉ lệ gian lận lớn nhất một ngân hàng ở α = 0,1: 18,9 %), MLP baseline trần 100 epoch; khoá `dataset`, `global_test`, `min_legit` nằm trong `config.OPTIONAL` (run_id ULB không đổi).
   - Lặp lại trên Sparkov: (a) FedAvg (off 300 vòng) hơn MLP local ở α = 100 và 1 (25/25 và 23/25 cặp `gain_global` > 0; α = 0,1 chưa có ý nghĩa thống kê); (b) với ε hữu hạn không phát hiện được lợi ích của FL + DP so với local (hướng lặp lại; mức độ không so được vì cấu hình DP lấy nguyên từ ULB, ε = 8 chỉ đạt 0,26 ở α = 1); (c) chi phí do nhiễu, không do cắt.
@@ -94,5 +96,5 @@
 
 ## Điểm còn mở
 - E3 v1: số vòng (100) chưa tinh chỉnh cho DP (v2 xử lý); C = 3 tốt hơn C = 1 khoảng 0,02–0,06 ở α = 1 trên test (chỉ ở phụ lục).
-- Vòng lặp tham gia E6 chưa chạy với DP v3; Sparkov chưa có E5, LiRA và canary; XGBoost liên kết chưa có DP.
+- Sparkov chưa có E5, LiRA và canary; XGBoost liên kết chưa có DP.
 - Đã xử lý 29/12/2026: ý nghĩa thống kê của FedProx (10 seed) và việc chọn mu trên seed 0 (chọn lại trên seed 97–99).

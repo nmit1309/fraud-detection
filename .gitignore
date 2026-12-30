@@ -19,3 +19,9 @@ venv/
 # Sparkov: dữ liệu gốc và cache đặc trưng (tạo lại bằng scripts/prepare_sparkov.py)
 data/raw/
 data/sparkov/*.parquet
+
+# HuggingFace folders, rebuilt by scripts/build_hf_release.py
+release/build/
+
+# arXiv package, rebuilt by scripts/build_arxiv.py
+paper_en/build/

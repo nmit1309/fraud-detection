@@ -259,7 +259,7 @@ Chọn SGD, lr = 1, mô hình vòng cuối (0,795; ngưỡng đi tiếp 0,764; v
 - Mô tả: ở α = 0,1, AUPRC thấp nhất qua hạt giống 0–4 và ba mức ε là 0,003 với v2 và 0,597 với v3. v3 không có lần sụp nào trong 60 lần chạy, nhưng một hạt giống mới (9, ε = 2) chỉ đạt 0,236.
 - Không ô nào khác MLP local có ý nghĩa sau Holm. Gần nhất là α = 0,1, ε = 8: +0,023, hơn ở 9/10 hạt giống, p Holm 0,087.
 - **Kết quả bất lợi:** ở α = 1, v3 kém XGBoost local có ý nghĩa ở cả ba mức ε.
-- E6 và vòng lặp tham gia dùng mô hình v2, nên kết luận về động lực ở α = 0,1 có DP gắn với cấu hình v2. Chưa chạy lại với v3.
+- E6 và vòng lặp tham gia dùng mô hình v2. Vòng lặp được chạy thêm với v3 như một phân tích bổ sung: ở α = 0,1, k = 0, liên minh cũng tan rã ở 28/30 cặp (hạt giống, ε) (`docs/E6_LOOP_V3_REPORT.md`).
 
 Nguồn: `results/ext3_dp_tune.csv`, `results/ext3_dp_runs.csv`, `results/ext3_dp_compare.csv`.
 

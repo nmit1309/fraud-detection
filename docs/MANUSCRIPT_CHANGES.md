@@ -1,10 +1,18 @@
-# Thay đổi trong bản thảo (cập nhật 29/12/2026)
+# Thay đổi trong bản thảo (cập nhật 30/12/2026)
 
 File đã sửa: `Ban-thao-bai-bao-den-31.12-5-1.docx`, bằng Track Changes, tác giả “Claude”. Bản trước khi sửa: `Ban-thao-bai-bao-den-31.12-5-1.goc.docx`.
 
 Có 325 thay đổi. Lý do chung: mốc “tự train” cũ (MLP dừng sớm) có 5 ô sụp về AUPRC gần 0 nên làm lợi ích của FL trông lớn hơn thực tế. Mốc mới là MLP cục bộ 100 epoch cố định, kèm XGBoost cục bộ. Mọi số mới được script đọc từ CSV trong `results/`.
 
 ## 1. Kết luận thay đổi
+
+**Mới ngày 30/12 (vòng lặp tham gia với DP v3, theo đề nghị của Hùng):** thêm 3 thay đổi, ngoài 325 thay đổi ở trên; trong Word, ba chỗ xoá mang ngày 30/12/2026, còn chữ mới được Word gộp vào đoạn chèn ngày 28/12 nằm kề. Nguồn: `docs/E6_LOOP_V3_REPORT.md` và `results/e6_loop_v3_summary.csv`, hiện ở nhánh `feat/e6-loop-v3`. Đây là phân tích bổ sung, làm sau khi đã thấy kết quả v2; v2 vẫn là bản chính.
+
+| Mục | Cũ | Mới |
+|---|---|---|
+| 7.4 | Cấu hình v3 (mục 6.4) giữ AUPRC ổn định hơn ở α = 0,1 nhưng chưa được chạy qua vòng lặp, nên kết luận ở α = 0,1 chỉ gắn với v2. | Phân tích bổ sung với cấu hình v3 (mục 6.4; chỉ chạy ε = 8, 4 và 2) cho kết quả gần giống ở α = 0,1: khi k = 0, liên minh tan rã ở cả 15 cặp (hạt giống, ε) của hạt giống 0–4 và ở 13/15 cặp của năm hạt giống mới (5–9). |
+| 8.2 | […] không phụ thuộc vào dạng c(ε); nó phụ thuộc vào cấu hình DP, và chưa được kiểm tra với v3. | […] không phụ thuộc vào dạng c(ε). Với cấu hình v3, liên minh cũng tan rã ở 28/30 cặp (hạt giống, ε). |
+| 9.6 | (3) chạy lại vòng lặp tham gia với cấu hình DP v3, tinh chỉnh DP riêng cho Sparkov và chạy E5 trên bộ này | (3) tinh chỉnh DP riêng cho Sparkov và chạy E5 trên bộ này |
 
 **Mới ngày 29/12 (thí nghiệm bổ sung, chi tiết trong `docs/EXT_REPORT.md`):**
 

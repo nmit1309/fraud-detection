@@ -1,0 +1,13 @@
+\section{Limitations}\label{sec:limitations}
+
+\paragraph{Statistical power} Outside the ten-seed comparisons we have five seeds. At $\alpha=0.1$ with DP, CIs span $\pm0.25$ to $\pm0.40$ AUPRC, and ``no significant gain'' must not be read as ``no gain''. The ULB test set has 95 frauds and is the same for all seeds, so our intervals exclude the uncertainty from the choice of test set.
+
+\paragraph{Researcher degrees of freedom} The local MLP baseline was redefined after we found the early-stopping fault, and DP was tuned three times. Tuning always used seeds separate from evaluation, and the later rounds followed rules written before the runs, but they were designed with earlier results in view. The centralised and local MLPs were not tuned, while FedAvg's number of local epochs was chosen under an earlier protocol; this may favour FL. Local XGBoost is sensitive to the number of threads: with one thread instead of two, its mean AUPRC changes by $0.005$ to $0.014$ depending on $\alpha$, so small differences from it should not be over-interpreted.
+
+\paragraph{Data} The banks are simulated. Dirichlet partitioning creates skew in labels and size, not differences in customers, channels or fraud patterns. Sparkov is itself simulated, and its random test split shares cardholders with the training data.
+
+\paragraph{Model family} Federated XGBoost was more accurate than FedAvg wherever we tested it. Our conclusions on DP, Shapley values and incentives are based on an MLP and may not transfer to tree ensembles.
+
+\paragraph{Privacy} Guarantees are per transaction, not per customer. RDP accounting is an upper bound; a PRV accountant would report an $\eps$ about 7 to 8\,\% lower. Noise comes from a seeded generator for reproducibility, so the code is unsuitable for deployment as it stands. LiRA and canaries ran only on ULB at $\alpha=1$, and we did not test active attacks or data reconstruction.
+
+\paragraph{Incentive model} The cost function is assumed. The loop is myopic, uses one common $\eps$, and does not let banks return. Shapley values were computed without DP. Our free-riders are honest; we did not simulate banks that use the model without sending genuine updates.
