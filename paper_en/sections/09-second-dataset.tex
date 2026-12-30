@@ -9,7 +9,7 @@ Sparkov~\cite{sparkov} is simulated card data. We take a stratified sample of 30
   \input{tables/sparkov_auprc}
 \end{table}
 
-\paragraph{What replicates} FedAvg beats the local MLP by $+0.230$ and $+0.201$ at $\alpha=100$ and $1$; at $\alpha=0.1$ the difference ($+0.043$) is not significant. Federated XGBoost again beats FedAvg at every $\alpha$. FL with DP again shows no gain: every finite $\eps$ is worse than the local MLP, with CIs below zero, and the cost again comes from noise rather than clipping (Figure~\ref{fig:sparkov_eps_auprc}).
+\paragraph{What replicates} FedAvg beats the local MLP by $+0.230$ and $+0.201$ at $\alpha=100$ and $1$; at $\alpha=0.1$ the difference ($+0.043$) is not significant. Federated XGBoost again beats FedAvg at every $\alpha$. FL with DP again shows no gain: every finite $\eps$ is worse than the local MLP, with CIs below zero, and the cost again comes mostly from noise (Figure~\ref{fig:sparkov_eps_auprc}).
 
 \paragraph{What does not} Neither FedAvg nor FedProx beats local XGBoost. For FedAvg the differences are $+0.015$, $-0.058$ and $-0.235$, none significant after correction. No pair chooses a finite $\eps$ at any $k$ under any cost form. The DP cost is much larger than on ULB ($0.26$ AUPRC at $\eps=8$, $\alpha=1$), but since the configuration was not re-tuned, this is not the intrinsic cost of DP on such data. We therefore compare the direction of the conclusions, not their size. Shapley values, canaries and LiRA were not run on Sparkov.
 

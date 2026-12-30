@@ -109,7 +109,7 @@ Figure~\ref{fig:partition_label_min20} shows the partition of seed 0 and Figure~
 
 Table~\ref{tab:e6_cost} explains why DP is chosen mainly under the linear cost: at $\eps=4$ the cost falls to $0.250k$, against $0.568k$ (log) and $0.865k$ (saturating).
 
-\paragraph{Checks of the Shapley computation} A sixth bank that adds nothing receives exactly 0 and leaves the other shares unchanged, as the null-player axiom requires. Permutation sampling with 5, 50 and 500 permutations has a mean absolute error of about 61\,\%, 20\,\% and 6\,\% of the mean Shapley value. With many banks, variance-reduced estimators~\cite{jia2019,liu2022} are therefore preferable to naive sampling.
+\paragraph{Checks of the Shapley computation} A sixth bank that adds nothing receives exactly 0 and leaves the other shares unchanged, as the null-player axiom requires. Permutation sampling with 5, 50 and 500 permutations has a mean absolute error of about 61\,\%, 20\,\% and 6\,\% of the mean Shapley value. This suggests using variance-reduced estimators~\cite{jia2019,liu2022} instead of naive sampling when there are many banks, although we tested only five.
 
 \section{Second Dataset: Further Tables}\label{app:sparkov}
 

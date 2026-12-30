@@ -2,7 +2,7 @@
 
 \paragraph{Statistical power} Outside the ten-seed comparisons we have five seeds. At $\alpha=0.1$ with DP, CIs span $\pm0.25$ to $\pm0.40$ AUPRC, and ``no significant gain'' must not be read as ``no gain''. The ULB test set has 95 frauds and is the same for all seeds, so our intervals exclude the uncertainty from the choice of test set.
 
-\paragraph{Researcher degrees of freedom} The local MLP baseline was redefined after we found the early-stopping fault, and DP was tuned three times. Tuning always used seeds separate from evaluation, and the later rounds followed rules written before the runs, but they were designed with earlier results in view. The centralised and local MLPs were not tuned, while FedAvg's number of local epochs was chosen under an earlier protocol; this may favour FL.
+\paragraph{Researcher degrees of freedom} The local MLP baseline was redefined after we found the early-stopping fault, and DP was tuned three times. Tuning always used seeds separate from evaluation, and the later rounds followed rules written before the runs, but they were designed with earlier results in view. The centralised and local MLPs were not tuned, while FedAvg's number of local epochs was chosen under an earlier protocol; this may favour FL. Local XGBoost is sensitive to the number of threads: with one thread instead of two, its mean AUPRC changes by $0.005$ to $0.014$ depending on $\alpha$, so small differences from it should not be over-interpreted.
 
 \paragraph{Data} The banks are simulated. Dirichlet partitioning creates skew in labels and size, not differences in customers, channels or fraud patterns. Sparkov is itself simulated, and its random test split shares cardholders with the training data.
 

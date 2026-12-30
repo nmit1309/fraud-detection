@@ -9,18 +9,23 @@
 
 ## Versions
 
-| Version | First line of `main.tex` |
-|---|---|
-| Double-blind submission (current) | `\documentclass[sigconf,anonymous,review,balance=false]{acmart}` |
-| arXiv preprint | `\documentclass[sigconf,nonacm,balance=false]{acmart}`, with the real authors filled in |
+| Version | How to get it | What to upload |
+|---|---|---|
+| Double-blind submission to PoPETs | compile `main.tex` as it is | only the PDF; the source contains the names |
+| arXiv, with author names | `python scripts/build_arxiv.py` writes `build/arxiv-source.zip` | the zip; arXiv compiles it |
 
-arXiv needs the `.bbl` file in the upload as well. Overleaf's *Submit > arXiv* adds it.
+Edit only `main.tex` and `sections/`. The arXiv version is always built from them, with comments removed, because arXiv publishes the source. The script stops while a red note is left; `--draft` builds anyway, for proofreading. arXiv runs BibTeX itself, so a `.bbl` file is optional; if you add one, call it `main.bbl`.
 
 ## Before submission
 
-1. Check the authors in `main.tex` and add emails if wanted (hidden while `anonymous` is on). Upload only the PDF for double-blind review: the source contains the names.
-2. Replace the three red `[AUTHORS: ...]` notes in `sections/z-mandatory.tex`. They need facts that only the authors know.
-3. Double-blind version: link an anonymised copy of the code, not the GitHub, HuggingFace or website address.
+Rules checked on 30 December 2026 on the PETS 2027 [author page](https://www.petsymposium.org/authors-2027.php) and [call for papers](https://petsymposium.org/cfp27.php).
+
+1. Replace the two red `[AUTHORS: ...]` notes in `sections/z-mandatory.tex`. Suggested sentences are in the comments next to them. PETS requires both facts: whether an ethics board saw the work, and how AI was used.
+2. Rebuild `main.pdf` and check that it has no red text, shows "Anonymous Author(s)", and has a main body of at most 12 pages.
+3. A code link is optional at submission; the release plan in the Open Science section is enough. If you add a link, use an anonymised copy (anonymous.4open.science), not the GitHub, HuggingFace or website address.
+4. Issue 4, the last one for PETS 2027, closes on 28 February 2027, 23:59 Anywhere on Earth.
+5. PETS allows preprints but discourages posting them during review, because reviewers may find the authors' names. Decide as a group whether to post on arXiv before or after the decision (1 May 2027 for Issue 4).
+6. For arXiv, a first-time author may need an endorsement for the category.
 
 ## Tables and figures
 
