@@ -225,7 +225,7 @@ def nodp_part(cfg, static):
 
 def dp_cells(cfg, static, val):
     lp = cfg["loop"]
-    modes = [f"{e:g}" for e in lp.get("eps", static["eps"])] + [NO_DP]
+    modes = [f"{e:g}" for e in lp.get("eps", static["eps"])] + ([NO_DP] if lp.get("no_dp", True) else [])
     for a, s, m in product(map(float, lp["alphas_dp"]), lp["seeds"], modes):
         eps = np.inf if m == NO_DP else float(m)
         grid = [(ANY, k) for k in static["k_grid"]] if np.isinf(eps) else costs(static)

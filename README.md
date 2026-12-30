@@ -146,13 +146,14 @@ python src/run_e6.py --config configs/e6_sparkov.yaml
 python src/run_e6.py --config configs/e6_sparkov.yaml --baseline xgb_local
 ```
 
-**Additional experiments** (FedProx, canaries, LiRA, federated XGBoost, cost, DP v3). Their analysis plans were written before the runs: `docs/EXT_PROTOCOL*.md`. LiRA trains hundreds of models; use `--jobs 6` with 31 GB of RAM.
+**Additional experiments** (FedProx, canaries, LiRA, federated XGBoost, cost, DP v3). Their analysis plans were written before the runs: `docs/EXT_PROTOCOL*.md`. LiRA trains hundreds of models; use `--jobs 6` with 31 GB of RAM. `run_e6_loop_v3.py` repeats the participation loop of E6 with DP v3 and needs the output of `run_ext3.py`; report: [docs/E6_LOOP_V3_REPORT.md](docs/E6_LOOP_V3_REPORT.md) (Vietnamese).
 
 ```powershell
 python src/run_ext.py --jobs 3
 python src/run_ext2.py --jobs 6
 python src/run_cost.py --jobs 4
 python src/run_ext3.py --jobs 6
+python src/run_e6_loop_v3.py --jobs 6
 python src/report_ext.py
 python src/report_ext2.py
 python src/report_ext3.py

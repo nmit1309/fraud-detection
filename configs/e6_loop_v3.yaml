@@ -1,0 +1,23 @@
+# E6, vòng lặp tham gia với cấu hình DP v3 (phân tích bổ sung; bản chính vẫn là e6_loop.yaml với E3 v2).
+# Câu hỏi: kết luận "có DP thì ở alpha = 0.1 liên minh tan rã với mọi ε hữu hạn" của docs/E6_LOOP_REPORT.md có còn đúng
+# với cấu hình v3 không? Chỉ đổi cấu hình DP. Luật rời, ngưỡng rời, mốc local (MLP 100 epoch), chi phí c(ε; k) và lưới k
+# lấy nguyên của e6_loop.yaml và e6.yaml.
+# Chạy:  python src/run_e6_loop_v3.py --smoke --jobs 2
+#        python src/run_e6_loop_v3.py --parts check --jobs 4   # chạy lại vài ô đủ 5 ngân hàng, đối chiếu ext3_dp_runs.csv
+#        python src/run_e6_loop_v3.py --jobs 5                 # train các liên minh con mà vòng lặp đi tới, rồi mô phỏng
+inherit: e6_loop.yaml
+experiment: e6_loop_v3
+dp_source: ext3.yaml        # vòng FL, q, C, δ của v3; optimizer và lr theo quy tắc chọn của ext3 (results/ext3_dp_tune.csv)
+
+loop:
+  eps: [8, 4, 2]            # v3 không chạy ε <= 1
+  no_dp: false              # không có lần chạy ε = ∞ ở cấu hình v3; mốc không DP xem docs/E6_LOOP_REPORT.md
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]   # 0–4 đặt cạnh v2 được; 5–9 chỉ v3 có
+
+check: [[0.1, 1, 4], [0.1, 3, 8], [1, 0, 8], [1, 2, 2]]   # [alpha, seed, ε]
+
+# --smoke: 1 seed, 1 mức ε, 2 vòng FL cho liên minh con; kết quả vào results/smoke/ (chỉ thử đường ống)
+smoke:
+  loop: {seeds: [0], alphas_dp: [0.1], eps: [8]}
+  check: [[0.1, 1, 4]]
+  rounds: 2
