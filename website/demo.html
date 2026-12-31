@@ -45,6 +45,14 @@ svg text{font:12px system-ui,"Segoe UI",sans-serif;fill:var(--soft)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:.88rem}
 .legend i{display:inline-block;width:18px;height:0;border-top:3px solid var(--accent);vertical-align:middle;margin-right:6px}
 #feed{min-height:330px}
+.guide{padding-top:24px;margin:0}
+.guide .cols{gap:16px 40px}
+.guide h3{font-size:.95rem;margin:0 0 6px}
+.guide ol{margin:0;padding-left:1.3em}
+.guide li,.guide dl>div{margin:0 0 8px}
+.guide dl{margin:0}
+.guide dt{display:inline;font-weight:600}
+.guide dd{display:inline;margin:0}
 #app[aria-busy=true]{opacity:.55}
 footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:.88rem;color:var(--soft)}
 </style>
@@ -56,6 +64,29 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:.88rem;col
 <p>These are the models from the paper, trained by five simulated banks with FedAvg. They run in your browser on the real test set of the ULB dataset, which none of them saw in training. Nothing you enter leaves this page.</p>
 </div></header>
 <main>
+<section class="guide">
+<h2>What this demo shows</h2>
+<p>Five banks train one fraud detector together. They share the model, not their transactions. To protect customers further, each bank can add random noise while training. The noise limits what the model can reveal about any single transaction, but it usually makes the detector worse. Here you can see how much worse.</p>
+<div class="cols">
+<div>
+<h3>Try this</h3>
+<ol>
+<li>Press <b>Start</b>. Each row is one card payment. “Alert” means the model would send it to an analyst, and “Truth” shows whether it really was fraud.</li>
+<li>Change <b>Privacy protection</b> from “No privacy” to ε = 0.5 and see how many frauds are still caught.</li>
+<li>Press <b>Try</b> next to a payment, change its amount or time, and see whether the model changes its mind.</li>
+</ol>
+</div>
+<div>
+<h3>Words used here</h3>
+<dl>
+<div><dt>ε (epsilon):</dt> <dd>the strength of the privacy protection. Smaller means more noise and stronger protection.</dd></div>
+<div><dt>α (alpha):</dt> <dd>how similar the banks’ data are. Smaller means more different.</dd></div>
+<div><dt>AUPRC:</dt> <dd>one score for how well the model finds rare frauds without false alarms. 1 is perfect.</dd></div>
+<div><dt>Random partition:</dt> <dd>one of five random ways to divide the transactions among the banks.</dd></div>
+</dl>
+</div>
+</div>
+</section>
 <p id="status" role="status" style="padding-top:20px">Loading the models and 6 MB of test data…</p>
 <div id="app" hidden>
 <div class="filters">
