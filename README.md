@@ -17,7 +17,7 @@ Vietnamese version: [README.vi.md](README.vi.md). Limitations in detail (Vietnam
 | Website | [website/](website/); TODO: add public URL |
 | Dataset and partitions on HuggingFace | TODO: add URL; card in [release/huggingface/dataset](release/huggingface/dataset/README.md) |
 | Model weights on HuggingFace | TODO: add URL; card in [release/huggingface/model](release/huggingface/model/README.md) |
-| Poster and talk | [poster/](poster/) |
+| Slides (Vietnamese) | [website/slides.pdf](website/slides.pdf) |
 | ULB dataset | https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud |
 | Sparkov dataset | https://www.kaggle.com/datasets/kartik2112/fraud-detection |
 | Libraries | [PyTorch](https://pytorch.org), [Opacus](https://opacus.ai), [Flower](https://flower.ai), [XGBoost](https://xgboost.readthedocs.io) |
@@ -177,7 +177,7 @@ Compile the paper as described in [paper_en/README.md](paper_en/README.md).
 | `configs/`, `results/`, `figures/` | settings, per-run CSV files, figures |
 | `tests/` | unit tests, and checks that the numbers in the paper occur in the results |
 | `paper_en/`, `paper/` | English paper; earlier Vietnamese LaTeX sections |
-| `website/`, `poster/`, `release/` | short web version, A0 poster and talk, HuggingFace cards |
+| `website/`, `poster/`, `release/` | short web version and slides, A0 poster and talk, HuggingFace cards |
 | `docs/` | experiment reports and analysis plans (Vietnamese) |
 
 ## Citation
