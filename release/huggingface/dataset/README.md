@@ -23,7 +23,7 @@ configs:
 
 # Federated card-fraud partitions (ULB and Sparkov)
 
-Two public card-fraud datasets, each split over five simulated banks, as used in the paper *Is Private Federated Fraud Detection Worth Joining?* (TODO: paper link). The assignment of transactions to banks lets others compare with our results on identical splits.
+Two public card-fraud datasets, each split over five simulated banks, as used in the paper *Is Private Federated Fraud Detection Worth Joining?* ([PDF](https://github.com/nmit1309/fraud-detection/blob/master/paper_en/main.pdf), [code](https://github.com/nmit1309/fraud-detection), [live demo](https://huggingface.co/spaces/nmit1309/federated-fraud-demo)). The assignment of transactions to banks lets others compare with our results on identical splits.
 
 | | ULB | Sparkov |
 |---|---|---|

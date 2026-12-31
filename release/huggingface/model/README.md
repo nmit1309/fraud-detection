@@ -6,7 +6,7 @@ pipeline_tag: tabular-classification
 
 # Federated card-fraud models (FedAvg, with and without DP-SGD)
 
-180 final-round models from the paper *Is Private Federated Fraud Detection Worth Joining?* (TODO: paper link). Each is a small multilayer perceptron trained by five simulated banks with FedAvg.
+180 final-round models from the paper *Is Private Federated Fraud Detection Worth Joining?* ([PDF](https://github.com/nmit1309/fraud-detection/blob/master/paper_en/main.pdf), [code](https://github.com/nmit1309/fraud-detection), [live demo](https://huggingface.co/spaces/nmit1309/federated-fraud-demo)). Each is a small multilayer perceptron trained by five simulated banks with FedAvg.
 
 - **Research only.** These models reproduce the paper. They are not meant for decisions about real payments.
 - **Models without DP leak membership information.** Our attacks detect it. The training data are public, so publishing the weights exposes no private records.
@@ -35,7 +35,7 @@ net.load_state_dict({k.removeprefix("net."): v for k, v in state.items()})
 # fraud_probability = torch.sigmoid(net(x)).squeeze(1)
 ```
 
-ULB inputs, in this order: `Time` as `(Time % 86400) / 86400`, `V1` to `V28` unchanged, `Amount` as `log1p(Amount) / 10`. The Sparkov features in our dataset repository (TODO: link) are ready to use.
+ULB inputs, in this order: `Time` as `(Time % 86400) / 86400`, `V1` to `V28` unchanged, `Amount` as `log1p(Amount) / 10`. The Sparkov features in our [dataset repository](https://huggingface.co/datasets/nmit1309/federated-fraud-partitions) are ready to use.
 
 ## Training
 

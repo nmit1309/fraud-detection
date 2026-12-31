@@ -14,10 +14,10 @@ Vietnamese version: [README.vi.md](README.vi.md). Limitations in detail (Vietnam
 |---|---|
 | Paper (LaTeX source) | [paper_en/](paper_en/) |
 | Paper on arXiv / OpenReview | TODO: add after upload |
-| Website | [website/](website/); TODO: add public URL |
-| Dataset and partitions on HuggingFace | TODO: add URL; card in [release/huggingface/dataset](release/huggingface/dataset/README.md) |
-| Model weights on HuggingFace | TODO: add URL; card in [release/huggingface/model](release/huggingface/model/README.md) |
-| Live demo (runs the models in the browser) | [website/demo.html](website/demo.html), rebuilt by `scripts/build_demo.py`; TODO: add public URL |
+| Website | https://huggingface.co/spaces/nmit1309/federated-fraud-demo (source: [website/](website/)) |
+| Dataset and partitions on HuggingFace | https://huggingface.co/datasets/nmit1309/federated-fraud-partitions; card in [release/huggingface/dataset](release/huggingface/dataset/README.md) |
+| Model weights on HuggingFace | https://huggingface.co/nmit1309/federated-fraud-models; card in [release/huggingface/model](release/huggingface/model/README.md) |
+| Live demo (runs the models in the browser) | [website/demo.html](website/demo.html), rebuilt by `scripts/build_demo.py`; online: the "Live demo" button at https://huggingface.co/spaces/nmit1309/federated-fraud-demo |
 | Slide tiến độ 24/12/2026 (progress slides, Vietnamese) | [website/slides.pdf](website/slides.pdf); numbers in the paper are newer |
 | ULB dataset | https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud |
 | Sparkov dataset | https://www.kaggle.com/datasets/kartik2112/fraud-detection |
