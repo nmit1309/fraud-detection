@@ -2,6 +2,9 @@ cff-version: 1.2.0
 message: "If you use this code or these results, please cite the paper below."
 title: "Is Private Federated Fraud Detection Worth Joining? Quality, Measured Leakage and Participation Incentives across Simulated Banks"
 type: software
+license: MIT
+repository-code: "https://github.com/nmit1309/fraud-detection"
+url: "https://huggingface.co/spaces/nmit1309/federated-fraud-demo"
 authors:
   - family-names: "Nguyễn"
     given-names: "Phương Vy"

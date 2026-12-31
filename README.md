@@ -205,4 +205,4 @@ The full list is in [paper_en/references.bib](paper_en/references.bib).
 
 ## Licence
 
-TODO: the authors have not chosen a licence for the code yet. The ULB data are under the Open Database License (ODbL) with contents under the Database Contents License; Sparkov is CC0.
+The code is under the [MIT licence](LICENSE); the model weights on HuggingFace are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The ULB data are under the Open Database License (ODbL) with contents under the Database Contents License; Sparkov is CC0.

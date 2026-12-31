@@ -1,4 +1,5 @@
 ---
+license: cc-by-4.0
 tags: [fraud-detection, federated-learning, differential-privacy, tabular-classification]
 library_name: pytorch
 pipeline_tag: tabular-classification
@@ -47,4 +48,4 @@ On ULB with α = 1 and 300 rounds, AUPRC is 0.766 without DP and 0.719, 0.701 an
 
 ## Licence
 
-TODO: chosen by the authors.
+The weights are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The code in the GitHub repository is under the MIT licence.
