@@ -16,11 +16,12 @@ import export_paper_en as ex  # noqa: E402
 PAPER = ROOT / "paper_en"
 SECTIONS = {p.name: p.read_text(encoding="utf-8") for p in sorted((PAPER / "sections").glob("*.tex"))}
 ALL = "\n".join(SECTIONS.values())
-OTHER = ["website/index.html", "poster/poster.tex", "poster/talk.md", "README.md",
+OTHER = ["website/index.html", "website/demo.html", "poster/poster.tex", "poster/talk.md", "README.md",
          "release/huggingface/dataset/README.md", "release/huggingface/model/README.md"]
 # numbers that are not in our reports: results quoted from Roth et al. (checked against arXiv:2603.13617) and Yang et al. (95.5, not re-checked),
 # and the rounded AUPRC of one run in results/e1_ext_repro_runs.csv
-EXTRA = {"02-related-work.tex": {"95.5", "0.903", "0.643", "0.925", "0.920", "0.889", "0.879", "0.791"}, "README.md": {"0.7843"}}
+EXTRA = {"02-related-work.tex": {"95.5", "0.903", "0.643", "0.925", "0.920", "0.889", "0.879", "0.791"}, "README.md": {"0.7843"},
+         "website/demo.html": {"23.75"}}  # last step of the time-of-day slider
 NUMBER = re.compile(r"(?<![\d./:a-zA-Z{])\d+\.\d+(?![\d./]|\d*(?:em|mm|pt|rem|cm))")
 
 
@@ -82,7 +83,7 @@ def test_template_requirements():
 def test_no_vietnamese(name):
     text = SECTIONS.get(name) or (ROOT / name).read_text(encoding="utf-8")
     text = text.replace("README.vi.md#dataset-2-sparkov-e1-và-e3-rút-gọn", "")
-    text = re.sub("Nguyễn Phương Vy|Lê Anh Minh|Nguyễn Thiện Hùng", "", text)
+    text = re.sub("Nguyễn Phương Vy|Lê Anh Minh|Nguyễn Thiện Hùng|Slide tiến độ 24/12/2026", "", text)
     assert not re.findall(r"[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", text)
 
 

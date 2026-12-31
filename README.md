@@ -17,7 +17,8 @@ Vietnamese version: [README.vi.md](README.vi.md). Limitations in detail (Vietnam
 | Website | [website/](website/); TODO: add public URL |
 | Dataset and partitions on HuggingFace | TODO: add URL; card in [release/huggingface/dataset](release/huggingface/dataset/README.md) |
 | Model weights on HuggingFace | TODO: add URL; card in [release/huggingface/model](release/huggingface/model/README.md) |
-| Slides (Vietnamese) | [website/slides.pdf](website/slides.pdf) |
+| Live demo (runs the models in the browser) | [website/demo.html](website/demo.html), rebuilt by `scripts/build_demo.py`; TODO: add public URL |
+| Slide tiến độ 24/12/2026 (progress slides, Vietnamese) | [website/slides.pdf](website/slides.pdf); numbers in the paper are newer |
 | ULB dataset | https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud |
 | Sparkov dataset | https://www.kaggle.com/datasets/kartik2112/fraud-detection |
 | Libraries | [PyTorch](https://pytorch.org), [Opacus](https://opacus.ai), [Flower](https://flower.ai), [XGBoost](https://xgboost.readthedocs.io) |

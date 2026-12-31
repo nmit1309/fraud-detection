@@ -1,1 +1,2 @@
 *.pdf binary
+website/demo-data.js -text -diff

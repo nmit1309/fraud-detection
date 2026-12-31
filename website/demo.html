@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live demo: federated card-fraud detection</title>
+<meta name="description" content="Run the paper's federated fraud detectors in your browser and see what differential privacy costs.">
+<style>
+:root{--ink:#1b2430;--soft:#56616f;--line:#d9dee5;--accent:#1f5fa8;--tint:#f3f6fa;--fraud:#c2570c;--grey:#8a94a1}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header>div,main,footer>div{max-width:1080px;margin:0 auto;padding:0 20px}
+header{background:var(--tint);border-bottom:1px solid var(--line);padding:32px 0 24px}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.2;margin:8px 0;text-wrap:balance}
+h2{font-size:1.15rem;margin:0 0 4px}
+p{margin:0 0 12px;max-width:75ch}
+.note{font-size:.88rem;color:var(--soft)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.filters{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;padding:20px 0}
+label{font-size:.88rem;font-weight:600;display:block}
+select,button,input[type=number]{font:inherit;padding:8px 12px;border:1px solid var(--grey);border-radius:6px;background:#fff;color:var(--ink);margin-top:4px}
+button{cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:8px 0 32px}
+.tiles>div{background:#fff;padding:14px 16px}
+.tiles b{display:block;font-size:1.8rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px 40px}
+section{margin:0 0 40px;min-width:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.82rem}
+tr.on td{font-weight:700}
+td button{padding:2px 10px;margin:0}
+.bar{display:block;height:12px;min-width:2px;border-radius:0 4px 4px 0;background:var(--accent)}
+td.wide{width:45%}
+.caught{color:var(--accent);font-weight:700}.missed{color:var(--fraud);font-weight:700}
+svg{display:block;width:100%;height:auto}
+svg text{font:12px system-ui,"Segoe UI",sans-serif;fill:var(--soft)}
+.plot{position:relative}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--grey);border-radius:6px;padding:6px 10px;font-size:.85rem;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:.88rem}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid var(--accent);vertical-align:middle;margin-right:6px}
+#feed{min-height:330px}
+#app[aria-busy=true]{opacity:.55}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:.88rem;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div>
+<a href="index.html">Back to the paper summary</a>
+<h1>Run the fraud detectors yourself</h1>
+<p>These are the models from the paper, trained by five simulated banks with FedAvg. They run in your browser on the real test set of the ULB dataset, which none of them saw in training. Nothing you enter leaves this page.</p>
+</div></header>
+<main>
+<p id="status" role="status" style="padding-top:20px">Loading the models and 6 MB of test data…</p>
+<div id="app" hidden>
+<div class="filters">
+<div><label for="alpha">How different the banks are</label><select id="alpha"><option value="100">α = 100, nearly alike</option><option value="1" selected>α = 1, different</option><option value="0.1">α = 0.1, very different</option></select></div>
+<div><label for="eps">Privacy protection</label><select id="eps"></select></div>
+<div><label for="seed">Random partition</label><select id="seed"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+</div>
+<label for="budget">Transactions the analysts can check: <output id="budgetOut"></output></label>
+<input type="range" id="budget" min="10" max="1000" step="10" value="100">
+<p class="note">The model ranks all test transactions, and the highest-ranked ones raise an alert.</p>
+<div class="tiles" aria-live="polite">
+<div><b id="kAp"></b>AUPRC of this model</div>
+<div><b id="kTp"></b>frauds caught</div>
+<div><b id="kFp"></b>false alarms</div>
+<div><b id="kPr"></b>of alerts are fraud</div>
+</div>
+
+<section>
+<h2>Watch transactions arrive</h2>
+<p class="note">Drawn at random from the test set, with about one fraud in five so that there is something to see. In the real data it is about one in 600.</p>
+<p><button class="main" id="play">Start</button> <button id="one">Next transaction</button> <span id="tally" class="note"></span></p>
+<div class="scroll" id="feed"><table><thead><tr><th>Time of day</th><th>Amount</th><th>Rank by suspicion</th><th>Model</th><th>Truth</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+
+<section id="what">
+<h2>Change a transaction</h2>
+<p class="note">Press “Try” on a transaction above, then change it. The other 28 inputs are anonymised in the dataset, so they stay as they are.</p>
+<div class="filters" style="padding:8px 0">
+<div><label for="amt">Amount (€)</label><input type="number" id="amt" min="0" max="30000" step="1"></div>
+<div style="min-width:220px"><label for="hour">Time of day: <output id="hourOut"></output></label><input type="range" id="hour" min="0" max="23.75" step="0.25"></div>
+</div>
+<p id="verdict" aria-live="polite"></p>
+</section>
+
+<div class="cols">
+<section>
+<h2>What privacy costs on this partition</h2>
+<p class="note">AUPRC on the same test set; higher is better. Smaller ε means stronger protection.</p>
+<div class="scroll"><table><thead><tr><th>Protection</th><th>AUPRC</th><th></th></tr></thead><tbody id="cmp"></tbody></table></div>
+<p class="note" id="cmpNote" style="margin-top:8px"></p>
+</section>
+<section>
+<h2>Precision and recall</h2>
+<div class="legend" id="legend"></div>
+<div class="plot" id="plot"></div>
+<p class="note">The dot marks the number of checks chosen above.</p>
+</section>
+</div>
+</div>
+</main>
+<footer><div>
+<p>Research demo, not for decisions about real payments. One partition can look better or worse than the average in the paper, and the test set has only 95 frauds. AUPRC can differ from the paper in the third decimal, because the inputs are rounded to keep the page small.</p>
+<p>Test data derived from the <a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud">ULB credit card fraud dataset</a> (Machine Learning Group, ULB), under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>.</p>
+</div></footer>
+<script src="demo-data.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), F=30, LAYERS=[[64,30],[32,64],[1,32]], SIZE=LAYERS.reduce((s,[o,n])=>s+o*n+o,0);
+const nf=new Intl.NumberFormat("en"), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let D,X,W,Y,cur,ref,token=0,timer=null,picked=null,seen=[];
+const cache=new Map();
+
+function bytes(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+function half(h){const s=h>>15?-1:1,e=h>>10&31,m=h&1023;return e===0?s*m*2**-24:e===31?(m?NaN:s*Infinity):s*(1+m/1024)*2**(e-15)}
+// logit of one transaction whose inputs start at x[p]
+const h1=new Float64Array(64),h2=new Float64Array(32);
+function logit(w,x,p){
+  let k=0;
+  for(let i=0;i<64;i++){let s=0;for(let j=0;j<30;j++)s+=w[k++]*x[p+j];h1[i]=s}
+  for(let i=0;i<64;i++)h1[i]=Math.max(0,h1[i]+w[k++]);
+  for(let i=0;i<32;i++){let s=0;for(let j=0;j<64;j++)s+=w[k++]*h1[j];h2[i]=s}
+  for(let i=0;i<32;i++)h2[i]=Math.max(0,h2[i]+w[k++]);
+  let s=0;for(let j=0;j<32;j++)s+=w[k++]*h2[j];
+  return s+w[k];
+}
+const prob=z=>Math.fround(1/(1+Math.exp(-z)));
+const find=(a,e,s)=>D.models.findIndex(m=>m.alpha===a&&m.eps===e&&m.seed===s);
+function run(i){
+  if(cache.has(i))return cache.get(i);
+  const w=W.subarray(i*SIZE,(i+1)*SIZE),z=new Float64Array(D.n);
+  for(let r=0;r<D.n;r++)z[r]=logit(w,X,r*F);
+  const order=Uint32Array.from(z.keys()).sort((a,b)=>z[b]-z[a]),rank=new Uint32Array(D.n),tp=new Uint16Array(D.n+1);
+  let ap=0,last=0;
+  for(let k=0;k<D.n;k++){
+    rank[order[k]]=k+1;tp[k+1]=tp[k]+Y[order[k]];
+    // average precision as in scikit-learn: equal float32 probabilities count as one step
+    if(k===D.n-1||prob(z[order[k]])!==prob(z[order[k+1]])){ap+=(tp[k+1]-last)/D.fraud.length*tp[k+1]/(k+1);last=tp[k+1]}
+  }
+  const m={i,w,z,order,rank,tp,ap};cache.set(i,m);return m;
+}
+const name=e=>e===null?"No privacy":"ε = "+e;
+const state=()=>({a:+$("alpha").value,e:$("eps").value===""?null:+$("eps").value,s:+$("seed").value,b:+$("budget").value});
+const clock=h=>{const t=Math.floor(h*60+1e-6)%1440;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+const money=v=>"€"+v.toLocaleString("en",{minimumFractionDigits:2,maximumFractionDigits:2});
+const amount=r=>Math.expm1(X[r*F+29]*10), hour=r=>X[r*F]*24;
+const pause=()=>new Promise(r=>setTimeout(r,20));
+
+function epsOptions(){
+  const a=+$("alpha").value,old=$("eps").value,l=[...new Set(D.models.filter(m=>m.alpha===a).map(m=>m.eps))].sort((x,y)=>(y??99)-(x??99));
+  $("eps").replaceChildren(...l.map(e=>{const o=el("option",0,name(e));o.value=e??"";return o}));
+  $("eps").value=l.some(e=>String(e??"")===old)?old:"";
+  $("eps").disabled=l.length<2;
+  return l;
+}
+async function change(){
+  const t=++token,l=epsOptions(),q=state();
+  $("app").setAttribute("aria-busy","true");await pause();if(t!==token)return;
+  cur=run(find(q.a,q.e,q.s));ref=run(find(q.a,null,q.s));
+  drawBudget();drawFeed();drawWhat();
+  $("app").removeAttribute("aria-busy");
+  const rows=l.map(e=>{
+    const r=el("tr",e===q.e?"on":""),v=el("td",0,"…"),c=el("td","wide"),b=el("span","bar");
+    b.style.width="0";c.append(b);r.append(el("td",0,name(e)),v,c);return{e,r,v,b};
+  });
+  $("cmp").replaceChildren(...rows.map(x=>x.r));
+  $("cmpNote").textContent=q.a===100?"The paper trains private models only for α = 1 and 0.1. Models here ran for 100 rounds.":"All six models ran for 300 rounds. At α = 0.1, results change a lot between partitions: try another one.";
+  for(const x of rows){await pause();if(t!==token)return;const m=run(find(q.a,x.e,q.s));x.v.textContent=m.ap.toFixed(3);x.b.style.width=m.ap*100+"%"}
+}
+function drawBudget(){
+  const b=state().b,tp=cur.tp[b],P=D.fraud.length;
+  $("budgetOut").textContent=nf.format(b)+" of "+nf.format(D.n);
+  $("kAp").textContent=cur.ap.toFixed(3);$("kTp").textContent=tp+" of "+P;$("kFp").textContent=nf.format(b-tp);$("kPr").textContent=Math.round(100*tp/b)+"%";
+  drawPlot(b);
+}
+function drawPlot(b){
+  const w=480,h=300,L=44,R=22,T=12,B=42,P=D.fraud.length,px=r=>L+r*(w-L-R),py=p=>h-B-p*(h-T-B);
+  const NS="http://www.w3.org/2000/svg",s=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+  const svg=s("svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":`Precision against recall. ${$("kTp").textContent} frauds caught with ${b} checks.`});
+  for(const v of [0,.25,.5,.75,1]){
+    svg.append(s("line",{x1:L,x2:w-R,y1:py(v),y2:py(v),stroke:"#d9dee5"}),s("text",{x:L-8,y:py(v)+4,"text-anchor":"end"},v*100+"%"),s("text",{x:px(v),y:h-B+18,"text-anchor":"middle"},v*100+"%"));
+  }
+  svg.append(s("text",{x:(L+w-R)/2,y:h-4,"text-anchor":"middle"},"Recall: share of frauds caught"),s("text",{x:L+4,y:T+14},"Precision"));
+  // one point per fraud found
+  const at=m=>{const o=[];for(let k=1;k<=D.n;k++)if(m.tp[k]>m.tp[k-1])o.push([m.tp[k]/P,m.tp[k]/k,k]);return o};
+  const path=(m,c)=>svg.append(s("path",{d:"M"+at(m).map(([r,p])=>px(r).toFixed(1)+" "+py(p).toFixed(1)).join("L"),fill:"none",stroke:c,"stroke-width":2}));
+  const two=ref!==cur;if(two)path(ref,"#8a94a1");path(cur,"#1f5fa8");
+  svg.append(s("circle",{cx:px(cur.tp[b]/P),cy:py(cur.tp[b]/b),r:6,fill:"#1f5fa8",stroke:"#fff","stroke-width":2}));
+  const hair=s("line",{y1:T,y2:h-B,stroke:"#56616f",visibility:"hidden"});svg.append(hair);
+  const tip=el("div","tip");tip.hidden=true;$("plot").replaceChildren(svg,tip);
+  const pc=at(cur),pr=at(ref);
+  svg.onpointermove=e=>{
+    const f=svg.getBoundingClientRect(),i=Math.min(P,Math.max(1,Math.round(((e.clientX-f.left)/f.width*w-L)/(w-L-R)*P)))-1;
+    hair.setAttribute("x1",px((i+1)/P));hair.setAttribute("x2",px((i+1)/P));hair.setAttribute("visibility","visible");
+    const line=(m,p)=>{const d=el("div");d.append(el("strong",0,Math.round(p[i][1]*100)+"% precision"),` ${name(D.models[m.i].eps)}, ${nf.format(p[i][2])} checks`);return d};
+    tip.replaceChildren(el("div",0,`${i+1} of ${P} frauds caught`),line(cur,pc),...(two?[line(ref,pr)]:[]));tip.hidden=false;
+    const x=px((i+1)/P)/w*f.width;tip.style.top="8px";tip.style.left=Math.max(0,Math.min(f.width-tip.offsetWidth,x+12))+"px";
+  };
+  svg.onpointerleave=()=>{tip.hidden=true;hair.setAttribute("visibility","hidden")};
+  const key=(c,t)=>{const d=el("span"),i=el("i");i.style.borderColor=c;d.append(i,t);return d};
+  $("legend").replaceChildren(key("#1f5fa8",name(D.models[cur.i].eps)),...(two?[key("#8a94a1","No privacy")]:[]));
+}
+function next(){
+  const r=Math.random()<.2?D.fraud[Math.floor(Math.random()*D.fraud.length)]:Math.floor(Math.random()*D.n);
+  seen.unshift(r);drawFeed();
+}
+function drawFeed(){
+  const b=state().b;let c=0,f=0,a=0;
+  for(const r of seen){const al=cur.rank[r]<=b;if(Y[r]){f++;if(al)c++}else if(al)a++}
+  $("tally").textContent=seen.length?`${seen.length} seen: ${c} of ${f} frauds caught, ${a} false alarms`:"";
+  $("rows").replaceChildren(...seen.slice(0,8).map(r=>{
+    const al=cur.rank[r]<=b,t=el("tr"),go=el("button",0,"Try"),u=el("td");
+    go.onclick=()=>{pick(r);$("what").scrollIntoView({block:"center"});$("amt").focus({preventScroll:true})};
+    go.setAttribute("aria-label","Try changing the transaction of "+money(amount(r)));u.append(go);
+    t.append(el("td",0,clock(hour(r))),el("td",0,money(amount(r))),el("td",0,"#"+nf.format(cur.rank[r])),el("td",al?"caught":"",al?"⚑ Alert":"Pass"),
+      el("td",Y[r]?(al?"caught":"missed"):"",Y[r]?(al?"Fraud, caught":"Fraud, missed"):(al?"Legitimate, false alarm":"Legitimate")),u);
+    return t}));
+}
+function pick(r){picked=r;$("amt").value=amount(r).toFixed(2);$("hour").value=hour(r);drawWhat()}
+function drawWhat(){
+  if(picked===null)return;
+  const x=X.slice(picked*F,picked*F+F),am=Math.max(0,+$("amt").value||0),ho=+$("hour").value;
+  if(Math.abs(am-amount(picked))>.006)x[29]=Math.log1p(am)/10;
+  if(Math.abs(ho-hour(picked))>.13)x[0]=ho/24;
+  const z=logit(cur.w,x,0),b=state().b;
+  let lo=0,hi=D.n;while(lo<hi){const m=lo+hi>>1;if(cur.z[cur.order[m]]>z)lo=m+1;else hi=m} // place among the test transactions
+  $("hourOut").textContent=clock(ho);
+  const v=$("verdict"),al=lo+1<=b;
+  v.replaceChildren(el("strong",al?"caught":"",al?"⚑ Alert":"Pass"),`: this transaction would rank #${nf.format(lo+1)} of ${nf.format(D.n)}, before your changes it was #${nf.format(cur.rank[picked])}. In truth it was ${Y[picked]?"a fraud":"legitimate"}.`);
+}
+function play(){
+  if(timer){clearInterval(timer);timer=null}else{next();timer=setInterval(next,900)}
+  $("play").textContent=timer?"Pause":"Start";
+}
+function pick0(){if(!cur)return setTimeout(pick0,50);pick(D.fraud[0]);next();next();next()}
+function start(){
+  D=window.DEMO;
+  if(!D){$("status").textContent="The demo data could not be loaded. Reload the page, and check that demo-data.js is next to demo.html.";return}
+  X=Float32Array.from(new Uint16Array(bytes(D.x)),half);W=new Float32Array(bytes(D.w));D.x=D.w=null;
+  Y=new Uint8Array(D.n);for(const i of D.fraud)Y[i]=1;
+  $("status").hidden=true;$("app").hidden=false;
+  for(const i of ["alpha","eps","seed"])$(i).onchange=change;
+  $("budget").oninput=()=>{drawBudget();drawFeed();drawWhat()};
+  $("amt").oninput=$("hour").oninput=drawWhat;$("play").onclick=play;$("one").onclick=next;
+  change();pick0();
+}
+setTimeout(start,30);
+</script>
+</body>
+</html>
