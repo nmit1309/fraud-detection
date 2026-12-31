@@ -12,7 +12,7 @@
 | Version | How to get it | What to upload |
 |---|---|---|
 | Double-blind submission to PoPETs | compile `main.tex` as it is | only the PDF; the source contains the names |
-| arXiv, with author names | `python scripts/build_arxiv.py` writes `build/arxiv-source.zip` | the zip; arXiv compiles it |
+| arXiv, with author names | `python scripts/build_arxiv.py` writes `build/arxiv-source.zip`; `main-authors.pdf` is this version compiled on Overleaf | the zip; arXiv compiles it |
 
 Edit only `main.tex` and `sections/`. The arXiv version is always built from them, with comments removed, because arXiv publishes the source. The script stops while a red note is left; `--draft` builds anyway, for proofreading. arXiv runs BibTeX itself, so a `.bbl` file is optional; if you add one, call it `main.bbl`.
 
