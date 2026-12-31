@@ -27,7 +27,7 @@ NUMBER = re.compile(r"(?<![\d./:a-zA-Z{])\d+\.\d+(?![\d./]|\d*(?:em|mm|pt|rem|cm
 
 def strip(t):
     t = re.sub(r"(?s)<style>.*?</style>|<!--.*?-->", "", t)
-    t = re.sub(r"https?://\S+|doi:\S+|arXiv:\S+", "", t)
+    t = re.sub(r"https?://\S+|doi:\S+|arXiv:\S+|CC BY 4\.0|cc-by-4\.0", "", t)
     t = re.sub(r"(?<!\\)%.*", "", t) if "\\section" in t or "\\begin{document}" in t else t
     return re.sub(r"\\(?:includegraphics|vspace|setlength|fontsize|renewcommand)\S*", "", t)
 
