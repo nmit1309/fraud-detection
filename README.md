@@ -12,8 +12,9 @@ Vietnamese version: [README.vi.md](README.vi.md). Limitations in detail (Vietnam
 
 | | |
 |---|---|
-| Paper (LaTeX source) | [paper_en/](paper_en/) |
-| Paper on arXiv / OpenReview | TODO: add after upload |
+| Paper (PDF, with author names) | [paper_en/main-authors.pdf](paper_en/main-authors.pdf) |
+| Paper (PDF, anonymous version for double-blind review) | [paper_en/main.pdf](paper_en/main.pdf) |
+| Paper (LaTeX source, PoPETs 2027 template) | [paper_en/](paper_en/) |
 | Website | https://huggingface.co/spaces/nmit1309/federated-fraud-demo (source: [website/](website/)) |
 | Dataset and partitions on HuggingFace | https://huggingface.co/datasets/nmit1309/federated-fraud-partitions; card in [release/huggingface/dataset](release/huggingface/dataset/README.md) |
 | Model weights on HuggingFace | https://huggingface.co/nmit1309/federated-fraud-models; card in [release/huggingface/model](release/huggingface/model/README.md) |
