@@ -8,7 +8,6 @@ arXiv publishes the uploaded source and an announced version cannot be withdrawn
 unfinished notes stop the build. arXiv runs BibTeX itself, so no .bbl is needed; if one is added it must be called main.bbl.
 """
 import re
-import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -54,8 +53,9 @@ def build(out: Path = OUT, draft: bool = False) -> dict:
         files[f"{name}.pdf"] = (PAPER / f"{name}.pdf").read_bytes()
 
     folder = out / "arxiv"
-    if folder.exists():
-        shutil.rmtree(folder)
+    # only files are removed: OneDrive can hold a folder open, and then deleting it fails half way
+    for old in [f for f in folder.rglob("*") if f.is_file()]:
+        old.unlink()
     with zipfile.ZipFile(_mkdir(out) / "arxiv-source.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in sorted(files.items()):
             data = data.encode("utf-8") if isinstance(data, str) else data
